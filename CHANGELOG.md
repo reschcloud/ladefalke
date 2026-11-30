@@ -3,6 +3,17 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.17.1 – 30.11.2026
+
+### Geändert
+
+- Releases erscheinen ab dieser Version auch auf GitHub unter „Releases“, mit den Notizen aus diesem CHANGELOG und
+  dem Namen des Images. Ältere Versionen bleiben nur als Tag.
+
+### Beim Update beachten
+
+- nichts (an der App hat sich nichts geändert).
+
 ## v1.17.0 – 30.11.2026
 
 ### Neu
