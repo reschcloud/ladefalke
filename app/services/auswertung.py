@@ -112,7 +112,7 @@ class Zeitraum:
             return None
         teiler = monate * fahrzeuge
         je = "pro Monat und Auto" if fahrzeuge > 1 else "pro Monat"
-        return Schnitt(s.kosten / teiler, s.kwh / teiler, Decimal(s.anzahl) / teiler, je,
+        return Schnitt(s.kosten / teiler, s.kwh / teiler, Decimal(s.anzahl) / teiler, s.sprit / teiler, je,
                        f"Ø über {monate.quantize(Decimal('0.1'))} Monate" + (f" und {fahrzeuge} Fahrzeuge mit Ladungen "
                        "(nur Kosten der Fahrzeuge, ohne Gäste, Pauschalen und nicht zugeordnete Ladungen)"
                        if fahrzeuge > 1 else ""))
@@ -131,8 +131,41 @@ class Schnitt:
     kosten: Decimal
     kwh: Decimal
     anzahl: Decimal
+    sprit: Decimal  # Tankkosten eines Verbrenners (Schätzung „Tankkosten gespart“)
     text: str  # „pro Monat und Auto“ bzw. „pro Monat“
     titel: str  # Tooltip: worüber gemittelt wurde
+
+    @property
+    def tank_ersparnis(self) -> Decimal:
+        return self.sprit - self.kosten
+
+
+@dataclass
+class TankRechnung:
+    """Grobe Rechnung hinter „Tankkosten gespart“ für den Tooltip: Strecke aus den kWh, Liter und Tankkosten eines
+    Verbrenners dafür, abzüglich der tatsächlichen Kosten."""
+    kwh: Decimal
+    verbrauch_e: Decimal  # kWh/100 km
+    verbrauch_verbrenner: Decimal  # l/100 km
+    sprit: Decimal  # Tankkosten des Verbrenners (Spritpreis am Tag der Ladung)
+    kosten: Decimal  # tatsächliche Kosten
+
+    @property
+    def km(self) -> Decimal:
+        return self.kwh / self.verbrauch_e * 100
+
+    @property
+    def liter(self) -> Decimal:
+        return self.km * self.verbrauch_verbrenner / 100
+
+    @property
+    def literpreis(self) -> Decimal | None:
+        """Ø Spritpreis je Liter (gewichtet nach Litern), None ohne Liter."""
+        return self.sprit / self.liter if self.liter else None
+
+    @property
+    def ersparnis(self) -> Decimal:
+        return self.sprit - self.kosten
 
 
 def zeitraum(art: str, jahr: int, nr: int = 1) -> Zeitraum:
@@ -500,6 +533,15 @@ class Auswertung:
         minus die tatsächlichen Kosten (inklusive Gebühren und Pauschalen der Summe); None, wenn ausgeschaltet."""
         return s.sprit - s.kosten if self.tank else None
 
+    verbrauch_e: Decimal = Decimal(20)  # kWh/100 km (Einstellungen), für die Rechnung im Tooltip
+    verbrauch_verbrenner: Decimal = Decimal("7.4")  # l/100 km
+
+    def tank_rechnung(self, s: "Summe") -> TankRechnung | None:
+        """Rechnung hinter tank_ersparnis (Tooltip der Kachel); None, wenn ausgeschaltet."""
+        if not self.tank:
+            return None
+        return TankRechnung(s.kwh, self.verbrauch_e, self.verbrauch_verbrenner, s.sprit, s.kosten)
+
     def sparpotenziale(self) -> list[tuple[CpoDetail, CpoPerson, CpoPosten]]:
         """Alle Posten mit Ersparnis über alle CPO, größte zuerst."""
         liste = [(d, p, x) for d in self.cpo_personen.values() for p in d.personen for x in p.posten.values()
@@ -812,7 +854,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
         cpo_details[code] = d
     return Auswertung(
         zeitraum=z, fahrzeuge=fahrzeug_zeilen, co2e_je_kwh=einst.co2e_ersparnis_je_kwh,
-        tank=sprit is not None,
+        tank=sprit is not None, verbrauch_e=einst.co2e_verbrauch_e, verbrauch_verbrenner=einst.co2e_verbrauch_verbrenner,
         msp=sorted(msp.items(), key=lambda e: e[0].lower()),
         fahrzeuge_summe=sum((r.summe for r in fahrzeug_zeilen), Summe()),
         nicht_zugeordnet=nicht_zugeordnet, ohne_dienstwagen=ohne_dienstwagen, gaeste=gaeste, gebuehren_nicht_zuordenbar=gebuehren_ohne,

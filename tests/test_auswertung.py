@@ -13,6 +13,7 @@ from app.services import app_einstellungen
 from app.services.auswertung import (FahrerZeile, Summe, art_wechseln, auswerten, topliste_berechnen, vergleichen,
                                      vormonat, zeitraum, zeitraum_aus_parametern, zeitraum_frei, zeitraum_mit)
 from app.services.export import Spalte, Tabelle, csv_inhalt, xlsx_inhalt
+from app.formatierung import zahl
 
 D = Decimal
 OEFF, PRIV = Ladeart.oeffentlich, Ladeart.privat
@@ -615,8 +616,17 @@ def test_tankkosten_ersparnis(angemeldet, db, daten):
     # 230 kWh bis 14.9. (inkl. Pauschale 1.9.) zu 1,40 €, 15 kWh ab 15.9. zu 2,00 € → 0,37 l/kWh × 352 € = 130,24 €
     assert a.tank_ersparnis(a.gesamt) == D("130.24") - D("113.17")
     assert a.tank_ersparnis(a.fahrzeug(daten["fz1"].id).summe) == D("51.80") - D("42.25")
+    # Rechnung für den Tooltip: 245 kWh ÷ 20 kWh/100 km = 1.225 km, × 7,4 l/100 km = 90,65 l, 130,24 € ÷ 90,65 l
+    r = a.tank_rechnung(a.gesamt)
+    assert (r.km, r.liter, r.ersparnis) == (D(1225), D("90.65"), D("130.24") - D("113.17"))
+    assert round(r.literpreis, 2) == D("1.44")
+    # Ø pro Monat und Auto: Ersparnis der Fahrzeuge mit Ladungen ÷ 1 Monat ÷ Fahrzeuge
+    mit = [z for z in a.fahrzeuge if z.summe.anzahl > 0]
+    assert a.schnitt_je_auto.tank_ersparnis == sum((z.summe.sprit - z.summe.kosten for z in mit), D(0)) / len(mit)
     seite = angemeldet.get(dashboard).text
     assert "Tankkosten gespart" in seite and "17 €" in seite and "CO₂e" not in seite
+    assert "≈ 1.225 km" in seite and "≈ 91 l × Ø 1,44 €/l = 130 € Tankkosten" in seite
+    assert f"Ø {zahl(a.schnitt_je_auto.tank_ersparnis)} € pro Monat und Auto" in seite
     assert "1,400 €/l" in angemeldet.get("/einstellungen").text
     spaeter = db.scalar(select(Spritpreis).where(Spritpreis.preis == D(2)))
     angemeldet.post(f"/einstellungen/spritpreis/{spaeter.id}/loeschen")

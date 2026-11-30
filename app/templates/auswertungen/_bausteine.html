@@ -63,7 +63,7 @@
 {# schnitt: services.auswertung.Schnitt („Ø … pro Monat und Auto“ bzw. „pro Monat“) oder none #}
 {# dc: services.kennzahlen.LadedauerDc (Ø Ladedauer DC) oder none #}
 {# co2e: geschätzte CO₂e-Einsparung in kg (Auswertung.co2e_ersparnis) oder none (aus) #}
-{# tank: geschätzte Tankkosten-Ersparnis in € (Auswertung.tank_ersparnis) oder none (aus) #}
+{# tank: Rechnung hinter der geschätzten Tankkosten-Ersparnis (Auswertung.tank_rechnung) oder none (aus) #}
 {% macro kennzahlen(g, vergleich=none, zeitraum=none, schnitt=none, dc=none, co2e=none, tank=none) %}
 {% set v = vergleich %}
 {% set sn = schnitt %}
@@ -100,14 +100,25 @@
     <small class="pro-tag">geschätzt ggü. Verbrenner</small></div>
   {% endif %}
   {% if tank is not none %}
-  <div class="kachel"><span class="kachel-zahl">{{ icon("geld") }}{{ tank | geld(0) }}</span>
-    <span>Tankkosten gespart {{ m.hilfe("Grobe Schätzung gegenüber Verbrennern: Strecke aus den geladenen kWh (Verbrauch E-PKW), dafür die Tankkosten eines Verbrenners (Verbrauch und Spritpreis laut Einstellungen), abzüglich der tatsächlichen Kosten.") }}</span>
+  <div class="kachel"><span class="kachel-zahl">{{ icon("geld") }}{{ tank.ersparnis | geld(0) }}</span>
+    <span>Tankkosten gespart {{ m.hilfe(tank_erklaerung(tank)) }}</span>
+    {% if sn %}<small class="pro-tag" title="{{ sn.titel }}">Ø {{ sn.tank_ersparnis | geld }} {{ sn.text }}</small>{% endif %}
     <small class="pro-tag">geschätzt ggü. Verbrenner</small></div>
   {% endif %}
 </div>
 {% if v %}<p><small>Vergleich mit dem Durchschnitt von {{ v.basis }}
   ({{ v.perioden }} {{ "Zeitraum" if v.perioden == 1 else "Zeiträume" }} mit Daten); Ø €/kWh und Anteil öffentlich gewichtet.</small></p>{% endif %}
 {% endmacro %}
+
+{# Tooltip „Tankkosten gespart“: die grobe Rechnung mit den Zahlen der Kachel (t: Auswertung.tank_rechnung) #}
+{% macro tank_erklaerung(t) -%}
+Grobe Schätzung gegenüber Verbrennern (Verbrauchswerte und Spritpreise laut Einstellungen):
+{{ t.kwh | zahl(0) }} kWh ÷ {{ t.verbrauch_e | zahl(1) }} kWh/100 km ≈ {{ t.km | zahl(0) }} km
+Verbrenner mit {{ t.verbrauch_verbrenner | zahl(1) }} l/100 km: ≈ {{ t.liter | zahl(0) }} l
+{%- if t.literpreis is not none %} × Ø {{ t.literpreis | zahl(2) }} €/l{% endif %} = {{ t.sprit | geld(0) }} Tankkosten
+abzüglich tatsächlicher Kosten {{ t.kosten | geld(0) }}
+= {{ t.ersparnis | geld(0) }} gespart
+{%- endmacro %}
 
 {# CO₂e ohne Nachkommastellen: ganze kg, ab 1.000 kg ganze Tonnen #}
 {% macro co2e_text(kg) %}{{ (kg / 1000) | zahl(0) ~ " t" if kg | abs >= 1000 else (kg | zahl(0)) ~ " kg" }}{% endmacro %}
