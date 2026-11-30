@@ -409,7 +409,8 @@ keine Hauptversion.
 4. Der Tag startet die Pipeline [.github/workflows/release.yml](.github/workflows/release.yml) (GitHub → Actions):
    erst die Tests, dann das Image `ghcr.io/reschcloud/ladefalke` für amd64 und arm64 mit den Tags `1.3.0`, `1.3`, `1`
    und `latest`.
-   Danach legt sie das GitHub-Release `vX.Y.Z` an, mit dem Abschnitt der Version aus CHANGELOG.md als Release-Notes
+   Danach legt sie das GitHub-Release `vX.Y.Z` an: Release-Notes sind der Abschnitt der Version aus CHANGELOG.md,
+   darunter die Update-Anleitung aus [.github/release-update.md](.github/release-update.md) mit eingesetzter Version
    (fehlt der Abschnitt, schlägt dieser Schritt fehl – das Image ist dann schon veröffentlicht).
    Schlagen die Tests fehl, entsteht kein Image. Beim ersten Mal unter GitHub → Packages → ladefalke →
    Package settings die Sichtbarkeit auf „Public“ stellen, falls das Image nicht öffentlich ist.

@@ -82,8 +82,9 @@ jobs:
           if ! grep -q '[^[:space:]]' notizen.md; then
             echo "::error::Kein Abschnitt „## ${GITHUB_REF_NAME} …“ in CHANGELOG.md"; exit 1
           fi
-          printf '\n---\n\nImage: `ghcr.io/%s/ladefalke:%s` (amd64, arm64) · Update: README „Betrieb → Update“\n' \
-            "${GITHUB_REPOSITORY_OWNER}" "${GITHUB_REF_NAME#v}" >> notizen.md
+          # Update-Anleitung (.github/release-update.md) mit Version, Repository und Owner anhängen
+          sed -e "s|{{VERSION}}|${GITHUB_REF_NAME#v}|g" -e "s|{{REPO}}|${GITHUB_REPOSITORY}|g" \
+            -e "s|{{OWNER}}|${GITHUB_REPOSITORY_OWNER}|g" .github/release-update.md >> notizen.md
       - name: GitHub-Release anlegen
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
