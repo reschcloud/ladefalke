@@ -3,6 +3,19 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.18.1 – 30.11.2026
+
+### Behoben
+
+- **„Ø … pro Monat und Auto“** in den Kacheln (Dashboard, Auswertungen, Zusammenfassung) zählt nur noch Monate mit
+  Ladungen: je Fahrzeug die Monate, in denen es geladen hat. Bisher wurde durch alle Monate des Zeitraums geteilt,
+  sodass fehlende Daten oder später dazugekommene Fahrzeuge den Schnitt zu klein machten. Ebenso „Ø pro Monat“ bei
+  einer Person oder einem Fahrzeug. Begründung: [ADR 0024](docs/adr/0024-schnitt-nur-monate-mit-daten.md).
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.18.0 – 30.11.2026
 
 ### Geändert
