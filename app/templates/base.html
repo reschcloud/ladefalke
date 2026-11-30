@@ -12,7 +12,7 @@
   {# 422 (Validierungsfehler) soll wie 200 eingetauscht werden #}
   <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
   <script src="/static/htmx.min.js?v={{ static_version }}" defer></script>
-  {# Karte im Dashboard: Leaflet und Leaflet.heat lokal (BSD-2 / MIT), keine externen Dienste #}
+  {# Karte im Dashboard: Leaflet und Leaflet.heat lokal (BSD-2-Clause, Lizenztexte in static/leaflet), keine externen Dienste #}
   <link rel="stylesheet" href="/static/leaflet/leaflet.css?v={{ static_version }}">
   <script src="/static/leaflet/leaflet.js?v={{ static_version }}" defer></script>
   <script src="/static/leaflet/leaflet-heat.js?v={{ static_version }}" defer></script>
@@ -904,7 +904,7 @@
       <div class="seiten-fuss">
         <span>Ladefalke – Der elektrische Fuhrpark im Blick</span>
         <a href="https://resch.cloud" target="_blank" rel="noopener" hx-boost="false">resch.cloud ↗</a>
-        <a href="{{ quelltext_url() }}" target="_blank" rel="noopener" hx-boost="false" title="Quelltext dieser Installation (AGPL-3.0)">Quelltext ↗</a>
+        <a href="{{ quelltext_url() }}" target="_blank" rel="noopener" hx-boost="false" title="Quelltext dieser Installation (EUPL-1.2)">Quelltext ↗</a>
         <small title="Commit-Stand und Build-Datum">Version {{ app_version() }}</small>
         {% if update_verfuegbar() %}<a href="/einstellungen#system" class="update-hinweis" title="Neues Release – so wird aktualisiert: Einstellungen → System">{{ icon("info") }} Update auf {{ update_verfuegbar() }} verfügbar</a>{% endif %}
       </div>{% endif %}
@@ -963,7 +963,7 @@
       <span class="fuss-marke">{{ m.falke() }} Ladefalke – Der elektrische Fuhrpark im Blick</span>
       <span class="fuss-rechts">
         <a href="https://resch.cloud" target="_blank" rel="noopener" hx-boost="false">resch.cloud ↗</a>
-        <a href="{{ quelltext_url() }}" target="_blank" rel="noopener" hx-boost="false" title="Quelltext dieser Installation (AGPL-3.0)">Quelltext ↗</a>
+        <a href="{{ quelltext_url() }}" target="_blank" rel="noopener" hx-boost="false" title="Quelltext dieser Installation (EUPL-1.2)">Quelltext ↗</a>
         <small class="fuss-version" title="Commit-Stand und Build-Datum">Version {{ app_version() }}</small>
         {% if update_verfuegbar() %}<a href="/einstellungen#system" class="update-hinweis" title="Neues Release – so wird aktualisiert: Einstellungen → System">{{ icon("info") }} Update auf {{ update_verfuegbar() }} verfügbar</a>{% endif %}
       </span>

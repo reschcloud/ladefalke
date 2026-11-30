@@ -55,7 +55,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=Ladefalke
             org.opencontainers.image.description=Der elektrische Fuhrpark im Blick – Ladekosten-Auswertung
-            org.opencontainers.image.licenses=AGPL-3.0-or-later
+            org.opencontainers.image.licenses=EUPL-1.2
       - uses: docker/build-push-action@v7
         with:
           context: .

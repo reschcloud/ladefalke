@@ -444,17 +444,30 @@ nie committet (siehe `.gitignore`).
 
 ## Lizenz
 
-Ladefalke ist freie Software unter der **GNU Affero General Public License, Version 3 oder später**
-(AGPL-3.0-or-later, siehe [LICENSE](LICENSE)). Du darfst sie nutzen, verändern und weitergeben; veränderte Versionen
-müssen wieder unter der AGPL und mit Quelltext weitergegeben werden. Ohne jede Gewährleistung.
+Ladefalke ist freie Software unter der **Europäischen Lizenz für freie Software, Version 1.2**
+(EUPL-1.2, *Licensed under the EUPL*, siehe [LICENSE](LICENSE); die EUPL gilt in allen EU-Amtssprachen gleichermaßen,
+deutsche Fassung: https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32017D0863). Du darfst Ladefalke nutzen,
+verändern und weitergeben; veränderte Versionen müssen wieder unter der EUPL (oder einer der im Anhang der EUPL
+genannten kompatiblen Lizenzen, wenn sie mit Code unter dieser Lizenz verbunden werden) und mit Quelltext
+weitergegeben werden. Ohne jede Gewährleistung. Releases bis v1.17.2 stehen weiter unter der AGPL-3.0-or-later.
 
-**Betrieb einer veränderten Version:** Die AGPL gilt auch, wenn die App nur über das Netz genutzt wird – wer eine
-veränderte Version für andere betreibt, muss deren Nutzer:innen den Quelltext dieser Version anbieten. Dafür steht
-im Footer der Link „Quelltext“; in `.env` mit `QUELLTEXT_URL` auf den eigenen Quelltext zeigen lassen. Für den
-unveränderten Einsatz (auch intern in einer Firma) ist nichts zu tun.
+**Betrieb einer veränderten Version:** Als Weitergabe zählt bei der EUPL auch, die App anderen über das Netz
+bereitzustellen – wer eine veränderte Version für andere betreibt, muss angeben, wo deren Quelltext zu finden ist.
+Dafür steht im Footer der Link „Quelltext“; in `.env` mit `QUELLTEXT_URL` auf den eigenen Quelltext zeigen lassen.
+Für den unveränderten Einsatz (auch intern in einer Firma) ist nichts zu tun.
 
-Mitgelieferte Fremdbestandteile behalten ihre Lizenzen: Leaflet und Leaflet.heat (BSD-2-Clause), htmx (Zero-Clause
-BSD), Pico CSS (MIT), Material Design Icons von Pictogrammers (Apache 2.0, ausgewählte Icons in `app/icons_mdi.py`,
-Lizenztexte unter `app/static/mdi/`), Natural-Earth-Daten (gemeinfrei); die GeoNames-Postleitzahlen (CC-BY 4.0) werden nicht
-mitgeliefert, sondern von der App geladen (siehe „Geodaten“).
+Mitgelieferte Fremdbestandteile behalten ihre Lizenzen (Lizenztexte jeweils daneben):
 
+| Bestandteil | Lizenz | Lizenztext |
+|---|---|---|
+| Leaflet 1.9.4 | BSD-2-Clause | `app/static/leaflet/LICENSE-leaflet.txt` |
+| Leaflet.heat mit simpleheat | BSD-2-Clause | `app/static/leaflet/LICENSE-leaflet-heat.txt`, `LICENSE-simpleheat.txt` |
+| htmx | Zero-Clause BSD (ohne Pflicht zur Nennung) | – |
+| Pico CSS 2.1.1 | MIT | `app/static/LICENSE-pico.txt` |
+| Material Design Icons (Pictogrammers), ausgewählte Icons in `app/icons_mdi.py` | Apache 2.0 | `app/static/mdi/` |
+| Natural-Earth-Daten (Basiskarte, Relief) | gemeinfrei | – |
+
+Die GeoNames-Postleitzahlen (CC-BY 4.0, © GeoNames) werden nicht mitgeliefert, sondern von der App geladen (siehe
+„Geodaten“); die Nennung steht in den Einstellungen. Das Docker-Image enthält außerdem Python-Pakete (alle unter
+freizügigen Lizenzen, psycopg unter LGPL-3.0, Pyphen wahlweise unter MPL 1.1/LGPL/GPL) und Debian-Pakete mit eigenen
+Lizenzen; sie werden unverändert mitgeliefert, die Lizenztexte liegen im Image (`/usr/share/doc`, Python-Paketdaten).

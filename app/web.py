@@ -42,7 +42,7 @@ templates.env.globals["static_version"] = format(
 templates.env.globals["heute_datum"] = heute
 templates.env.globals["app_version"] = version
 templates.env.globals["update_verfuegbar"] = aktualisierung.verfuegbar  # neueres Release („1.7.0“) oder None
-templates.env.globals["quelltext_url"] = lambda: einstellungen().quelltext_url  # Footer (AGPL-3.0)
+templates.env.globals["quelltext_url"] = lambda: einstellungen().quelltext_url  # Footer (EUPL-1.2, Art. 5)
 
 
 def datumzeit_lokal(wert, sekunden: bool = False) -> str:

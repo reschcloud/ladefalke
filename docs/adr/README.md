@@ -30,3 +30,4 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0020](0020-import-zurueckstellen.md) | Import-Vorschauen zurückstellen statt verwerfen | angenommen | 25.11.2026 |
 | [0021](0021-oeffentliches-repo-ohne-echte-daten.md) | Öffentliches Repository ohne echte Daten | angenommen | 18.11.2026 |
 | [0022](0022-grundsatz-internetzugriff.md) | Grundsatz Internetzugriff: Browser nur von der App, Server lädt ohne Personenbezug | angenommen | 26.11.2026 |
+| [0023](0023-lizenz-eupl.md) | EUPL-1.2 statt AGPL-3.0-or-later | angenommen | 30.11.2026 |
