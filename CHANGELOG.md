@@ -3,6 +3,21 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.18.0 – 30.11.2026
+
+### Geändert
+
+- **Neue Lizenz: EUPL-1.2** (Europäische Lizenz für freie Software) statt AGPL-3.0-or-later – ebenfalls Copyleft,
+  in allen EU-Amtssprachen gleich verbindlich und auch für die Nutzung über das Netz. Releases bis v1.17.2 bleiben
+  unter der AGPL. Begründung: [ADR 0023](docs/adr/0023-lizenz-eupl.md).
+- Lizenztexte der mitgelieferten Fremdbestandteile vollständig: Leaflet.heat, simpleheat und Pico CSS liegen jetzt
+  mit ihren Lizenztexten bei; die README listet alle Bestandteile mit Lizenz und Fundort des Lizenztexts.
+
+### Beim Update beachten
+
+- nichts. Wer eine veränderte Version für andere betreibt: Quelltext weiterhin über `QUELLTEXT_URL` angeben, jetzt
+  nach EUPL-1.2.
+
 ## v1.17.2 – 30.11.2026
 
 ### Geändert
