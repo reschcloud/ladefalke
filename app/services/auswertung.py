@@ -92,30 +92,41 @@ class Zeitraum:
     def pro_tag(self, anzahl: int) -> Decimal | None:
         return Decimal(anzahl) / self.tage_bisher if self.tage_bisher else None
 
-    @property
-    def monate_bisher(self) -> Decimal:
-        """Monate des Zeitraums bis heute: volle Monate zählen 1, der laufende anteilig nach vergangenen Tagen."""
+    def _monatsanteile(self) -> dict[date, Decimal]:
+        """Monatserster → Anteil des Monats im Zeitraum bis heute: volle Monate 1, angebrochene (laufender Monat,
+        freier Zeitraum) anteilig nach Tagen."""
         ende = min(self.bis, heute())
-        summe, m = Decimal(0), self.von.replace(day=1)
+        anteile, m = {}, self.von.replace(day=1)
         while m <= ende:
             letzter = _monatsende(m.year, m.month)
             von, bis = max(m, self.von), min(letzter, ende)
             if von <= bis:
-                summe += Decimal((bis - von).days + 1) / letzter.day
+                anteile[m] = Decimal((bis - von).days + 1) / letzter.day
             m = letzter + timedelta(days=1)
-        return summe
+        return anteile
 
-    def schnitt(self, s: "Summe", fahrzeuge: int = 1) -> "Schnitt | None":
-        """Ø je Monat (und je Fahrzeug, wenn `fahrzeuge` > 1) für die Kacheln."""
-        monate = self.monate_bisher
+    @property
+    def monate_bisher(self) -> Decimal:
+        """Monate des Zeitraums bis heute: volle Monate zählen 1, der laufende anteilig nach vergangenen Tagen."""
+        return sum(self._monatsanteile().values(), Decimal(0))
+
+    def monate_mit_daten(self, s: "Summe") -> Decimal:
+        """Monate des Zeitraums bis heute, in denen `s` Ladevorgänge hat (gewichtet wie `monate_bisher`)."""
+        anteile = self._monatsanteile()
+        return sum((anteile.get(m, Decimal(0)) for m in s.monate), Decimal(0))
+
+    def schnitt(self, s: "Summe", fahrzeuge: int = 1, monate: Decimal | None = None) -> "Schnitt | None":
+        """Ø je Monat mit Ladungen für die Kacheln; mit `fahrzeuge` > 1 ist `monate` die Summe der Fahrzeugmonate
+        (je Fahrzeug nur die Monate, in denen es geladen hat)."""
+        if monate is None:
+            monate = self.monate_mit_daten(s)
         if not monate or fahrzeuge < 1:
             return None
-        teiler = monate * fahrzeuge
         je = "pro Monat und Auto" if fahrzeuge > 1 else "pro Monat"
-        return Schnitt(s.kosten / teiler, s.kwh / teiler, Decimal(s.anzahl) / teiler, s.sprit / teiler, je,
-                       f"Ø über {monate.quantize(Decimal('0.1'))} Monate" + (f" und {fahrzeuge} Fahrzeuge mit Ladungen "
-                       "(nur Kosten der Fahrzeuge, ohne Gäste, Pauschalen und nicht zugeordnete Ladungen)"
-                       if fahrzeuge > 1 else ""))
+        titel = (f"Ø über {monate.quantize(Decimal('0.1'))} Fahrzeugmonate mit Ladungen ({fahrzeuge} Fahrzeuge; nur "
+                 "Kosten der Fahrzeuge, ohne Gäste, Pauschalen und nicht zugeordnete Ladungen)" if fahrzeuge > 1
+                 else f"Ø über {monate.quantize(Decimal('0.1'))} Monate mit Ladungen")
+        return Schnitt(s.kosten / monate, s.kwh / monate, Decimal(s.anzahl) / monate, s.sprit / monate, je, titel)
 
     def als_parameter(self) -> dict[str, str]:
         if self.art == "alles":
@@ -267,6 +278,7 @@ class Summe:
     kosten_privat: Decimal = NULL
     kosten_geschaetzt: Decimal = NULL  # geschätzte USt. in den Kosten (Rechnung ohne USt.-Angabe), für „≈“
     sprit: Decimal = NULL  # Tankkosten eines Verbrenners für dieselbe Strecke (Spritpreis am Tag der Ladung)
+    monate: frozenset[date] = frozenset()  # Monatserste mit Ladevorgängen (Stichtag Ladebeginn), für Ø pro Monat
 
     def _verbuchen(self, kwh: Decimal, kosten: Decimal, ladeart: Ladeart) -> None:
         self.kwh += kwh
@@ -279,9 +291,11 @@ class Summe:
             self.kosten_oeffentlich += kosten
 
     def vorgang(self, kwh: Decimal, kosten: Decimal, ladeart: Ladeart, geschaetzt: bool,
-                kosten_geschaetzt: Decimal = NULL, sprit: Decimal = NULL) -> None:
+                kosten_geschaetzt: Decimal = NULL, sprit: Decimal = NULL, monat: date | None = None) -> None:
         if kwh > 0:
             self.anzahl += 1
+        if monat is not None:
+            self.monate |= {monat}
         if geschaetzt:
             self.kwh_geschaetzt += kwh
         self.kosten_geschaetzt += kosten_geschaetzt
@@ -298,7 +312,8 @@ class Summe:
         self._verbuchen(kwh, betrag, ladeart)
 
     def __add__(self, other: "Summe") -> "Summe":
-        return Summe(**{f: getattr(self, f) + getattr(other, f) for f in self.__dataclass_fields__})
+        return Summe(**{f: (getattr(self, f) | getattr(other, f)) if f == "monate" else getattr(self, f) + getattr(other, f)
+                        for f in self.__dataclass_fields__})
 
     @property
     def leer(self) -> bool:
@@ -585,7 +600,8 @@ class Auswertung:
         mit_ladungen = [z for z in self.fahrzeuge if z.summe.anzahl > 0]
         if not mit_ladungen:
             return None
-        return self.zeitraum.schnitt(sum((z.summe for z in mit_ladungen), Summe()), len(mit_ladungen))
+        monate = sum((self.zeitraum.monate_mit_daten(z.summe) for z in mit_ladungen), Decimal(0))
+        return self.zeitraum.schnitt(sum((z.summe for z in mit_ladungen), Summe()), len(mit_ladungen), monate)
 
     @property
     def fahrer_summe(self) -> Summe:
@@ -700,13 +716,13 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
                         .options(selectinload(Ladevorgang.fahrzeug), selectinload(Ladevorgang.msp),
                                  selectinload(Ladevorgang.ladekarte), selectinload(Ladevorgang.ladeort))):
         erg = kosten_dienst.fuer_vorgang(k, v)
+        monat_tag = stichtag(v.start)
+        monat = monat_tag.replace(day=1)
         werte = (v.kwh, erg.kosten, v.ladeart, v.kwh_geschaetzt, erg.geschaetzt_in_kosten,
-                 sprit(v.kwh, stichtag(v.start)) if sprit else NULL)
+                 sprit(v.kwh, monat_tag) if sprit else NULL, monat)
         msp[v.msp.name].vorgang(*werte)
         laender[v.land].vorgang(*werte)
         cpo[v.betreiber_id].vorgang(*werte)
-        monat_tag = stichtag(v.start)
-        monat = monat_tag.replace(day=1)
         if ganze_monate:
             m_msp[monat][v.msp.name].vorgang(*werte)
             m_cpo[monat][v.betreiber_id].vorgang(*werte)

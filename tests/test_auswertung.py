@@ -556,6 +556,18 @@ def test_schnitt_pro_monat_und_auto(db, daten):
     assert s.text == "pro Monat und Auto" and len(mit) == 2
     assert s.kosten == sum((z.summe.kosten for z in mit), D(0)) / 2
     assert sep.schnitt(mit[0].summe).text == "pro Monat"
+    # Nur Monate mit Ladungen zählen, je Fahrzeug: im Quartal (Juli–Sept.) hat jedes Fahrzeug nur im September geladen
+    q3 = auswerten(db, zeitraum("quartal", 2026, 3), app_einstellungen.laden(db))
+    assert q3.schnitt_je_auto.kosten == sum((z.summe.kosten for z in q3.fahrzeuge if z.summe.anzahl > 0), D(0)) / 2
+    assert "2.0 Fahrzeugmonate" in q3.schnitt_je_auto.titel
+    # Halbjahr Juli–Dez.: Fahrzeug 1 lädt im September, Fahrzeug 2 im September und Oktober → 3 Fahrzeugmonate
+    h2 = zeitraum("halbjahr", 2026, 2)
+    a = auswerten(db, h2, app_einstellungen.laden(db))
+    mit = [z for z in a.fahrzeuge if z.summe.anzahl > 0]
+    assert sorted(h2.monate_mit_daten(z.summe) for z in mit) == [1, 2]
+    assert a.schnitt_je_auto.kwh == sum((z.summe.kwh for z in mit), D(0)) / 3
+    einzeln = h2.schnitt(next(z for z in mit if h2.monate_mit_daten(z.summe) == 2).summe)
+    assert einzeln.titel == "Ø über 2.0 Monate mit Ladungen"
 
 
 def test_co2e_einsparung(angemeldet, db, daten):
