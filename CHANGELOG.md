@@ -3,6 +3,18 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.17.2 – 30.11.2026
+
+### Geändert
+
+- Die Release-Notes auf GitHub enthalten jetzt die Update-Anleitung mit der jeweiligen Version (mit `setup.sh`, von
+  Hand, selbst gebaut).
+- Abhängigkeiten aktualisiert: pdfplumber 0.11.11, fonttools 4.69.1, PyYAML 6.0.4, charset-normalizer 3.5.3.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.17.1 – 30.11.2026
 
 ### Geändert
