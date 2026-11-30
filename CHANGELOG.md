@@ -3,6 +3,27 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.17.0 – 30.11.2026
+
+### Neu
+
+- Kachel „Tankkosten gespart“ (Dashboard, Auswertungen, Fahrzeug, Fahrer:in): zeigt zusätzlich die Ø Ersparnis
+  pro Monat und Auto – wie bei Kosten und kWh; auf den Seiten eines Fahrzeugs bzw. einer Fahrer:in pro Monat.
+  Gemittelt wird wie bei den Kosten über die Fahrzeuge mit Ladungen (ohne Gäste, Pauschalen und nicht zugeordnete
+  Ladungen).
+- Das „?“ an der Kachel zeigt die grobe Rechnung mit den Zahlen des Zeitraums: Strecke aus den geladenen kWh
+  (Verbrauch E-PKW), Liter eines Verbrenners dafür mal Ø Spritpreis (gewichtet, jede Ladung mit dem Preis ihres
+  Tages) = Tankkosten, abzüglich der tatsächlichen Kosten = Ersparnis.
+
+### Behoben
+
+- Hilfe-„?“: wurde seit v1.16.0 beim Überfahren, Antippen oder Fokussieren zu einem großen blauen Knopf; bleibt jetzt
+  ein kleiner Kreis und wird nur blau umrandet (mit Tastatur zusätzlich ein Fokusrahmen).
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.16.0 – 26.11.2026
 
 ### Geändert
