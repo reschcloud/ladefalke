@@ -89,7 +89,12 @@ details > summary { font-weight: bold; }
 abbr.geschaetzt { text-decoration: none; cursor: help; color: var(--warnung-text); font-weight: bold; }
 abbr.hilfe { display: inline-block; width: 1.1em; height: 1.1em; line-height: 1.1em; border-radius: 50%;
   border: 1px solid var(--pico-muted-color); color: var(--pico-muted-color); font-size: .75em; font-weight: bold;
-  text-align: center; text-decoration: none; cursor: help; vertical-align: .1em; }
+  text-align: center; text-decoration: none; cursor: help; vertical-align: .1em;
+  /* role="button" (Tippen/Tastatur) – Picos Knopf-Optik (Hintergrund, Innenabstand, Schatten) nicht übernehmen */
+  padding: 0; margin: 0; background: none; box-shadow: none; transition: none; }
+abbr.hilfe:is(:hover, :focus, :active) { background: none; box-shadow: none; border-color: var(--pico-primary);
+  color: var(--pico-primary); }
+abbr.hilfe:focus-visible { outline: 2px solid var(--pico-primary-focus); outline-offset: 1px; }
 abbr.hilfe[aria-expanded="true"] { border-color: var(--pico-primary); color: var(--pico-primary); }
 /* Popover zum Hilfe-„?“ (base.html): auch per Tippen und Tastatur erreichbar, nicht nur als Maus-Tooltip */
 .hilfe-popover { position: absolute; z-index: 1200; max-width: min(22rem, calc(100vw - 1rem)); padding: .5rem .7rem;
