@@ -1,0 +1,60 @@
+Salzburg AG für Energie, Verkehr & Telekommunikation, Bayerhamerstraße 16, 5020 Salzburg Dokument-Nr. 60000020
+Datum 30.11.2026
+Test GmbH Zeitraum 05.11.2026 - 30.11.2026
+Rechnungsübersicht
+Pos. Beschreibung Gesamte lokale Währung Währung der Gesamtrechnung
+1 Österreich / 60000021 EUR 30,00 EUR 30,00
+Gesamt: EUR 30,00
+Salzburg AG, Bayerhamerstraße 16, 5020 Salzburg Rechnung 60000021
+Datum 30.11.2026
+Test GmbH Zeitraum 05.11.2026 - 30.11.2026
+Austria UID-Nummer Leistungsempfänger ATU00000000
+Vertragskonto 123
+Seite AT 1 / 3
+Rechnung Österreich 60000021
+Pos. Beschreibung Anz. Einzelpreis Steuersatz Gesamtpreis
+1 K00001 / K00001
+1.1 Monatliche Grundgebühr im Leistungszeitraum 1,00 EUR 2,50 20,00% EUR 2,50
+Gesamte monatliche Gebühr für den Leistungszeitraum
+1.2 Gesamtkosten für Ihre Ladevorgänge (AT) 1,00 EUR 15,00 20,00% EUR 15,00
+Gesamtkosten für Ihre Ladevorgänge in dem angegebenen Leistungszeitraum.
+Zwischensumme: EUR 17,50
+2 K00002 / K00002
+2.1 Monatliche Grundgebühr im Leistungszeitraum 1,00 EUR 2,50 20,00% EUR 2,50
+2.2 Gesamtkosten für Ihren Ladevorgang (AT) 1,00 EUR 10,00 20,00% EUR 10,00
+Zwischensumme: EUR 12,50
+Nettobetrag: EUR 30,00
+Steuerbetrag: EUR 6,00
+Gesamtpreis: EUR 36,00
+Salzburg AG, Bayerhamerstraße 16, 5020 Salzburg Rechnung 60000021
+Datum 30.11.2026
+Test GmbH Zeitraum 05.11.2026 - 30.11.2026
+Austria UID-Nummer Leistungsempfänger ATU00000000
+Vertragskonto 123
+Seite AT 2 / 3
+Ladenachweis für Rechnung 60000021
+Pos. Start / Ende Ladepunkt Dauer Verbrauch Tarif Gesamt
+K00001 - K00001
+1 06.11.2026 07:10 Salzburg AG Hypercharger Testmarkt 00:20:00 20,00kWh Stromladen PREMIUM RFID EUR 7,00
+06.11.2026 07:30 links
+Teststraße 3, Testort
+EVSE-ID: AT*SZG*E000001
+# 100000021
+2 12.11.2026 18:00 Salzburg AG Parkplatz Probe 01:00:00 25,00kWh Stromladen PREMIUM RFID EUR 8,00
+12.11.2026 18:00 - Probeweg 1
+Probeweg 1, Probe
+EVSE-ID: AT*SZG*E000002
+# 100000022
+Salzburg AG, Bayerhamerstraße 16, 5020 Salzburg Rechnung 60000021
+Datum 30.11.2026
+Test GmbH Zeitraum 05.11.2026 - 30.11.2026
+Austria UID-Nummer Leistungsempfänger ATU00000000
+Vertragskonto 123
+Seite AT 3 / 3
+Ladenachweis für Rechnung 60000021
+Pos. Start / Ende Ladepunkt Dauer Verbrauch Tarif Gesamt
+K00002 - K00002
+3 20.11.2026 13:15 Salzburg AG Hypercharger Testtal 00:25:00 30,00kWh Stromladen PREMIUM RFID EUR 10,00
+20.11.2026 13:40 Talstraße 9, Testtal
+EVSE-ID: AT*SZG*E000003
+# 100000023

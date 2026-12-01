@@ -194,6 +194,28 @@ def test_salzburg_ag_aelteres_format():
     assert [(g.kartenkennung, g.betrag_netto) for g in e.gebuehren] == [("00042", D("0.00"))]
 
 
+def test_salzburg_ag_neueres_format():
+    """Neueres Layout (ab 11/2026): Seitenkopf der Teilrechnung „Rechnung …“ statt „Dokument-Nr.“ (Deckblatt
+    weiter mit „Dokument-Nr.“), Seitenkopf zwischen zwei Vorgängen nicht im Standort; Vorgang mit Ende in derselben
+    Minute wie der Start ohne Warnung."""
+    e = salzburg_ag.parsen_text(_text("salzburg_ag_neu_beispiel.txt"))
+    r = e.rechnung
+    assert e.warnungen == []
+    assert (r.nummer, r.datum, r.zeitraum_von, r.zeitraum_bis, r.summe_netto) == (
+        "60000021", date(2026, 11, 30), date(2026, 11, 5), date(2026, 11, 30), D("30.00"))  # ohne Deckblatt
+    assert _summe(e) == r.summe_netto
+    a, b, c = e.vorgaenge
+    assert (a.kartenkennung, a.externe_id, a.ladepunkt) == ("K00001", "100000021", "AT*SZG*E000001")
+    assert (a.start, a.ende, a.kwh, a.kosten_netto) == (datetime(2026, 11, 6, 7, 10), datetime(2026, 11, 6, 7, 30),
+                                                        D("20.000"), D("7.00"))
+    assert a.standort == "Salzburg AG Hypercharger Testmarkt links, Teststraße 3, Testort"
+    assert b.standort == "Salzburg AG Parkplatz Probe - Probeweg 1, Probeweg 1, Probe"
+    assert c.externe_id == "100000023"
+    assert (c.kartenkennung, c.ladepunkt, c.rohdaten["land"]) == ("K00002", "AT*SZG*E000003", "Österreich")
+    assert [(g.kartenkennung, g.betrag_netto) for g in e.gebuehren] == [("K00001", D("2.50")), ("K00002", D("2.50"))]
+    assert all(v.ust_satz == D("20.00") for v in e.vorgaenge)
+
+
 def test_salzburg_ag_aelteres_format_echt():
     pfad = beispiel("7bf78dbeb8be")  # Salzburg AG, älteres Layout (2023)
     assert parser_erkennen(pfad) == "salzburg_ag"
@@ -201,6 +223,17 @@ def test_salzburg_ag_aelteres_format_echt():
     assert e.warnungen == [] and len(e.vorgaenge) == 3
     assert _summe(e) == e.rechnung.summe_netto
     assert all(v.externe_id and v.ladepunkt and v.ende > v.start for v in e.vorgaenge)
+
+
+def test_salzburg_ag_neueres_format_echt():
+    pfad = beispiel("e47e128b2a27")  # Salzburg AG, neueres Layout (11/2026)
+    assert parser_erkennen(pfad) == "salzburg_ag"
+    e = PARSER["salzburg_ag"].parsen(pfad)
+    assert e.warnungen == [] and (len(e.vorgaenge), len(e.gebuehren)) == (19, 6)
+    assert _summe(e) == e.rechnung.summe_netto
+    assert all(v.externe_id and v.ende >= v.start for v in e.vorgaenge)
+    assert sum(1 for v in e.vorgaenge if v.ladepunkt) == 18  # ein Fremdbetreiber ohne EVSE-ID
+    assert not any("Vertragskonto" in v.standort or "Seite" in v.standort for v in e.vorgaenge)
 
 
 def test_salzburg_ag_abweichung_warnt():

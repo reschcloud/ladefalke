@@ -8,6 +8,9 @@ Deckblatt „Rechnungsübersicht“ (wird übersprungen). Je Rechnung: Positione
 Älteres Format (Rechnungen bis etwa 2024): „Belegnummer“ statt „Dokument-Nr.“, Beträge mit nachgestelltem „EUR“
 („2,50 EUR“ statt „EUR 2,50“), Transaktionsnummer mit Session („# 100000001 / Session: 200000001“), Land nur in der
 Position („Gesamtkosten für Ihre Ladevorgänge (AT)“).
+
+Neueres Format (ab etwa 11/2026): Seitenkopf der Teilrechnung mit „Rechnung 66000000“ statt „Dokument-Nr.“ (das
+Deckblatt behält „Dokument-Nr.“); sonst wie das aktuelle Format.
 """
 import re
 from collections import defaultdict
@@ -26,7 +29,9 @@ BETRAG = r"-?[\d.]+,\d{2}"
 # Betrag mit vorangestelltem („EUR 2,50“, aktuelles Format) oder nachgestelltem „EUR“ („2,50 EUR“, älteres Format)
 EUR_BETRAG = rf"(?:EUR\s*{BETRAG}|{BETRAG}\s*EUR)"
 EUR_BETRAG_ENDE = rf"(?:EUR\s*(?P<betrag_a>{BETRAG})|(?P<betrag_b>{BETRAG})\s*EUR)\s*$"
-RE_DOKUMENT = re.compile(r"(?:Dokument-Nr\.|Belegnummer)\s*(\d+)")
+# Nummer im Seitenkopf: „Dokument-Nr.“ (aktuell, Deckblatt), „Belegnummer“ (älter) oder „Rechnung“ (neuer, nur im Kopf
+# „Salzburg AG, …“ – „Rechnung Österreich …“ und „Ladenachweis für Rechnung …“ zählen nicht)
+RE_DOKUMENT = re.compile(r"(?:Dokument-Nr\.|Belegnummer|^Salzburg AG, .*\sRechnung)\s*(\d+)")
 RE_KARTE_POS = re.compile(r"^\d+\s+(\S+)\s*/\s*(.+)$")
 RE_UNTERPOS = re.compile(rf"^\d+\.\d+\s+(.*?)\s+[\d,]+\s+{EUR_BETRAG}.*?{EUR_BETRAG_ENDE}")
 RE_KARTE_NACHWEIS = re.compile(r"^([A-Z0-9]+)\s+-\s+([A-Z0-9]+)$")
@@ -37,7 +42,7 @@ RE_TRANSAKTION = re.compile(r"^#\s*(\d+)(?:\s*/\s*Session:\s*(\d+))?$")
 RE_ENDE = re.compile(r"^(\d{2}\.\d{2}\.\d{4} \d{1,2}:\d{2})\s*(.*)$")
 # Seitenkopf: von „Salzburg AG, … Dokument-Nr.“ bis „Seite …“ (dazwischen Datum, Rechnungsempfänger mit Adresse,
 # Vertragskonto) – darf bei Seitenumbruch nicht in Standortangaben landen; danach die Tabellenköpfe
-RE_KOPF_ANFANG = re.compile(r"^Salzburg AG, .*(?:Dokument-Nr\.|Belegnummer)")
+RE_KOPF_ANFANG = re.compile(r"^Salzburg AG, .*(?:Dokument-Nr\.|Belegnummer|\sRechnung\s*\d+$)")
 RE_TABELLENKOPF = re.compile(r"^(Pos\. |Ladenachweis)")
 
 
@@ -71,7 +76,7 @@ class SalzburgAgParser(Parser):
         if not ist_pdf(pfad):
             return salzburg_ag_csv.ist_salzburg_ag_csv(pfad)
         text = pdf_text(pfad, nur_erste_seite=True)
-        return "Salzburg AG" in text and ("Dokument-Nr" in text or "Belegnummer" in text)
+        return "Salzburg AG" in text and any(RE_DOKUMENT.search(z.strip()) for z in text.splitlines())
 
     def parsen(self, pfad: Path) -> Ergebnis:
         if not ist_pdf(pfad) and salzburg_ag_csv.ist_salzburg_ag_csv(pfad):
@@ -164,6 +169,7 @@ def parsen_text(text: str) -> Ergebnis:
             vorgang.rohdaten["zeilen"].append(z)
             if vorgang.rohdaten.pop("_wartet_auf_ende", False) and (m := RE_ENDE.match(z)):
                 vorgang.ende = _zeit(m.group(1))
+                vorgang.rohdaten["_ende_gefunden"] = True  # Ende kann in derselben Minute liegen wie der Start
                 if m.group(2):
                     vorgang.standort = f"{vorgang.standort} {m.group(2)}"
             elif m := re.match(r"^EVSE-ID:\s*(\S+)", z):
@@ -194,7 +200,8 @@ def parsen_text(text: str) -> Ergebnis:
     if not nummern or (not ergebnis.vorgaenge and not ergebnis.gebuehren):
         raise ParserFehler("Keine Salzburg-AG-Rechnung mit Positionen gefunden.")
     for v in ergebnis.vorgaenge:
-        if v.ende == v.start:
+        if not v.rohdaten.pop("_ende_gefunden", False):
+            v.rohdaten.pop("_wartet_auf_ende", None)
             ergebnis.warnungen.append(f"Ladevorgang {v.start:%d.%m.%Y %H:%M}: Ladeende nicht gefunden.")
         if not v.externe_id:
             ergebnis.warnungen.append(f"Ladevorgang {v.start:%d.%m.%Y %H:%M}: Transaktionsnummer nicht gefunden.")

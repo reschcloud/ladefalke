@@ -3,6 +3,20 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## Unveröffentlicht
+
+### Behoben
+
+- **Salzburg AG, neueres Rechnungslayout (ab 11/2026)** wird wieder gelesen: Die Teilrechnung trägt im Seitenkopf
+  „Rechnung …“ statt „Dokument-Nr.“; bisher scheiterte der Import mit „Keine Salzburg-AG-Rechnung gefunden“. Ältere
+  Layouts („Dokument-Nr.“, „Belegnummer“) werden weiter erkannt.
+- **Salzburg AG**: keine Warnung „Ladeende nicht gefunden“ mehr, wenn ein Ladevorgang in derselben Minute endet, in
+  der er beginnt.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.20.0 – 01.12.2026
 
 ### Neu
