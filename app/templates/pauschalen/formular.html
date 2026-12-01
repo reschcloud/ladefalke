@@ -2,10 +2,20 @@
 {% import "_makros.html" as m %}
 {% block titel %}{{ "Pauschale bearbeiten" if p else "Neue Pauschale" }}{% endblock %}
 {% block inhalt %}
-<p class="nav-leiste">{{ m.nav_knopf("/import" ~ ('?pauschalen_jahr=%d' % p.monat.year if p) ~ "#pauschalen", "← Import · Pauschalen") }}</p>
+{% set mit_pdf = p and p.datei_pfad %}
+<p class="nav-leiste">{{ m.nav_knopf("/import?pauschalen_jahr=" ~ (p.monat.year if p else (werte.get("monat") or "")[:4]) ~ "#pauschalen", "← Import · Pauschalen") }}</p>
 <h1>{{ "Pauschale %s – %s" % (p.bezeichnung, p.monat | monat) if p else "Neue Pauschale" }}</h1>
+{% if mit_pdf %}<p><a href="/import/pauschalen/{{ p.id }}/datei" target="_blank" rel="noopener" hx-boost="false" role="button"
+  class="outline klein" title="Rechnung in neuem Tab öffnen">Rechnung ↗</a> <small>(neuer Tab)</small></p>{% endif %}
 
-<form method="post" class="formular" action="{{ '/import/pauschalen/%d' % p.id if p else '/import/pauschalen/neu' }}">
+{# Aufbau wie die Import-Vorschau: links die Angaben, rechts Miniatur der Rechnung, PDF und Speichern.
+   multipart wegen der PDF – ohne htmx-Boost wie das Hochladen der Laderechnungen #}
+<form method="post" class="pauschale-formular" action="{{ '/import/pauschalen/%d' % p.id if p else '/import/pauschalen/neu' }}"
+      enctype="multipart/form-data" hx-boost="false">
+<div class="vorschau-oben">
+<div class="vorschau-links">
+<article>
+  <header class="kopf"><strong>1. Monat und Standort</strong></header>
   <div class="grid">
     {{ m.feld("monat", "Monat", werte, fehler, typ="month", pflicht=true) }}
     <label>Bezeichnung / Standort *
@@ -14,17 +24,63 @@
       {% if fehler.get('bezeichnung') %}<small id="bezeichnung-fehler">{{ fehler['bezeichnung'] }}</small>{% endif %}
       <datalist id="bezeichnungen">{% for b in bezeichnungen %}<option value="{{ b }}">{% endfor %}</datalist>
     </label>
+    {{ m.auswahl("ladeart", "Ladeart", ladearten, werte, fehler, pflicht=true) }}
   </div>
+</article>
+<article>
+  <header class="kopf"><strong>2. Werte laut Rechnung</strong>
+    {% if p and p.kwh %}<span class="block-status">Ø {{ (p.betrag_netto / p.kwh) | zahl(2) }} €/kWh</span>{% endif %}</header>
   <div class="grid">
     {{ m.feld("kwh", "kWh im Monat", werte, fehler, pflicht=true) }}
     {{ m.feld("betrag_netto", "Betrag netto (€)", werte, fehler, pflicht=true) }}
-    {{ m.auswahl("ladeart", "Ladeart", ladearten, werte, fehler, pflicht=true) }}
+    {{ m.feld("anzahl", "Ladevorgänge im Monat", werte, fehler, typ="number", hilfe="Freiwillig, auch später nachtragbar. Zählt in die Gesamt-Anzahl der Ladevorgänge; leer = nicht bekannt (zählt als 0).") }}
   </div>
   {{ m.textfeld("notiz", "Notiz", werte, fehler) }}
   <small class="formular-hinweis">Bei Papierrechnungen den Nettobetrag der Rechnung (z. B. Grundgebühr) und die Monats-kWh eingeben.</small>
-  <button type="submit">Speichern</button>
+</article>
+</div>
+<div class="vorschau-rechts">
+{% if mit_pdf %}
+{# Miniatur der ersten Seite; Klick klappt darunter die ganze PDF auf (Browser-PDF-Ansicht, lädt erst dann) #}
+<button type="button" class="pdf-miniatur" aria-expanded="false" aria-controls="pdf-ansicht"
+        title="Rechnung anzeigen" data-pdf-umschalten>
+  <span class="pdf-miniatur-bild"><img src="/import/pauschalen/{{ p.id }}/vorschaubild?v={{ p.datei_pfad[:12] }}" alt="Erste Seite der Rechnung" loading="lazy"
+       onerror="this.closest('.pdf-miniatur').classList.add('ohne-bild')"></span>
+  <span class="pdf-miniatur-text">Rechnung anzeigen</span>
+</button>
+{% endif %}
+<article class="bestaetigen-block pauschale-datei">
+  <header class="kopf"><strong>3. Rechnung (PDF)</strong>
+    {% if mit_pdf %}<span class="block-status ok">{{ icon("ok") }} hinterlegt</span>
+    {% else %}<span class="block-status">freiwillig</span>{% endif %}</header>
+  {% if mit_pdf %}
+  <p><small>{{ p.datei_name }}</small></p>
+  {{ m.haken("datei_entfernen", "Rechnung entfernen", werte, fehler) }}
+  {% endif %}
+  <label>{{ "Andere PDF hochladen (ersetzt die bisherige)" if mit_pdf else "PDF hochladen" }}
+    <input type="file" name="datei" accept=".pdf,application/pdf"
+           {% if fehler.get('datei') %}aria-invalid="true" aria-describedby="datei-fehler"{% endif %}>
+    {% if fehler.get('datei') %}<small id="datei-fehler" class="fehler">{{ fehler['datei'] }}</small>{% endif %}
+  </label>
+  <small>Auch später nachtragbar. Die PDF wird nur abgelegt (wie die anderen Rechnungen, auch in der Sicherung) und
+    nicht ausgelesen – die Werte unter 2. bitte von Hand eintragen.</small>
+</article>
+<article class="bestaetigen-block">
+  <header class="kopf"><strong>4. Speichern</strong></header>
+  <button type="submit">{{ "Änderungen speichern" if p else "Pauschale anlegen" }}</button>
+</article>
+</div>
+</div>
 </form>
-{% if p %}<div class="entfernen-zeile">
-  {{ m.loeschen_knopf("/import/pauschalen/%d/loeschen" % p.id, "Pauschale %s für %s löschen?" % (p.bezeichnung, p.monat | monat)) }}
+{% if mit_pdf %}
+<section id="pdf-ansicht" class="pdf-ansicht" hidden>
+  <header class="kopf"><strong>{{ p.datei_name }}</strong>
+    <span><a href="/import/pauschalen/{{ p.id }}/datei" target="_blank" rel="noopener" hx-boost="false">In neuem Tab ↗</a>
+    <button type="button" class="outline secondary klein" data-pdf-umschalten>Schließen</button></span></header>
+  <iframe title="Rechnung {{ p.datei_name }}" data-src="/import/pauschalen/{{ p.id }}/datei"></iframe>
+</section>
+{% endif %}
+{% if p %}<div class="vorschau-aktionen">
+  {{ m.loeschen_knopf("/import/pauschalen/%d/loeschen" % p.id, "Pauschale %s für %s löschen?" % (p.bezeichnung, p.monat | monat), "Pauschale löschen") }}
 </div>{% endif %}
 {% endblock %}

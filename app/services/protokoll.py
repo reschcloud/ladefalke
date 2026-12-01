@@ -51,7 +51,8 @@ AKTIONEN = {"angelegt": "angelegt", "geaendert": "geändert", "geloescht": "gel�
             "erstellt": "erstellt", "wiederhergestellt": "wiederhergestellt"}
 # Ladevorgänge und Gebühren entstehen und verschwinden nur mit Importen (Sammeleintrag dort)
 NUR_AENDERUNGEN = (Ladevorgang, Gebuehr)
-IGNORIERT = {"id", "rohdaten", "kosten", "letzte_anmeldung", "theme", "angelegt_am", "schluessel", "plz_norm", "name_norm"}
+IGNORIERT = {"id", "rohdaten", "kosten", "letzte_anmeldung", "theme", "angelegt_am", "schluessel", "plz_norm", "name_norm",
+             "datei_pfad"}  # Ablagename (Hash) – sichtbar ist der Originalname
 GEHEIM = {"passwort_hash"}
 GEHEIME_EINSTELLUNGEN = {"mail_passwort", "syslog_ca"}
 FELDNAMEN = {
@@ -75,6 +76,7 @@ FELDNAMEN = {
     "ort_manuell": "Ort (manuell)", "lat": "Breite", "lon": "Länge", "genauigkeit": "Verortung", "monat": "Monat",
     "ladeart": "Ladeart", "start": "Start", "ende": "Ende", "standort": "Standort", "ladepunkt": "Ladepunkt",
     "kennungen": "Kennungen", "zeitraum_von": "Zeitraum von", "zeitraum_bis": "Zeitraum bis", "roh_kartenkennung": "Kartenkennung (Datei)",
+    "anzahl": "Ladevorgänge", "datei_name": "Rechnung (PDF)",
 }
 VERWEISE = {"msp_id": Msp, "fahrer_id": Fahrer, "fahrzeug_id": Fahrzeug, "ladekarte_id": Ladekarte, "ladeort_id": Ladeort}
 

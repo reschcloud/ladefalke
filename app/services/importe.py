@@ -47,6 +47,28 @@ def datei(imp: Import) -> Path:
     return upload_verzeichnis() / imp.datei_pfad
 
 
+def datei_ablegen(dateiname: str, inhalt: bytes) -> tuple[str, str]:
+    """Datei im Upload-Verzeichnis ablegen (Name = SHA-256 + Endung, gleicher Inhalt nur einmal); liefert
+    (Ablagename, Hash). Gemeinsam für Importe und Pauschalen."""
+    datei_hash = hashlib.sha256(inhalt).hexdigest()
+    verzeichnis = upload_verzeichnis()
+    verzeichnis.mkdir(parents=True, exist_ok=True)
+    name = datei_hash + Path(dateiname).suffix.lower()
+    if not (verzeichnis / name).exists():
+        (verzeichnis / name).write_bytes(inhalt)
+    return name, datei_hash
+
+
+def datei_frei(db: Session, pfad: str | None) -> Path | None:
+    """Abgelegte Datei, wenn weder ein Import noch eine Pauschale sie noch verwendet (dann nach dem Commit
+    löschbar), sonst None."""
+    from app.models import Pauschale
+    if not pfad or db.scalar(select(Import.id).where(Import.datei_pfad == pfad).limit(1)) is not None \
+            or db.scalar(select(Pauschale.id).where(Pauschale.datei_pfad == pfad).limit(1)) is not None:
+        return None
+    return upload_verzeichnis() / pfad
+
+
 # ------------------------------------------------------------------ Hochladen
 
 def _strompreis_vorbelegung(msp: Msp | None, parser_key: str | None, ladeart: Ladeart) -> Decimal | None:
@@ -73,11 +95,8 @@ def hochladen(db: Session, dateiname: str, inhalt: bytes) -> Import:
                                                Import.status == ImportStatus.vorschau)):
         return offen  # gleiche Datei erneut hochgeladen – bestehende Vorschau weiterverwenden
 
+    name, _ = datei_ablegen(dateiname, inhalt)
     verzeichnis = upload_verzeichnis()
-    verzeichnis.mkdir(parents=True, exist_ok=True)
-    name = datei_hash + Path(dateiname).suffix.lower()
-    if not (verzeichnis / name).exists():
-        (verzeichnis / name).write_bytes(inhalt)
 
     from app.services import parser_verwaltung
     parser_key = parser_verwaltung.erkennen(db, verzeichnis / name)
@@ -433,9 +452,7 @@ def loeschen(db: Session, imp: Import) -> Path | None:
                             {"Ladevorgänge": [str(anzahl), None], "Gebühren": [str(len(imp.gebuehren)), None]})
     db.delete(imp)
     db.flush()
-    if db.scalar(select(Import.id).where(Import.datei_pfad == pfad).limit(1)) is None:
-        return upload_verzeichnis() / pfad
-    return None
+    return datei_frei(db, pfad)
 
 
 # ------------------------------------------------------------------ Zurückstellen

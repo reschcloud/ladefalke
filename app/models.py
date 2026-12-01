@@ -363,15 +363,22 @@ class Gebuehr(Base):
 class Pauschale(Base):
     """Wallbox mit monatlichem Fixbetrag – keinem Fahrzeug zugeordnet, fließt in die Gesamtwerte ein."""
     __tablename__ = "pauschale"
-    __table_args__ = (UniqueConstraint("monat", "bezeichnung", name="uq_pauschale_monat_bezeichnung"),)
+    __table_args__ = (UniqueConstraint("monat", "bezeichnung", name="uq_pauschale_monat_bezeichnung"),
+                      CheckConstraint("anzahl IS NULL OR anzahl >= 0", name="ck_pauschale_anzahl"))
 
     id: Mapped[int] = mapped_column(primary_key=True)
     monat: Mapped[date] = mapped_column(Date, index=True)  # immer der Monatserste
     bezeichnung: Mapped[str] = mapped_column(String(200))
     kwh: Mapped[Decimal] = mapped_column(Numeric(10, 3))
     betrag_netto: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # Ladevorgänge im Monat, freiwillig (Migration 0041); zählt in die Gesamt-Anzahl, ohne Angabe 0
+    anzahl: Mapped[int | None] = mapped_column()
     ladeart: Mapped[Ladeart] = mapped_column(_enum(Ladeart, "ladeart"))
     notiz: Mapped[str | None] = mapped_column(Text)
+    # PDF-Rechnung, freiwillig und nachtragbar (Migration 0042): nur abgelegt, nicht gelesen; liegt wie die Import-
+    # Dateien im Upload-Verzeichnis (Name = SHA-256 + Endung, services/importe.datei_ablegen)
+    datei_name: Mapped[str | None] = mapped_column(String(300))  # Originalname
+    datei_pfad: Mapped[str | None] = mapped_column(String(100))
 
 
 # ------------------------------------------------------------------ Einstellungen (Phase 4)

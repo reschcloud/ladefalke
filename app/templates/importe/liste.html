@@ -61,6 +61,20 @@
   {% else %}{{ liste }}{% endif %}
 </article>
 {% endif %}
+<article>
+  <header><strong>Laderechnungen hochladen</strong></header>
+  {# Datei-Upload ohne htmx-Boost: normales Formular mit multipart #}
+  <form method="post" action="/import" enctype="multipart/form-data" hx-boost="false" class="upload">
+    {% if fehler %}<p class="meldung meldung-fehler" role="alert">{{ fehler }}</p>{% endif %}
+    <label for="datei-upload">Dateien hierher ziehen oder klicken zum Auswählen</label>
+    <input type="file" id="datei-upload" name="datei_upload" accept=".csv,.pdf" multiple required data-feldname="Datei"
+           aria-describedby="upload-hinweis">
+    <ul id="datei-liste" class="datei-liste" aria-live="polite" hidden></ul>
+    <small id="upload-hinweis">Format wird je Datei automatisch erkannt {{ m.hilfe("Unterstützte Formate: " ~ formate ~ ". Jede Datei wird danach einzeln geprüft und bestätigt.") }}</small>
+    <button type="submit">Hochladen und Vorschau anzeigen</button>
+  </form>
+</article>
+
 {% if vorschauen %}
 <article class="offene-vorschauen">
   <header class="kopf">
@@ -103,64 +117,57 @@
 {% endif %}
 
 
-<article>
-  <header><strong>Laderechnungen hochladen</strong></header>
-  {# Datei-Upload ohne htmx-Boost: normales Formular mit multipart #}
-  <form method="post" action="/import" enctype="multipart/form-data" hx-boost="false" class="upload">
-    {% if fehler %}<p class="meldung meldung-fehler" role="alert">{{ fehler }}</p>{% endif %}
-    <label for="datei-upload">Dateien hierher ziehen oder klicken zum Auswählen</label>
-    <input type="file" id="datei-upload" name="datei_upload" accept=".csv,.pdf" multiple required data-feldname="Datei"
-           aria-describedby="upload-hinweis">
-    <ul id="datei-liste" class="datei-liste" aria-live="polite" hidden></ul>
-    <small id="upload-hinweis">Format wird je Datei automatisch erkannt {{ m.hilfe("Unterstützte Formate: " ~ formate ~ ". Jede Datei wird danach einzeln geprüft und bestätigt.") }}</small>
-    <button type="submit">Hochladen und Vorschau anzeigen</button>
-  </form>
-</article>
 
-<article id="pauschalen">
-  <header class="kopf">
-    <strong>Pauschalen</strong>
-    <a href="/import/pauschalen/neu" role="button" data-schreiben class="outline klein">Neue Pauschale</a>
-  </header>
+<details class="klapp-abschnitt" id="pauschalen"{% if pauschalen_offen %} open{% endif %}>
+<summary><h2>Pauschalen</h2> <small>{{ pauschalen | length }} in {{ pauschalen_jahr }}{% if not pauschalen_offen %} – zum Anzeigen aufklappen{% endif %}</small></summary>
+<div class="pauschalen-kopf">
   <p><small>Wallboxen mit monatlichem Fixbetrag (z. B. Wallbox-Tarife mit Monatspauschale), von Hand erfasst statt
-    hochgeladen. Pauschalen werden keinem Fahrzeug zugeordnet, fließen aber in Gesamt-kWh, Gesamtkosten und
-    Gesamt-Ø-Preis ein. Beträge netto.</small></p>
-  <nav class="umschalter" aria-label="Jahr der Pauschalen">
-    {%- for j in pauschalen_jahre %}
-    <a href="/import?pauschalen_jahr={{ j }}#pauschalen" {% if j == pauschalen_jahr %}aria-current="true"{% endif %}>{{ j }}</a>
-    {%- endfor %}
-  </nav>
-  <div class="tabelle">
-  <table class="striped">
-    <thead><tr><th>Monat</th><th>Bezeichnung</th><th>Ladeart</th><th class="rechts">kWh</th>
-               <th class="rechts">Betrag netto</th><th class="rechts">Ø €/kWh</th></tr></thead>
-    <tbody>
-    {% for p in pauschalen %}
-      <tr>
-        <td><a href="/import/pauschalen/{{ p.id }}">{{ p.monat | monat }}</a></td>
-        <td>{{ p.bezeichnung }}{% if p.notiz %}<br><small>{{ p.notiz }}</small>{% endif %}</td>
-        <td>{{ p.ladeart.label }}</td>
-        <td class="rechts">{{ p.kwh | zahl(3) }}</td>
-        <td class="rechts">{{ p.betrag_netto | geld }}</td>
-        <td class="rechts">{{ (p.betrag_netto / p.kwh) | zahl(2) if p.kwh else "–" }}</td>
-      </tr>
-    {% else %}
-      <tr><td colspan="6">Keine Pauschalen in {{ pauschalen_jahr }}.</td></tr>
-    {% endfor %}
-    </tbody>
-    {% if pauschalen %}
-    <tfoot>
-      <tr><th colspan="3">Summe {{ pauschalen_jahr }}</th><th class="rechts">{{ pauschalen_kwh | zahl(0) }}</th>
-          <th class="rechts">{{ pauschalen_betrag | geld }}</th>
-          <th class="rechts">{{ (pauschalen_betrag / pauschalen_kwh) | zahl(2) if pauschalen_kwh else "–" }}</th></tr>
-    </tfoot>
-    {% endif %}
-  </table>
-  </div>
-</article>
+    hochgeladen. Pauschalen werden keinem Fahrzeug zugeordnet, fließen aber in Gesamt-kWh, Gesamtkosten,
+    Gesamt-Ø-Preis und – soweit eingetragen – die Gesamt-Anzahl der Ladevorgänge ein. Beträge netto.</small></p>
+  <a href="/import/pauschalen/neu" role="button" data-schreiben class="outline klein">Neue Pauschale</a>
+</div>
+<nav class="umschalter" aria-label="Jahr der Pauschalen">
+  {%- for j in pauschalen_jahre %}
+  <a href="/import?pauschalen_jahr={{ j }}#pauschalen" {% if j == pauschalen_jahr %}aria-current="true"{% endif %}>{{ j }}</a>
+  {%- endfor %}
+</nav>
+<div class="tabelle">
+<table class="striped">
+  <thead><tr><th>Monat</th><th>Bezeichnung</th><th>Ladeart</th><th class="rechts">Ladevorgänge</th><th class="rechts">kWh</th>
+             <th class="rechts">Betrag netto</th><th class="rechts">Ø €/kWh</th></tr></thead>
+  <tbody>
+  {% for p in pauschalen %}
+    <tr>
+      <td><a href="/import/pauschalen/{{ p.id }}">{{ p.monat | monat }}</a></td>
+      <td>{{ p.bezeichnung }}{% if p.datei_pfad %} <a href="/import/pauschalen/{{ p.id }}/datei" target="_blank" rel="noopener"
+             hx-boost="false" title="Rechnung anzeigen: {{ p.datei_name }}"><small>PDF ↗</small></a>{% endif %}
+        {%- if p.notiz %}<br><small>{{ p.notiz }}</small>{% endif %}</td>
+      <td>{{ p.ladeart.label }}</td>
+      <td class="rechts">{% if p.anzahl is not none %}{{ p.anzahl }}{% else %}<a href="/import/pauschalen/{{ p.id }}" data-schreiben title="Anzahl der Ladevorgänge nachtragen">–</a>{% endif %}</td>
+      <td class="rechts">{{ p.kwh | zahl(3) }}</td>
+      <td class="rechts">{{ p.betrag_netto | geld }}</td>
+      <td class="rechts">{{ (p.betrag_netto / p.kwh) | zahl(2) if p.kwh else "–" }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7">Keine Pauschalen in {{ pauschalen_jahr }}.</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if pauschalen %}
+  <tfoot>
+    <tr><th colspan="3">Summe {{ pauschalen_jahr }}</th>
+        <th class="rechts"{% if pauschalen_anzahl_fehlt %} title="Nicht bei allen Pauschalen eingetragen"{% endif %}>{{ pauschalen_anzahl }}{% if pauschalen_anzahl_fehlt %}*{% endif %}</th>
+        <th class="rechts">{{ pauschalen_kwh | zahl(0) }}</th>
+        <th class="rechts">{{ pauschalen_betrag | geld }}</th>
+        <th class="rechts">{{ (pauschalen_betrag / pauschalen_kwh) | zahl(2) if pauschalen_kwh else "–" }}</th></tr>
+  </tfoot>
+  {% endif %}
+</table>
+</div>
+{% if pauschalen_anzahl_fehlt %}<p><small>* Nicht bei allen Pauschalen ist die Anzahl der Ladevorgänge eingetragen – „–“ anklicken zum Nachtragen.</small></p>{% endif %}
+</details>
 
 
-<details class="importe-liste" id="importe"{% if neu_importiert %} open{% endif %}>
+<details class="klapp-abschnitt" id="importe"{% if neu_importiert %} open{% endif %}>
 <summary><h2>Importe</h2> <small>{{ zeilen | length }} {{ "Datei" if zeilen | length == 1 else "Dateien" }}{% if not neu_importiert %} – zum Anzeigen aufklappen{% endif %}</small></summary>
 <div class="tabelle">
 <table class="striped">

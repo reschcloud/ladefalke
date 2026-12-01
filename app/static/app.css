@@ -934,10 +934,12 @@ nav .marke svg.falke { height: 2rem; width: auto; aspect-ratio: 1399 / 905; colo
 .hinweis-spaeter { margin-bottom: 1rem; }
 .import-abschluss { border-left: 4px solid var(--ok); }
 /* Liste der Importe: aufklappbar, standardmäßig zu */
-details.importe-liste > summary { display: flex; align-items: baseline; gap: .75rem; }
-details.importe-liste > summary h2 { display: inline; margin: 0; font-size: 1.3rem; }
-details.importe-liste > summary small { color: var(--pico-muted-color); }
-details.importe-liste[open] > summary { margin-bottom: .75rem; }
+details.klapp-abschnitt > summary { display: flex; align-items: baseline; gap: .75rem; }
+details.klapp-abschnitt > summary h2 { display: inline; margin: 0; font-size: 1.3rem; }
+details.klapp-abschnitt > summary small { color: var(--pico-muted-color); }
+details.klapp-abschnitt[open] > summary { margin-bottom: .75rem; }
+.pauschalen-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem 1rem; }
+.pauschalen-kopf p { margin: 0; flex: 1 1 30rem; }
 .import-abschluss > header strong { color: var(--ok); font-size: 1.1rem; }
 .import-abschluss .abschluss-dateien { margin: 0 0 .75rem; padding-left: 1.2rem; }
 .import-abschluss .abschluss-spaeter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0;

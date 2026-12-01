@@ -307,7 +307,9 @@ class Summe:
         self.kosten_geschaetzt += kosten_geschaetzt
         self._verbuchen(NULL, betrag, ladeart)
 
-    def pauschale(self, kwh: Decimal, betrag: Decimal, ladeart: Ladeart, sprit: Decimal = NULL) -> None:
+    def pauschale(self, kwh: Decimal, betrag: Decimal, ladeart: Ladeart, sprit: Decimal = NULL,
+                  anzahl: int | None = None) -> None:
+        self.anzahl += anzahl or 0  # freiwillige Angabe; ohne sie zählt die Pauschale nicht als Ladevorgang
         self.sprit += sprit
         self._verbuchen(kwh, betrag, ladeart)
 
@@ -811,7 +813,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
 
     # Pauschalen
     for p in db.scalars(select(Pauschale).where(Pauschale.monat >= z.von, Pauschale.monat <= z.bis)):
-        pauschalen.pauschale(p.kwh, p.betrag_netto, p.ladeart, sprit(p.kwh, p.monat) if sprit else NULL)
+        pauschalen.pauschale(p.kwh, p.betrag_netto, p.ladeart, sprit(p.kwh, p.monat) if sprit else NULL, p.anzahl)
 
     # Fahrer:innen je Fahrzeug
     stichtag_heute = heute()

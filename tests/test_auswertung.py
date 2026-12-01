@@ -193,6 +193,18 @@ def test_auswertung_september(db, daten):
     assert msp["Wien Energie"].kosten == D("32.50")
 
 
+def test_pauschale_mit_anzahl(db, daten):
+    """Eingetragene Anzahl einer Pauschale zählt in die Zeile „Pauschalen“ und die Gesamt-Anzahl, ohne Angabe 0."""
+    e = app_einstellungen.laden(db)
+    vorher = auswerten(db, zeitraum("monat", 2026, 9), e)
+    assert vorher.pauschalen.anzahl == 0
+    p = db.scalar(select(Pauschale).where(Pauschale.bezeichnung == "Wallbox Test"))
+    p.anzahl = 7
+    db.flush()
+    a = auswerten(db, zeitraum("monat", 2026, 9), e)
+    assert a.pauschalen.anzahl == 7 and a.gesamt.anzahl == vorher.gesamt.anzahl + 7
+
+
 def test_gebuehr_ohne_zeitraum_nach_rechnungsdatum(db, daten):
     a = auswerten(db, zeitraum("monat", 2026, 10), app_einstellungen.laden(db))
     z1 = a.fahrzeug(daten["fz1"].id)

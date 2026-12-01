@@ -3,6 +3,28 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## Unveröffentlicht
+
+### Neu
+
+- **Pauschalen mit Anzahl der Ladevorgänge**: freiwilliges Feld „Ladevorgänge im Monat“, bei bestehenden Pauschalen
+  nachtragbar (in der Tabelle führt „–“ direkt zum Formular). Die Anzahl zählt in der Auswertung in die Zeile
+  „Pauschalen“ und die Gesamt-Anzahl der Ladevorgänge; ohne Angabe zählt die Pauschale wie bisher als 0.
+- **Pauschalen mit PDF-Rechnung**: beim Anlegen oder nachträglich eine PDF anhängen, ersetzen oder entfernen. Sie
+  wird wie die anderen Rechnungen abgelegt (auch in der Sicherung), aber nicht ausgelesen; anzeigen im Formular oder
+  über „PDF ↗“ in der Pauschalen-Tabelle.
+- **Pauschalen-Formular wie die Import-Vorschau**: nummerierte Blöcke, rechts die Miniatur der Rechnung – ein Klick
+  klappt die ganze PDF darunter auf.
+
+### Geändert
+
+- **Import-Seite**: „Laderechnungen hochladen“ steht immer oben, vor den offenen Vorschauen. Der Abschnitt
+  „Pauschalen“ ist eingeklappt und öffnet sich beim Wechsel des Jahres und nach dem Speichern einer Pauschale.
+
+### Beim Update beachten
+
+- Migrationen 0041 und 0042 (neue Spalten, laufen automatisch). Sonst nichts.
+
 ## v1.19.0 – 01.12.2026
 
 ### Geändert
