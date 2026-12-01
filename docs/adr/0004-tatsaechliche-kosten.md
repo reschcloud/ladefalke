@@ -1,6 +1,6 @@
 # 0004 – Tatsächliche Kosten statt reiner Nettobeträge
 
-- **Status:** angenommen
+- **Status:** angenommen (Vorsteuerabzug je Fahrzeug ersetzt durch [0025](0025-vorsteuer-je-unternehmen.md))
 - **Entschieden:** 23.11.2026
 
 ## Kontext

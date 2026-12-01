@@ -1,7 +1,7 @@
 """Tatsächliche Kosten (SPEC Abschnitt 6 „Kosten und Umsatzsteuer“).
 
-Tatsächliche Kosten = netto + USt. × (1 − Abzug). Abzug = Vorsteuer-% des Fahrzeugs (ohne Fahrzeug: Standard aus den
-Einstellungen), aber nur bei inländischer USt. (Land der USt. = Land des Unternehmens); ausländische USt. zählt voll.
+Tatsächliche Kosten = netto + USt. × (1 − Abzug). Abzug = Vorsteuerabzug des Unternehmens in Prozent (Einstellungen,
+ADR 0025), aber nur bei inländischer USt. (Land der USt. = Land des Unternehmens); ausländische USt. zählt voll.
 
 USt.: laut Rechnung (`ust_betrag`); Reverse Charge (`ust_land` „RC“): Satz des Unternehmenslands, abziehbar wie
 inländische USt.; sonst geschätzt = netto × Normalsatz des Landes (Steuersatz-Tabelle) am Tag der
@@ -9,22 +9,22 @@ Ladung – Land der USt. bzw. des Ladevorgangs, sonst des Unternehmens. Private 
 mit Strompreis) ohne USt.: der Betrag ist der tatsächlich gezahlte.
 
 Ladevorgänge speichern das Ergebnis in `kosten` (für Summen, Filter, Sortierung): beim Speichern über ein Ereignis,
-nach Änderungen der Einstellungen, Steuersätze oder des Vorsteuer-% eines Fahrzeugs über `neu_berechnen`. Gebühren
-werden in der Auswertung berechnet (ihr Fahrzeug hängt von der Kartenzuordnung am Leistungsende ab).
+nach Änderungen der Einstellungen oder Steuersätze über `neu_berechnen`. Gebühren werden in der Auswertung
+berechnet.
 """
 from bisect import bisect_right
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import event, select, update
 from sqlalchemy.orm import Session
 
-from app.models import Fahrzeug, Gebuehr, Ladeart, Ladevorgang, Steuersatz
+from app.models import Gebuehr, Ladeart, Ladevorgang, Steuersatz
 from app.parsers.basis import REVERSE_CHARGE, cent as _cent
 
 # Felder, deren Änderung die Kosten eines Ladevorgangs beeinflusst
-RELEVANT = ("kosten_netto", "ust_betrag", "ust_satz", "ust_land", "fahrzeug_id", "land", "ladeart", "start", "ende")
+RELEVANT = ("kosten_netto", "ust_betrag", "ust_satz", "ust_land", "land", "ladeart", "start", "ende")
 
 
 @dataclass
@@ -46,22 +46,13 @@ class Ergebnis:
 class Kontext:
     """Einmal geladene Grundlagen für viele Berechnungen."""
     firmenland: str
-    standard_abzug: Decimal
+    abzug: Decimal  # Vorsteuerabzug des Unternehmens in Prozent (für inländische USt.)
     saetze: dict[str, list[tuple[date, Decimal]]]
-    fahrzeuge: dict[int, Decimal] = field(default_factory=dict)  # Fahrzeug-ID → Vorsteuer-%
 
     def satz(self, land: str | None, tag: date) -> Decimal | None:
         liste = self.saetze.get(land or "") or self.saetze.get(self.firmenland) or []
         i = bisect_right([ab for ab, _ in liste], tag)
         return liste[i - 1][1] if i else (liste[0][1] if liste else None)
-
-    def abzug(self, db: Session | None, fahrzeug_id: int | None) -> Decimal:
-        if fahrzeug_id is None:
-            return self.standard_abzug
-        if fahrzeug_id not in self.fahrzeuge and db is not None:
-            fz = db.get(Fahrzeug, fahrzeug_id)
-            self.fahrzeuge[fahrzeug_id] = fz.vorsteuer_prozent if fz is not None else self.standard_abzug
-        return self.fahrzeuge.get(fahrzeug_id, self.standard_abzug)
 
 
 def kontext(db: Session) -> Kontext:
@@ -70,15 +61,14 @@ def kontext(db: Session) -> Kontext:
     saetze: dict[str, list[tuple[date, Decimal]]] = {}
     for s in db.scalars(select(Steuersatz).order_by(Steuersatz.land, Steuersatz.gueltig_ab)):
         saetze.setdefault(s.land, []).append((s.gueltig_ab, s.satz))
-    fahrzeuge = dict(db.execute(select(Fahrzeug.id, Fahrzeug.vorsteuer_prozent)).all())
-    return Kontext(e.firmenland, e.vorsteuer_standard, saetze, fahrzeuge)
+    return Kontext(e.firmenland, e.vorsteuer_prozent, saetze)
 
 
 def berechnen(k: Kontext, netto: Decimal, ust_betrag: Decimal | None, ust_satz: Decimal | None,
               ust_land: str | None, land: str | None, privat: bool, tag: date, abzug: Decimal) -> Ergebnis:
     """Tatsächliche Kosten eines Postens (siehe Moduldoku)."""
     netto = netto or Decimal(0)
-    if ust_land == REVERSE_CHARGE:  # Steuer schuldet das Unternehmen: inländische USt., abziehbar je Fahrzeug
+    if ust_land == REVERSE_CHARGE:  # Steuer schuldet das Unternehmen: inländische USt., abziehbar
         ust_land, satz, geschaetzt = k.firmenland, k.satz(k.firmenland, tag), False
         ust = _cent(netto * satz / 100) if satz is not None else Decimal(0)
     elif ust_betrag is not None:
@@ -94,30 +84,26 @@ def berechnen(k: Kontext, netto: Decimal, ust_betrag: Decimal | None, ust_satz: 
     return Ergebnis(kosten, ust, satz, ust_land, geschaetzt and bool(ust), wirksam)
 
 
-def fuer_vorgang(k: Kontext, v: Ladevorgang, db: Session | None = None) -> Ergebnis:
+def fuer_vorgang(k: Kontext, v: Ladevorgang) -> Ergebnis:
     return berechnen(k, v.kosten_netto, v.ust_betrag, v.ust_satz, v.ust_land, v.land, v.ladeart == Ladeart.privat,
-                     (v.ende or v.start).date(), k.abzug(db, v.fahrzeug_id))
+                     (v.ende or v.start).date(), k.abzug)
 
 
-def fuer_gebuehr(k: Kontext, g: Gebuehr, fahrzeug_id: int | None, tag: date, privat: bool,
-                 db: Session | None = None) -> Ergebnis:
-    return berechnen(k, g.betrag_netto, g.ust_betrag, g.ust_satz, g.ust_land, None, privat, tag,
-                     k.abzug(db, fahrzeug_id))
+def fuer_gebuehr(k: Kontext, g: Gebuehr, tag: date, privat: bool) -> Ergebnis:
+    return berechnen(k, g.betrag_netto, g.ust_betrag, g.ust_satz, g.ust_land, None, privat, tag, k.abzug)
 
 
-def neu_berechnen(db: Session, fahrzeug_id: int | None = None) -> int:
-    """`kosten` aller Ladevorgänge (bzw. eines Fahrzeugs) neu berechnen; liefert die Zahl der geänderten."""
+def neu_berechnen(db: Session) -> int:
+    """`kosten` aller Ladevorgänge neu berechnen; liefert die Zahl der geänderten."""
     db.flush()
     k = kontext(db)
     abfrage = select(Ladevorgang.id, Ladevorgang.kosten_netto, Ladevorgang.ust_betrag, Ladevorgang.ust_satz,
                      Ladevorgang.ust_land, Ladevorgang.land, Ladevorgang.ladeart, Ladevorgang.start, Ladevorgang.ende,
-                     Ladevorgang.fahrzeug_id, Ladevorgang.kosten)
-    if fahrzeug_id is not None:
-        abfrage = abfrage.where(Ladevorgang.fahrzeug_id == fahrzeug_id)
+                     Ladevorgang.kosten)
     aenderungen = []
-    for (id_, netto, ust, satz, ust_land, land, ladeart, start, ende, fz_id, alt) in db.execute(abfrage):
+    for (id_, netto, ust, satz, ust_land, land, ladeart, start, ende, alt) in db.execute(abfrage):
         neu = berechnen(k, netto, ust, satz, ust_land, land, ladeart == Ladeart.privat, (ende or start).date(),
-                        k.abzug(db, fz_id)).kosten
+                        k.abzug).kosten
         if neu != alt:
             aenderungen.append({"id": id_, "kosten": neu})
     for i in range(0, len(aenderungen), 1000):
@@ -152,4 +138,4 @@ def _beim_speichern(session: Session, _kontext, _instanzen) -> None:
         k = kontext(session)
         for v in offen:
             if v.kosten_netto is not None and (v.ende or v.start) is not None:
-                v.kosten = fuer_vorgang(k, v, session).kosten
+                v.kosten = fuer_vorgang(k, v).kosten

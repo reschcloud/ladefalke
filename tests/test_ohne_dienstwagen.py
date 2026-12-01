@@ -133,8 +133,7 @@ def test_ersatzfahrzeug_ohne_dienstwagen_pruefungen(db, lisa):
 
 
 def test_ersatzfahrzeug_im_formular(angemeldet, db):
-    angemeldet.post("/stammdaten/fahrzeuge/neu", data={"kennzeichen": "MIET-2", "aktiv": "on", "ersatzfahrzeug": "on",
-                                                       "vorsteuer_prozent": "100"})
+    angemeldet.post("/stammdaten/fahrzeuge/neu", data={"kennzeichen": "MIET-2", "aktiv": "on", "ersatzfahrzeug": "on"})
     fz = db.scalar(select(Fahrzeug).where(Fahrzeug.kennzeichen == "MIET-2"))
     assert fz is not None and fz.ersatzfahrzeug
     seite = angemeldet.get(f"/stammdaten/fahrzeuge/{fz.id}").text

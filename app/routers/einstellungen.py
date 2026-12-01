@@ -35,7 +35,7 @@ def _anzeige(e: app_einstellungen.AppEinstellungen) -> dict:
     return {
         "topliste_m": zahl(e.topliste_m, 1) if e.topliste_m is not None else "",
         "topliste_mindestmenge": zahl(e.topliste_mindestmenge, 1),
-        "firmenland": e.firmenland, "vorsteuer_standard": zahl(e.vorsteuer_standard, 0), "sprit_art": e.sprit_art,
+        "firmenland": e.firmenland, "vorsteuer_prozent": zahl(e.vorsteuer_prozent, 0 if e.vorsteuer_prozent % 1 == 0 else 2), "sprit_art": e.sprit_art,
         "ust_nachgetragen": datum(date.fromisoformat(e.ust_nachgetragen)) if e.ust_nachgetragen else "",
         "co2e_strom": zahl(e.co2e_strom, 0) if e.co2e_strom is not None else "",
         "co2e_verbrauch_e": zahl(e.co2e_verbrauch_e, 1), "co2e_verbrauch_verbrenner": zahl(e.co2e_verbrauch_verbrenner, 1),
@@ -130,7 +130,7 @@ def anzeigen(request: Request, db: Session = Depends(get_db)):
 @router.post("", dependencies=[Depends(auth.admin_erforderlich)])  # lesen dürfen alle, ändern nur Admins
 def speichern(request: Request, topliste_m: str = Form(""),
               topliste_mindestmenge: str = Form(""),
-              firmenland: str = Form("AT"), vorsteuer_standard: str = Form("100"),
+              firmenland: str = Form("AT"), vorsteuer_prozent: str = Form("100"),
               co2e_strom: str = Form(""), co2e_verbrauch_e: str = Form("20"),
               co2e_verbrauch_verbrenner: str = Form("7,4"), co2e_verbrenner: str = Form("3,2"),
               feature_co2e: str = Form(""), feature_tank: str = Form(""), sprit_art: str = Form("diesel"),
@@ -165,7 +165,7 @@ def speichern(request: Request, topliste_m: str = Form(""),
               zuordnungen_auto_uhrzeit: str = Form("07:00"),
               gruppe: str = Form(""), db: Session = Depends(get_db)):
     werte = {"topliste_m": topliste_m, "topliste_mindestmenge": topliste_mindestmenge, "co2e_strom": co2e_strom,
-             "firmenland": firmenland, "vorsteuer_standard": vorsteuer_standard,
+             "firmenland": firmenland, "vorsteuer_prozent": vorsteuer_prozent,
              "co2e_verbrauch_e": co2e_verbrauch_e, "co2e_verbrauch_verbrenner": co2e_verbrauch_verbrenner,
              "co2e_verbrenner": co2e_verbrenner,
              "feature_co2e": bool(feature_co2e), "feature_tank": bool(feature_tank), "sprit_art": sprit_art,
@@ -294,7 +294,7 @@ def speichern(request: Request, topliste_m: str = Form(""),
                           ("plausibel_ac_max_kw", True), ("plausibel_dc_min_kw", True), ("plausibel_dc_max_kw", True),
                           ("schaetzung_ac_kw", True), ("schaetzung_dc_kw", True), ("schaetzung_obergrenze_kwh", True),
                           ("co2e_strom", False), ("co2e_verbrauch_e", True), ("co2e_verbrauch_verbrenner", True),
-                          ("co2e_verbrenner", True), ("vorsteuer_standard", True)):
+                          ("co2e_verbrenner", True), ("vorsteuer_prozent", True)):
         try:
             wert = decimal_lesen(werte[feld])
         except ValueError as e:
@@ -314,8 +314,8 @@ def speichern(request: Request, topliste_m: str = Form(""),
     daten["sprit_art"] = sprit_art if sprit_art in oil_bulletin.ARTEN else "diesel"
     if werte["feature_co2e"] and daten.get("co2e_strom") == "" and "co2e_strom" not in fehler:
         fehler["co2e_strom"] = "Bitte den Emissionsfaktor des Stroms angeben (oder die Schätzung ausschalten)."
-    if "vorsteuer_standard" in daten and Decimal(daten["vorsteuer_standard"]) > 100:
-        fehler["vorsteuer_standard"] = "Bitte einen Wert zwischen 0 und 100 % angeben."
+    if "vorsteuer_prozent" in daten and Decimal(daten["vorsteuer_prozent"]) > 100:
+        fehler["vorsteuer_prozent"] = "Bitte einen Wert zwischen 0 und 100 % angeben."
     if firmenland not in LAENDER:
         fehler["firmenland"] = "Bitte ein Land wählen."
     else:
@@ -327,7 +327,7 @@ def speichern(request: Request, topliste_m: str = Form(""),
         return _formular(request, werte, fehler, 422, db=db)
     alt = app_einstellungen.laden(db)
     app_einstellungen.speichern(db, daten)
-    if (alt.firmenland, alt.vorsteuer_standard) != (daten["firmenland"], Decimal(daten["vorsteuer_standard"])):
+    if (alt.firmenland, alt.vorsteuer_prozent) != (daten["firmenland"], Decimal(daten["vorsteuer_prozent"])):
         kosten.neu_berechnen(db)  # tatsächliche Kosten hängen von Land und Vorsteuerabzug ab
     text = "Einstellungen gespeichert."
     if (alt.plausibel_ac_max_kw, alt.plausibel_dc_min_kw) != (Decimal(daten["plausibel_ac_max_kw"]),

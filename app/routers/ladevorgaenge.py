@@ -367,7 +367,7 @@ def _detail(request: Request, db: Session, v: Ladevorgang, status_code: int = 20
         "grund": unplausibel_grund(v, app_einstellungen.laden(db)),
         "cpo_eintrag": stromart_dienst.cpo_eintrag(stromart_dienst.cpo_regeln(db), v.betreiber_id)
         if v.stromart_quelle == "cpo" and v.betreiber_id else None,
-        "kosten_info": kosten_dienst.fuer_vorgang(kosten_dienst.kontext(db), v, db),
+        "kosten_info": kosten_dienst.fuer_vorgang(kosten_dienst.kontext(db), v),
         "firmenland": app_einstellungen.laden(db).firmenland,
         "rohdaten": json.dumps(v.rohdaten, ensure_ascii=False, indent=2),
         "verlauf": protokoll.verlauf(request, db, "ladevorgang", v.id),

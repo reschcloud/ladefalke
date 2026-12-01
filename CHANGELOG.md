@@ -3,6 +3,23 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## Unveröffentlicht
+
+### Geändert
+
+- **Vorsteuerabzug je Unternehmen statt je Fahrzeug**: Unter Einstellungen → Kosten und Umsatzsteuer gibt es einen
+  einzigen „Vorsteuerabzug“ in Prozent für alle Ladungen und Gebühren, mit und ohne Fahrzeug (bisher „Vorsteuerabzug
+  ohne Fahrzeug“). Das Feld auf der Fahrzeugseite entfällt: Die bisher genannte Luxustangente betrifft nur
+  Anschaffung und Leasing, nicht den Ladestrom. Was den Abzug auf Ladekosten wirklich mindert (Kleinunternehmer,
+  steuerbefreite Umsätze, Vorsteuerschlüssel), gilt für das ganze Unternehmen – in Österreich, Deutschland und der
+  Schweiz gleich. Begründung: [ADR 0025](docs/adr/0025-vorsteuer-je-unternehmen.md).
+
+### Beim Update beachten
+
+- Migration 0040 löscht den Vorsteuerabzug je Fahrzeug. Hatten alle Fahrzeuge denselben Wert, wird er übernommen;
+  wer unterschiedliche Werte eingetragen hatte, prüft danach den Vorsteuerabzug unter Einstellungen → Kosten und
+  Umsatzsteuer.
+
 ## v1.18.1 – 30.11.2026
 
 ### Behoben

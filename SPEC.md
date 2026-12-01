@@ -168,21 +168,21 @@ Unternehmen – netto plus der Teil der Umsatzsteuer, der nicht als Vorsteuer zu
   ohne USt.: der Betrag ist der tatsächlich gezahlte.
 - **Steuersätze**: Tabelle Land → Satz mit „gültig ab“ (Einstellungen), vorbelegt mit den Normalsätzen der Nachbarländer
   und der EU, änderbar. Einstellung **Land des Unternehmens** (Standard AT).
-- **Vorsteuerabzug je Fahrzeug** in Prozent (voll 100 %, keiner 0 %, anteilig z. B. wegen Luxustangente in AT); Standard
-  100 % für neue Fahrzeuge. Für Ladungen und Gebühren ohne Fahrzeug (Gastkarten, nicht zugeordnet) gilt ein
-  Standardwert aus den Einstellungen. Gebühren nehmen das Fahrzeug der Karte am Ende des Leistungszeitraums.
+- **Vorsteuerabzug des Unternehmens** in Prozent (Einstellungen, Standard 100 %): gilt für alle Ladungen und Gebühren,
+  mit und ohne Fahrzeug. 0 % z. B. für Kleinunternehmer:innen oder nur steuerbefreite Umsätze, anteilig nach
+  Vorsteuerschlüssel. Kein Wert je Fahrzeug – Begründung: [ADR 0025](docs/adr/0025-vorsteuer-je-unternehmen.md).
 - **Ausländische USt.** (Land der USt. ≠ Land des Unternehmens) zählt immer voll als Kosten (keine Rückerstattung über
   das EU-Vorsteuererstattungsverfahren angenommen).
-- Tatsächliche Kosten = netto + USt. × (1 − Abzug), Abzug = Vorsteuer-% des Fahrzeugs bei inländischer USt., sonst 0.
-  Gespeichert als Spalte `kosten` am Ladevorgang (für Summen, Filter, Sortierung); neu berechnet bei Import, geänderter
-  Fahrzeugzuordnung, geändertem Vorsteuer-% und geänderten Steuereinstellungen.
+- Tatsächliche Kosten = netto + USt. × (1 − Abzug), Abzug = Vorsteuer-% des Unternehmens bei inländischer USt., sonst 0.
+  Gespeichert als Spalte `kosten` am Ladevorgang (für Summen, Filter, Sortierung); neu berechnet bei Import, geänderten
+  Beträgen und geänderten Steuereinstellungen (Land, Vorsteuer-%, Steuersätze).
 - **Näherung offen zeigen**: Hinweis in Dashboard und Reports, dass Summen Näherungen sind (Grundgebühren nach
   Leistungszeitraum, Pauschalen nach Monat, fehlende Rechnungen, geschätzte kWh bzw. USt.); ≈ an Kosten mit geschätzter
   USt.
 - **Spritpreis** (Tankkosten-Schätzung): ohne Brutto/Netto – einzugeben ist, was man tatsächlich je Liter zahlen würde.
 - Fremdwährungen vorerst nicht vorgesehen (alle Rechnungen in EUR).
 - **Reverse Charge** (z. B. DCS: „Steuerschuldnerschaft des Leistungsempfängers“): Rechnung ohne USt.; die App rechnet
-  die USt. des Unternehmenslands und behandelt sie wie inländische (abziehbar je Fahrzeug). Gespeichert als Land „RC“.
+  die USt. des Unternehmenslands und behandelt sie wie inländische (abziehbar im Umfang des Vorsteuerabzugs). Gespeichert als Land „RC“.
 - **Parser** liefern je Posten Satz, Land und Betrag der USt. (`basis.ust_setzen` verteilt eine ausgewiesene USt.-Summe
   centgenau): Wien Energie, Elli (brutto − netto je Vorgang, Land des Ladepunkts), EnBW (Satz des Rechnungslands;
   CSV: brutto − netto je Position), DCS (je Teilrechnung, ausländisch oder Reverse Charge), Salzburg AG (PDF je

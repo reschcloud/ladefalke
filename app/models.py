@@ -146,9 +146,6 @@ class Fahrzeug(Base):
     streckenmaut_noetig: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     streckenmaut_ab: Mapped[date | None] = mapped_column(Date)
     streckenmaut_bis: Mapped[date | None] = mapped_column(Date)
-    # Vorsteuerabzug für inländische USt. auf Ladekosten in Prozent (100 = voll, 0 = keiner, anteilig z. B. wegen
-    # Luxustangente); bestimmt die tatsächlichen Kosten (services/kosten.py), Migration 0031
-    vorsteuer_prozent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal(100), server_default="100")
     # Ersatz-/Mietfahrzeug (Migration 0036): wird normal zugeordnet und ausgewertet, ist aber von den Prüfungen der
     # Dienstwagen ausgenommen (Lücken ohne Fahrer:in, Kartenanzahl, Vignette/Streckenmaut, Hinweise)
     ersatzfahrzeug: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

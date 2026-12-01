@@ -12,10 +12,10 @@ from app.models import Einstellung
 STANDARD = {
     "topliste_m": "",  # leer = Median der Fahrzeug-kWh im Zeitraum
     "topliste_mindestmenge": "20",
-    # Kosten und Umsatzsteuer (services/kosten.py): Land des Unternehmens (inländische USt.), Vorsteuerabzug in Prozent
-    # für Ladungen und Gebühren ohne Fahrzeug (Gastkarten, nicht zugeordnet)
+    # Kosten und Umsatzsteuer (services/kosten.py): Land des Unternehmens (inländische USt.), Vorsteuerabzug des
+    # Unternehmens in Prozent (ADR 0025)
     "firmenland": "AT",
-    "vorsteuer_standard": "100",
+    "vorsteuer_prozent": "100",
     "ust_nachgetragen": "",  # Datum, an dem die USt. aus den Originalrechnungen nachgetragen wurde (ust_nachtrag)
     "fristen_mail_geprueft": "",  # Tag der letzten Prüfung für Frist-Benachrichtigungen (services/fristen_mail.py)
     # Vergleich mit Verbrennern (grobe Schätzungen): Verbrauch E-PKW kWh/100 km und Verbrenner l/100 km (für beide);
@@ -129,8 +129,8 @@ WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samsta
 class AppEinstellungen:
     topliste_m: Decimal | None  # Gewichtungskonstante in kWh; None = Median
     topliste_mindestmenge: Decimal
-    firmenland: str = "AT"  # ISO-Code; USt. dieses Landes ist als Vorsteuer abziehbar (je Fahrzeug)
-    vorsteuer_standard: Decimal = Decimal(100)  # Prozent, für Posten ohne Fahrzeug
+    firmenland: str = "AT"  # ISO-Code; USt. dieses Landes ist als Vorsteuer abziehbar
+    vorsteuer_prozent: Decimal = Decimal(100)  # Vorsteuerabzug des Unternehmens auf inländische USt.
     ust_nachgetragen: str = ""  # ISO-Datum des letzten Nachtrags der USt. (leer = noch nie)
     co2e_verbrauch_e: Decimal = Decimal(20)  # kWh/100 km
     co2e_verbrauch_verbrenner: Decimal = Decimal("7.4")  # l/100 km
@@ -246,7 +246,7 @@ def aus_werten(werte: dict[str, str]) -> AppEinstellungen:
         topliste_mindestmenge=Decimal(werte["topliste_mindestmenge"]),
         firmenland=(werte["firmenland"] or "AT").upper()[:2],
         ust_nachgetragen=werte["ust_nachgetragen"],
-        vorsteuer_standard=min(Decimal(100), max(Decimal(0), Decimal(werte["vorsteuer_standard"] or 100))),
+        vorsteuer_prozent=min(Decimal(100), max(Decimal(0), Decimal(werte["vorsteuer_prozent"] or 100))),
         co2e_strom=Decimal(werte["co2e_strom"]) if werte["co2e_strom"] else None,
         co2e_verbrauch_e=Decimal(werte["co2e_verbrauch_e"] or 20),
         co2e_verbrauch_verbrenner=Decimal(werte["co2e_verbrauch_verbrenner"] or "7.4"),

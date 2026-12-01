@@ -791,8 +791,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
         karte = g.ladekarte
         gast = karte is not None and karte.ist_gastkarte
         fz = fahrzeug_fuer_karte(db, karte, g.zeitraum_bis or tag) if karte and not gast else None
-        erg = kosten_dienst.fuer_gebuehr(k, g, fz.id if fz else None, g.zeitraum_bis or tag,
-                                         ladeart == Ladeart.privat)
+        erg = kosten_dienst.fuer_gebuehr(k, g, g.zeitraum_bis or tag, ladeart == Ladeart.privat)
         betrag = (erg.kosten, ladeart, erg.geschaetzt_in_kosten)
         if g.import_.msp:
             msp[g.import_.msp.name].gebuehr(*betrag)

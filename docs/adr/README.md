@@ -11,7 +11,7 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0001](0001-adrs-einfuehren.md) | Entscheidungen als ADRs festhalten | angenommen | 26.11.2026 |
 | [0002](0002-serverseitige-oberflaeche.md) | Serverseitig gerenderte Oberfläche statt Single-Page-App | angenommen | Projektbeginn |
 | [0003](0003-decimal-fuer-betraege.md) | Geldbeträge und kWh als Decimal, nie float | angenommen | Projektbeginn |
-| [0004](0004-tatsaechliche-kosten.md) | Tatsächliche Kosten statt reiner Nettobeträge | angenommen | 23.11.2026 |
+| [0004](0004-tatsaechliche-kosten.md) | Tatsächliche Kosten statt reiner Nettobeträge | angenommen, teilweise ersetzt durch 0025 | 23.11.2026 |
 | [0005](0005-parser-als-module.md) | Parser als unabhängige Module, der Kern kennt keine Anbieter | angenommen | Projektbeginn |
 | [0006](0006-fahrzeug-beim-import-speichern.md) | Fahrzeug beim Import speichern statt bei jeder Abfrage auflösen | angenommen | Projektbeginn |
 | [0007](0007-zuordnungsperioden.md) | Zuordnungsperioden inklusiv, Überlappung per Datenbank verboten | angenommen | Projektbeginn |
@@ -32,3 +32,4 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0022](0022-grundsatz-internetzugriff.md) | Grundsatz Internetzugriff: Browser nur von der App, Server lädt ohne Personenbezug | angenommen | 26.11.2026 |
 | [0023](0023-lizenz-eupl.md) | EUPL-1.2 statt AGPL-3.0-or-later | angenommen | 30.11.2026 |
 | [0024](0024-schnitt-nur-monate-mit-daten.md) | Ø pro Monat und Auto über Fahrzeugmonate mit Ladungen | angenommen | 30.11.2026 |
+| [0025](0025-vorsteuer-je-unternehmen.md) | Vorsteuerabzug je Unternehmen statt je Fahrzeug | angenommen | 01.12.2026 |
