@@ -1,8 +1,8 @@
 """Dashboard-Diagramme: €/kWh und Ladekosten je Fahrer:in, kWh aller Ladungen je MSP und je CPO.
 
-- €/kWh je Fahrer:in: waagrechte Balken (Rohwert Kosten ÷ kWh, alle Personen mit kWh, günstigste oben) mit einer
-  Linie beim Gesamtwert aller Personen; bei mehreren Monaten daneben Linien je Monat (dünn je Person mit eigener
-  Farbe, dick für den Gesamtwert).
+- €/kWh je Fahrer:in (Rohwert Kosten ÷ kWh): im Monat waagrechte Balken (alle Personen mit kWh, günstigste oben)
+  mit einer Linie beim Gesamtwert aller Personen; bei mehreren Monaten stattdessen Linien je Monat (dünn je Person
+  mit eigener Farbe, dick für den Gesamtwert).
 
 - Monat: Tortendiagramme; sonst gestapelte Säulen mit einer Säule je Monat.
 - Zurechnung wie in der Auswertung pro Fahrer:in (nur Ladekosten, Ladung zählt für die Person zum Ladezeitpunkt;
@@ -351,7 +351,7 @@ class PreisLinien:
     band: float
 
 
-def preis_linien(v: Verteilung, breite: float = 420, hoehe: float = 240) -> PreisLinien:
+def preis_linien(v: Verteilung, breite: float = 560, hoehe: float = 260) -> PreisLinien:
     links, oben, unten = 56.0, 10.0, 26.0
     flaeche = hoehe - oben - unten
     band = (breite - links) / max(1, len(v.spalten))

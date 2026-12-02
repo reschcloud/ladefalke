@@ -36,7 +36,7 @@
 {% for v, feld, titel, einheit in diagramme %}{{ r.torte(v, feld, titel, einheit, dia) }}{% endfor %}
 {% endif %}
 <p class="klein">€/kWh = Ladekosten ÷ kWh (ohne Gewichtung, anders als die Topliste); „gesamt“ und die dicke Linie: alle
-  Fahrer:innen zusammen. Fahrer:innen: nur Ladungen, die einer Person zugerechnet sind (ohne Pool ohne eindeutige Person, Gäste,
+  Fahrer:innen zusammen; bei mehreren Monaten Linien für die fünf Personen mit den meisten kWh. Fahrer:innen: nur Ladungen, die einer Person zugerechnet sind (ohne Pool ohne eindeutige Person, Gäste,
   Gebühren, Pauschalen). MSP und CPO: alle Ladungen. „Weitere“ fasst die übrigen zusammen (Anzahl in Klammern).</p>
 
 {{ r.heatmap_abschnitt(heatmap, neue_seite=true) }}

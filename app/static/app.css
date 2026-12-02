@@ -308,7 +308,9 @@ main article { border: 1px solid var(--pico-muted-border-color); }
 .diagramm svg .achse { stroke: var(--achse); stroke-width: 1px; }
 .diagramm svg .achsentext { fill: var(--achsentext); font-size: 11px; }
 /* €/kWh je Fahrer:in: Balken mit Gesamtlinie, Linien je Monat */
-.diagramm svg.preisbalken { width: 100%; height: auto; }
+/* Schrift wie in den übrigen Diagrammen: nicht über die natürliche Größe hinaus aufziehen */
+.diagramm svg.preisbalken { width: 100%; max-width: 34rem; height: auto; }
+.diagramm svg.preislinien { width: 100%; max-width: 44rem; height: auto; margin-bottom: .75rem; }
 .diagramm svg .balkenname { fill: var(--pico-color); font-size: 11px; }
 .diagramm svg a:hover .balkenname { text-decoration: underline; }
 .diagramm svg .balkenwert { fill: var(--pico-color); font-size: 11px; font-variant-numeric: tabular-nums; }

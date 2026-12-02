@@ -116,6 +116,10 @@ def test_weitere_tooltip_im_dashboard(angemeldet, db):
     assert "<strong>€/kWh je Fahrer:in</strong>" in seite and "kWh je Fahrer:in</strong>" not in seite.replace("€/kWh je", "")
     assert "<title>Weitere-Test P0: 0,10 €/kWh – 10 kWh, 1,00 €</title>" in seite
     assert seite.count('class="balkenname"') == 7 and 'class="slot-0"' in seite and 'class="gesamtlinie"' in seite
+    # mehrere Monate: nur Linien (fünf Personen mit eigener Farbe und Gesamt), keine Balken
+    jahr = angemeldet.get("/?art=jahr&jahr=2026").text
+    assert 'class="preislinien"' in jahr and 'class="preisbalken"' not in jahr and 'class="balkenname"' not in jahr
+    assert jahr.count('class="preislinie linie-') == ANZAHL_FARBEN and jahr.count('<path d="M') >= 1
     assert "\nWeitere-Test P1: 2,00 €\nWeitere-Test P0: 1,00 €</title>" in seite  # Tortenstück Kosten
 
 

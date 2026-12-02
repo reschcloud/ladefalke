@@ -83,17 +83,15 @@
 </figure>
 {% endmacro %}
 
-{# €/kWh je Fahrer:in: waagrechte Balken (alle Personen, günstigste oben) mit Linie beim Gesamtwert; mehrere Monate:
-   daneben Linien je Monat (dünn je Person mit eigener Farbe, dick für den Gesamtwert) #}
+{# €/kWh je Fahrer:in – ein Monat: waagrechte Balken (alle Personen, günstigste oben) mit Linie beim Gesamtwert;
+   mehrere Monate: Linien je Monat (dünn für die fünf Personen mit eigener Farbe, dick für den Gesamtwert) #}
 {% macro preisdiagramm(v) %}
 {% set g = dia.preise(v) %}
 <figure class="diagramm preisdiagramm">
   <figcaption><strong>€/kWh je Fahrer:in</strong>
     {% if g.gesamt is not none %}<small>gesamt {{ g.gesamt | zahl(2) }} €/kWh</small>{% endif %}</figcaption>
-  <div class="diagramm-koerper{{ ' mit-saeulen' if not v.torte }}">
-  <div>
-    <svg viewBox="0 0 {{ g.breite }} {{ g.hoehe }}" class="preisbalken" role="img"
-         aria-label="€/kWh je Fahrer:in{{ ' – gesamter Zeitraum' if not v.torte }}">
+  {% if v.torte %}
+    <svg viewBox="0 0 {{ g.breite }} {{ g.hoehe }}" class="preisbalken" role="img" aria-label="€/kWh je Fahrer:in">
       {% for x, w in g.teilstriche %}
         <line x1="{{ x }}" x2="{{ x }}" y1="{{ g.oben }}" y2="{{ g.hoehe - 20 }}" class="{{ 'achse' if loop.first else 'gitter' }}"/>
         <text x="{{ x }}" y="{{ g.hoehe - 6 }}" class="achsentext" text-anchor="middle">{{ w | zahl(2) }}</text>
@@ -111,11 +109,8 @@
         <text x="{{ g.gesamt_x }}" y="{{ g.oben - 7 }}" class="gesamttext" text-anchor="middle">Ø {{ g.gesamt | zahl(2) }}</text>
       {% endif %}
     </svg>
-  </div>
-  {% if not v.torte %}{% set l = dia.preis_linien(v) %}
-  <div class="diagramm-saeulen">
-    <p class="diagramm-zwischentitel"><small>Je Monat</small></p>
-    <svg viewBox="0 0 {{ l.breite }} {{ l.hoehe }}" class="saeulen preislinien" role="img" aria-label="€/kWh je Monat">
+  {% else %}{% set l = dia.preis_linien(v) %}
+    <svg viewBox="0 0 {{ l.breite }} {{ l.hoehe }}" class="preislinien" role="img" aria-label="€/kWh je Monat">
       {% for y, w in l.teilstriche %}
         <line x1="{{ l.links }}" x2="{{ l.breite }}" y1="{{ y }}" y2="{{ y }}" class="{{ 'achse' if loop.first else 'gitter' }}"/>
         <text x="{{ l.links - 8 }}" y="{{ y + 4 }}" class="achsentext" text-anchor="end">{{ w | zahl(2) }}</text>
@@ -134,9 +129,7 @@
       <li><span class="linienfeld gesamt"></span>Gesamt</li>
       {% for linie in l.linien if linie.slot %}<li><span class="linienfeld slot-{{ linie.slot }}"></span><span title="{{ linie.name }}">{{ linie.name }}</span></li>{% endfor %}
     </ul>
-  </div>
   {% endif %}
-  </div>
 </figure>
 {% endmacro %}
 
@@ -214,7 +207,8 @@
     Ladungen, öffentlich und privat; „ohne Kennung“ = {{ CPO }} weder aus der EVSE-ID noch als Vorgabe des {{ MSP }} bekannt.
     {%- if verteilung.reihen | selectattr("slot", "equalto", 0) | list %} Fahrer:innen außerhalb der {{ dia.ANZAHL_FARBEN }}
     mit den meisten kWh: „Weitere“ (bei €/kWh grau).{% endif %} €/kWh = Ladekosten ÷ kWh ohne Gewichtung (anders als
-    die Topliste); „gesamt“ und die dicke Linie: alle Fahrer:innen zusammen.</small></p>
+    die Topliste); „gesamt“ und die dicke Linie: alle Fahrer:innen zusammen; bei mehreren Monaten Linien für die
+    {{ dia.ANZAHL_FARBEN }} Personen mit den meisten kWh.</small></p>
   {% endif %}
   <h2>Heatmap</h2>
   <div class="karte-bereich karte-dashboard">

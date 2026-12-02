@@ -76,9 +76,7 @@
   .diagramm .monate { flex: 1; min-width: 0; }
   .diagramm .monate svg { width: 100%; height: auto; }
   .preise { break-inside: avoid; margin-bottom: 3mm; border-bottom: .4pt solid var(--linie); padding-bottom: 3mm; }
-  .preise .reihe { display: flex; gap: 6mm; align-items: flex-start; }
-  .preise .reihe > div { flex: 1; min-width: 0; }
-  .preise .reihe.ein-monat > div { flex: 0 0 110mm; }
+  .preise .flaeche { width: 120mm; }
   .preise svg { width: 100%; height: auto; }
   .farbe { display: inline-block; width: 2.5mm; height: 2.5mm; border-radius: .5mm; margin-right: 1mm; }
   .slot-1 { fill: var(--s1); background: var(--s1); } .slot-2 { fill: var(--s2); background: var(--s2); }
@@ -200,14 +198,14 @@
 </svg>
 {% endmacro %}
 
-{# €/kWh je Fahrer:in (diagramme.preise / preis_linien): Balken mit Linie beim Gesamtwert, bei mehreren Monaten
-   daneben Linien je Monat (dünn je Person mit eigener Farbe, dick = Gesamt) #}
+{# €/kWh je Fahrer:in (diagramme.preise / preis_linien): im Monat Balken mit Linie beim Gesamtwert, bei mehreren
+   Monaten Linien je Monat (dünn je Person mit eigener Farbe, dick = Gesamt) #}
 {% macro preise(v, dia) %}
 {% set g = dia.preise(v) %}
 <div class="preise">
   <strong>€/kWh je Fahrer:in</strong>{% if g.gesamt is not none %} <span class="klein">gesamt {{ g.gesamt | zahl(2) }} €/kWh</span>{% endif %}
-  <div class="reihe{{ ' ein-monat' if v.torte }}">
-  <div>
+  {% if v.torte %}
+  <div class="flaeche">
   <svg viewBox="0 0 {{ g.breite }} {{ g.hoehe }}" width="{{ g.breite }}" height="{{ g.hoehe }}"
        font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="10" fill="#6b7079">
     {% for x, w in g.teilstriche %}
@@ -225,9 +223,8 @@
     {% endif %}
   </svg>
   </div>
-  {% if not v.torte %}{% set l = dia.preis_linien(v, hoehe=200) %}
-  <div>
-  <span class="klein">je Monat</span>
+  {% else %}{% set l = dia.preis_linien(v, hoehe=220) %}
+  <div class="flaeche">
   <svg viewBox="0 0 {{ l.breite }} {{ l.hoehe }}" width="{{ l.breite }}" height="{{ l.hoehe }}"
        font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="10" fill="#6b7079">
     {% for y, w in l.teilstriche %}
@@ -243,7 +240,6 @@
   <div class="klein"><strong>━</strong> Gesamt{% for linie in l.linien if linie.slot %} · <span style="color: {{ FARBEN[linie.slot] }}">━</span> {{ linie.name }}{% endfor %}</div>
   </div>
   {% endif %}
-  </div>
 </div>
 {% endmacro %}
 
