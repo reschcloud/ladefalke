@@ -3,6 +3,26 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.22.0 – 02.12.2026
+
+### Neu
+
+- **Server-Warnung ab 75 %**: Liegt die Last des Servers (Ø der letzten 15 Minuten im Verhältnis zu den CPU-Kernen)
+  oder die Belegung des Datenträgers mit `data/` bei 75 % oder mehr, erscheint für Admins ein roter Punkt bei
+  „Einstellungen“ (führt zu System → Server, dort ist der Wert rot markiert), und alle aktiven Admins mit
+  E-Mail-Adresse bekommen eine Mail – beim Überschreiten und als Entwarnung, sobald der Wert wieder darunter liegt;
+  eine weitere Warnung derselben Art höchstens alle 24 Stunden. Nur mit eingerichtetem Mailserver; im
+  Versandprotokoll als „Server-Warnung“.
+
+### Geändert
+
+- **Last unter Einstellungen → System** wird jetzt in Prozent angezeigt (15-Minuten-Ø je CPU-Kern), die Ø-Werte über
+  1 / 5 / 15 Minuten stehen daneben.
+
+### Beim Update beachten
+
+- nichts (die Datenbank wird beim Start automatisch angepasst, vorher legt die App eine Sicherung an).
+
 ## v1.21.0 – 02.12.2026
 
 ### Neu
