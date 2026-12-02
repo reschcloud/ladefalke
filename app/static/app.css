@@ -323,7 +323,10 @@ main article { border: 1px solid var(--pico-muted-border-color); }
 .diagramm svg circle.gesamtpunkt { fill: var(--pico-color); }
 .diagramm svg.preislinien circle { stroke-width: 1px; }
 .diagramm :is(svg.preisbalken, svg.preislinien) g:hover rect.trefferflaeche { fill: var(--gitter); fill-opacity: .5; }
-.linienlegende { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: var(--schrift-m); }
+/* Legende rechts neben den Linien; ist kein Platz, darunter */
+.preislinien-koerper { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.preislinien-koerper svg.preislinien { flex: 1 1 26rem; min-width: 0; margin-bottom: 0; }
+.linienlegende { flex: 0 1 12rem; min-width: 9rem; font-size: var(--schrift-m); }
 .linienfeld { display: inline-block; width: 1.1rem; height: 2px; vertical-align: middle; flex: none; align-self: center; }
 .linienfeld.gesamt { height: 3px; background: var(--pico-color); }
 .legende { list-style: none; padding: 0; margin: 0; flex: 1; min-width: 12rem; font-size: var(--schrift-l); }

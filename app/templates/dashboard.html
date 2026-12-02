@@ -111,6 +111,7 @@
       {% endif %}
     </svg>
   {% else %}{% set l = dia.preis_linien(v) %}
+  <div class="preislinien-koerper">
     <svg viewBox="0 0 {{ l.breite }} {{ l.hoehe }}" class="preislinien" role="img" aria-label="€/kWh je Monat">
       {% for y, w in l.teilstriche %}
         <line x1="{{ l.links }}" x2="{{ l.breite }}" y1="{{ y }}" y2="{{ y }}" class="{{ 'achse' if loop.first else 'gitter' }}"/>
@@ -130,6 +131,7 @@
       <li><span class="linienfeld gesamt"></span>Gesamt</li>
       {% for linie in l.linien if linie.slot %}<li><span class="linienfeld slot-{{ linie.slot }}"></span><span title="{{ linie.name }}">{{ linie.name }}</span></li>{% endfor %}
     </ul>
+  </div>
   {% endif %}
 </figure>
 {% endmacro %}
