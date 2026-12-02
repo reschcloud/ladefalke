@@ -347,34 +347,4 @@ kWh-Schätzung: ADR 0010, Dubletten: ADR 0009, Topliste: ADR 0013). Hier bleiben
 
 ## 11. Ideen für später
 
-Noch nicht beauftragt – erst nach Rückfrage umsetzen.
-
-- **Hintergrundkarte aus OpenStreetMap** (Plan vom 26.11.2026, zurückgestellt): Solange Ladeorte nur PLZ-genau verortet
-  sind, bringt eine detailliertere Karte wenig – Natural Earth reicht. Falls später genauer verortet wird:
-  - Kacheln nur **über den Server** (`/karte/kacheln/{z}/{x}/{y}.png`) mit Zwischenspeicher in `data/kacheln/`
-    (mind. 7 Tage, Größe begrenzt, Taktgeber räumt auf), eigener User-Agent mit Link zum Repo, höchstens 2
-    gleichzeitige Abrufe, gleiche Kachel nur einmal holen, nach Fehlschlag 5 Minuten Pause; nur für Angemeldete.
-    Der Browser lädt nie direkt von OSM (ADR 0022).
-  - Einstellungen → System → „Hintergrundkarte“: OpenStreetMap über den Server (Standard **an**) oder Natural Earth;
-    Kachel-Adresse frei einstellbar (z. B. basemap.at, eigener Kachelserver), Vorgabe OSM, mit Knopf
-    „Zurücksetzen“; Stand und letzter Fehler wie bei den Geodaten.
-  - Natural Earth wird immer gezeichnet, die Kacheln liegen darüber: fehlende Kacheln bleiben durchsichtig (Rückfall),
-    sobald Kacheln ankommen, werden Relief, Straßen und Beschriftungen von Natural Earth ausgeblendet. Quellenangabe
-    „© OpenStreetMap-Mitwirkende“, Dunkelmodus per CSS-Filter, Zoom bis ca. 16.
-  - PDF-Heatmaps bleiben bei Natural Earth (Flottenbilanz geht nach außen – kein Stadtplan unter privaten Ladeorten).
-  - Neues ADR, das ADR 0014 ergänzt.
-- **Content-Security-Policy** (`default-src 'self'`), damit Punkt 1 aus ADR 0022 technisch erzwungen und testbar ist.
-- **Demo-Daten für Präsentationen und Screenshots** (Überlegung vom 26.11.2026): nicht als Anzeige-Umschalter in der
-  laufenden App (zu viele Ausgabestellen – Templates, PDFs, Exporte, Karten-JSON, Rohdaten, Protokolle, Originaldateien;
-  eine vergessene Stelle verrät echte Daten), sondern als Werkzeug (`werkzeuge/demo_daten.py`), das eine **Kopie** der
-  Datenbank (z. B. aus einer Sicherung) für eine zweite Instanz pseudonymisiert:
-  - ersetzen: Namen und E-Mail von Fahrer:innen und Benutzer:innen, Kennzeichen (Bezirkskürzel bleibt), Kennung,
-    Bezeichnung und Vertragsnummer der Ladekarten samt `roh_kartenkennung` (einheitlich zugeordnet), Adressen privater
-    Ladeorte (nur PLZ und Ort bleiben);
-  - leeren bzw. löschen: `rohdaten`, Notizen, Dateinamen und Originaldateien der Importe, Änderungs- und
-    Versandprotokoll, Fristmeldungen, Mail-/Syslog-Zugang; Passwörter auf ein Demo-Passwort;
-  - Beträge, kWh, Daten, MSP und CPO bleiben (optional Beträge mit einem Faktor verfremden);
-  - Abschlussprüfung: keine ursprünglichen Namen, Kennzeichen oder Kartennummern mehr in irgendeiner Textspalte, sonst
-    Abbruch; läuft nie auf der Produktivdatenbank; die Demo-Instanz zeigt ein Band „Demo-Daten“.
-  - Variante: Generator für eine frei erfundene Flotte (kein Risiko, auch für Screenshots im öffentlichen Repo, wirkt
-    aber weniger echt).
+Noch nicht beauftragt – erst nach Rückfrage umsetzen. Derzeit keine.

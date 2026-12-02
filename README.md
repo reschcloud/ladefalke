@@ -167,7 +167,9 @@ class NeuerParser(Parser):
     def parsen(self, pfad): ...      # liefert basis.Ergebnis (Rechnung, Vorgänge, Gebühren, Warnungen)
 ```
 
-Dazu ein pytest-Test gegen eine anonymisierte Fixture in `tests/fixtures/`. Nach dem Neustart wird der Parser
+Dazu ein pytest-Test gegen eine anonymisierte Fixture in `tests/fixtures/`. Echte Rechnungen in `samples/` prüft
+`tests/test_parser_samples.py` ohne weiteres Zutun: jede muss von genau einem Parser erkannt und fehlerfrei gelesen
+werden. Nach dem Neustart wird der Parser
 automatisch gefunden und bekommt einen eigenen MSP – keine Migration, keine Änderung am Kern.
 
 **Deaktivieren** (ohne etwas zu löschen): Stammdaten → MSP → „Parser aktiv“ ausschalten (nur Admin). Die App tut
