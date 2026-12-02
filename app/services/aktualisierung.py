@@ -29,7 +29,6 @@ MANIFEST_TYPEN = ", ".join([  # Image-Index (mehrere Plattformen) oder einzelnes
     "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json"])
 HOECHSTENS_PRUEFEN = 3  # so viele der neuesten Tags auf ein Image prüfen
 RELEASES = f"https://github.com/{REPO}/releases"
-CHANGELOG = f"https://github.com/{REPO}/blob/main/CHANGELOG.md"
 STATUS = "update_status"
 _neueste: str | None = None  # zuletzt gefundenes Release (für die Anzeige in jeder Seite, ohne Datenbankzugriff)
 
@@ -104,6 +103,11 @@ def verfuegbar(neueste: str | None = None) -> str | None:
     if not neueste or not jetzt:
         return None
     return neueste if _schluessel(neueste) > _schluessel(jetzt) else None
+
+
+def release_seite(version: str | None) -> str | None:
+    """GitHub-Seite des Releases („…/releases/tag/v1.7.0“) mit Release-Notizen und Update-Anleitung."""
+    return f"{RELEASES}/tag/v{version}" if version else None
 
 
 def pruefen(db: Session) -> str | None:

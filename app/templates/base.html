@@ -915,7 +915,7 @@
         <a href="https://resch.cloud" target="_blank" rel="noopener" hx-boost="false">resch.cloud ↗</a>
         <a href="{{ quelltext_url() }}" target="_blank" rel="noopener" hx-boost="false" title="Quelltext dieser Installation (EUPL-1.2)">Quelltext ↗</a>
         <small title="Commit-Stand und Build-Datum">Version {{ app_version() }}</small>
-        {% if update_verfuegbar() %}<a href="/einstellungen#system" class="update-hinweis" title="Neues Release – so wird aktualisiert: Einstellungen → System">{{ icon("info") }} Update auf {{ update_verfuegbar() }} verfügbar</a>{% endif %}
+        {% if update_verfuegbar() %}<a href="{{ release_seite(update_verfuegbar()) }}" target="_blank" rel="noopener" hx-boost="false" class="update-hinweis" title="Neues Release: Änderungen und Update-Anleitung auf GitHub (neuer Tab) – aktualisiert wird mit „sh setup.sh“, siehe Einstellungen → System">{{ icon("info") }} Update auf {{ update_verfuegbar() }} verfügbar ↗</a>{% endif %}
       </div>{% endif %}
     </nav>
   </header>
@@ -974,7 +974,7 @@
         <a href="https://resch.cloud" target="_blank" rel="noopener" hx-boost="false">resch.cloud ↗</a>
         <a href="{{ quelltext_url() }}" target="_blank" rel="noopener" hx-boost="false" title="Quelltext dieser Installation (EUPL-1.2)">Quelltext ↗</a>
         <small class="fuss-version" title="Commit-Stand und Build-Datum">Version {{ app_version() }}</small>
-        {% if update_verfuegbar() %}<a href="/einstellungen#system" class="update-hinweis" title="Neues Release – so wird aktualisiert: Einstellungen → System">{{ icon("info") }} Update auf {{ update_verfuegbar() }} verfügbar</a>{% endif %}
+        {% if update_verfuegbar() %}<a href="{{ release_seite(update_verfuegbar()) }}" target="_blank" rel="noopener" hx-boost="false" class="update-hinweis" title="Neues Release: Änderungen und Update-Anleitung auf GitHub (neuer Tab) – aktualisiert wird mit „sh setup.sh“, siehe Einstellungen → System">{{ icon("info") }} Update auf {{ update_verfuegbar() }} verfügbar ↗</a>{% endif %}
       </span>
     </div>
   </footer>

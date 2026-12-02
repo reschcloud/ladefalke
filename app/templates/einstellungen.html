@@ -559,7 +559,7 @@
 
   {% set sy = system %}
   <details class="einstellung-gruppe system-gruppe"{{ " open" if fehler }}>
-    {{ gruppe_kopf("system", "System", "Daten, die die App selbst aus dem Internet holt, und Updates. Es werden dabei keine Daten gesendet.") }}
+    {{ gruppe_kopf("system", "System", "Version und Updates, Auslastung des Servers und Daten, die die App selbst aus dem Internet holt. Es werden dabei keine Daten gesendet.") }}
     {% if sy.env_admin %}
     <p class="meldung meldung-warnung">{{ icon("warnung") }} In <code>.env</code> steht noch <code>ADMIN_PASSWORD</code>.
       Es wird nicht mehr gebraucht – Konten verwaltet die App selbst – und sollte nicht im Klartext herumliegen:
@@ -574,7 +574,7 @@
     <p class="system-version"><small>
       Installiert: <strong>{{ app_version() }}</strong>
       {% if sy.verfuegbar %}– <strong class="update-verfuegbar">{{ icon("info") }} Version {{ sy.verfuegbar }} ist verfügbar</strong>
-        (<a href="{{ sy.changelog }}" target="_blank" rel="noopener" hx-boost="false">Änderungen ↗</a>)
+        (<a href="{{ sy.release_seite }}" target="_blank" rel="noopener" hx-boost="false" title="Release-Seite auf GitHub: Änderungen und Update-Anleitung (neuer Tab)">Release-Seite ↗</a>)
       {% elif sy.laufende and sy.release.get("ok") %}– auf dem neuesten Stand
       {% elif not sy.laufende %}– selbst gebaut (kein Release), daher kein Update-Hinweis{% endif %}</small></p>
     {% if sy.verfuegbar %}
@@ -591,6 +591,18 @@
     {% if st.zeit %}<p class="system-status"><small>{{ icon("ok" if st.ok else "warnung") }} Zuletzt nachgesehen am
       {{ st.zeit[8:10] }}.{{ st.zeit[5:7] }}.{{ st.zeit[:4] }} {{ st.zeit[11:16] }}{% if st.ok %}{% if st.neueste %}: neuestes Release {{ st.neueste }}{% endif %}{% else %}: {{ st.fehler }}{% endif %}</small></p>{% endif %}
     <div class="system-knoepfe" data-nur-admin><button type="submit" form="update-pruefen" data-erst-speichern="einstellungen-form" data-erst-speichern-text="Zuerst die geänderten Einstellungen speichern – sonst gehen die Änderungen verloren." class="outline secondary klein">Jetzt nachsehen</button></div>
+
+    <h3>Server</h3>
+    {% set h = sy.host %}
+    <p class="system-status"><small>
+      {% if h.last %}{{ icon("warnung" if h.last.hoch else "ok") }} Last (Ø 1 / 5 / 15 Minuten):
+        <strong>{{ h.last.m1 | zahl(2) }}</strong> / {{ h.last.m5 | zahl(2) }} / {{ h.last.m15 | zahl(2) }}
+        bei {{ h.last.kerne }} CPU-Kern{{ "en" if h.last.kerne != 1 }}{% if h.last.hoch %} – mehr als ausgelastet{% endif %}
+      {% else %}{{ icon("warnung") }} Last nicht lesbar{% endif %}<br>
+      {% if h.platte %}{{ icon("warnung" if h.platte.hoch else "ok") }}
+        <span title="Datenträger mit dem Ordner data/ (Originaldateien, Sicherungen); die Datenbank zählt mit, wenn ihr Docker-Volume auf demselben Datenträger liegt">Speicherplatz</span>:
+        <strong>{{ h.platte.prozent }} % belegt</strong> – {{ (h.platte.frei / 1e9) | zahl(1) }} GB frei von {{ (h.platte.gesamt / 1e9) | zahl(1) }} GB
+      {% else %}{{ icon("warnung") }} Speicherplatz nicht lesbar{% endif %}</small></p>
 
     <h3>Geodaten</h3>
     <p class="gruppe-text"><small>Postleitzahlen und Orte von GeoNames (CC-BY 4.0, © GeoNames) für die Verortung der

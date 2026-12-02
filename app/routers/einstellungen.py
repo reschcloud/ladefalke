@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 
 from app.models import CpoStromart, Ladevorgang, Spritpreis, Steuersatz
 from app.services import protokoll, stromart
-from app.services import aktualisierung, app_einstellungen, benutzer as benutzer_dienst, backup, geheim, geodaten, kosten, mail, oil_bulletin, syslog
+from app.services import aktualisierung, app_einstellungen, benutzer as benutzer_dienst, backup, geheim, geodaten, hostinfo, kosten, mail, oil_bulletin, syslog
 from app.services.evse import LAENDER
 from app.services.app_einstellungen import AUFGABEN_INTERVALLE, BACKUP_ZEITPLAENE, STANDARD, TLP, WOCHENTAGE
 from app.web import meldung, render, weiter
@@ -80,8 +80,8 @@ def _formular(request: Request, werte: dict, fehler: dict | None = None, status_
                                                              "release": aktualisierung.status(db) if db else {},
                                                              "laufende": aktualisierung.laufende(),
                                                              "verfuegbar": aktualisierung.verfuegbar(),
-                                                             "releases": aktualisierung.RELEASES,
-                                                             "changelog": aktualisierung.CHANGELOG,
+                                                             "release_seite": aktualisierung.release_seite(aktualisierung.verfuegbar()),
+                                                             "host": hostinfo.info(konfiguration().upload_dir),
                                                              "env_admin": db is not None and benutzer_dienst.env_admin_ueberfluessig(db)},
                                                   "steuersaetze": db.scalars(select(Steuersatz).order_by(
                                                       Steuersatz.land, Steuersatz.gueltig_ab)).all() if db else [],
