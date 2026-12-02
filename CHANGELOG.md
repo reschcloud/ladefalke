@@ -3,6 +3,19 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.20.2 – 02.12.2026
+
+### Behoben
+
+- **Browser-„Zurück“ nach dem Speichern**: Speichert man auf einer Seite (z. B. die E-Mail-Adresse einer Fahrer:in
+  nach einem Sprung aus den Aufgaben), führt ein einziges „Zurück“ wieder zur vorigen Seite – bisher brauchte es zwei.
+- **„Zurück“ zeigt den aktuellen Stand**: Die vorige Seite wird neu geladen statt aus dem Zwischenspeicher des
+  Browsers gezeigt; ein gerade erledigter Punkt steht unter „Aufgaben“ also nicht mehr als offen da (ADR 0026).
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.20.1 – 01.12.2026
 
 ### Behoben
