@@ -3,6 +3,21 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.23.0 – 02.12.2026
+
+### Geändert
+
+- **Dashboard und Zusammenfassung: €/kWh je Fahrer:in statt kWh je Fahrer:in.** Im Monat waagrechte Balken für die
+  fünf Personen mit den meisten kWh und „Weitere“ (Tooltip mit den enthaltenen Personen), dazu eine dicke Linie beim
+  Gesamtwert aller Fahrer:innen; bei mehreren Monaten Linien je Monat – dünn für die fünf Personen, dick für den
+  Gesamtwert, Legende rechts daneben. Gerechnet wird der Rohwert Ladekosten ÷ kWh (ohne die Gewichtung der
+  Topliste). Die Größe bleibt auch bei sehr vielen Fahrer:innen gleich; alle Einzelwerte stehen weiter unter
+  „Als Tabelle“.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.22.0 – 02.12.2026
 
 ### Neu
