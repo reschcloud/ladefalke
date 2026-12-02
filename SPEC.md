@@ -347,4 +347,11 @@ kWh-Schätzung: ADR 0010, Dubletten: ADR 0009, Topliste: ADR 0013). Hier bleiben
 
 ## 11. Ideen für später
 
-Noch nicht beauftragt – erst nach Rückfrage umsetzen. Derzeit keine.
+Noch nicht beauftragt – erst nach Rückfrage umsetzen.
+
+- **Hervorheben beim Überfahren** (Idee vom 02.12.2026): Fährt man in einem Diagramm über eine Farbe bzw. Person
+  (Legendeneintrag, Tortenstück, Säulensegment, Balken, Linie oder Punkt), werden alle zugehörigen Elemente dieses
+  Diagramms hervorgehoben und die übrigen abgeblendet – z. B. in „Ladekosten je Fahrer:in“ das Tortenstück, die
+  Segmente in allen Monatssäulen und der Legendeneintrag derselben Person; in „€/kWh je Fahrer:in“ Linie, Punkte und
+  Legendeneintrag. Offen: ob es auch diagrammübergreifend gelten soll (gleiche Person in mehreren Diagrammen), und
+  wie es per Tastatur bzw. Tippen bedienbar wird.
