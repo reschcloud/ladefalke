@@ -1129,6 +1129,7 @@ a.update-hinweis { color: var(--pico-primary); font-weight: 600; text-decoration
 a.update-hinweis:hover { text-decoration: underline; }
 .system-gruppe h3 { font-size: 1rem; margin: 1rem 0 .4rem; }
 .system-gruppe .update-verfuegbar { color: var(--pico-primary); }
+.system-gruppe .server-hoch { color: var(--gefahr); }
 .system-gruppe pre.befehl { margin: .3rem 0 .5rem; padding: .5rem .8rem; }
 .system-status { margin: .3rem 0; }
 .system-knoepfe { margin-bottom: .5rem; }

@@ -81,7 +81,7 @@ def _formular(request: Request, werte: dict, fehler: dict | None = None, status_
                                                              "laufende": aktualisierung.laufende(),
                                                              "verfuegbar": aktualisierung.verfuegbar(),
                                                              "release_seite": aktualisierung.release_seite(aktualisierung.verfuegbar()),
-                                                             "host": hostinfo.info(konfiguration().upload_dir),
+                                                             "host": hostinfo.info(), "grenze": hostinfo.GRENZE,
                                                              "env_admin": db is not None and benutzer_dienst.env_admin_ueberfluessig(db)},
                                                   "steuersaetze": db.scalars(select(Steuersatz).order_by(
                                                       Steuersatz.land, Steuersatz.gueltig_ab)).all() if db else [],

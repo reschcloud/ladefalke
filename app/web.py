@@ -10,7 +10,7 @@ from app.version import version
 from app import formatierung
 from app.icons import icon
 from app.config import einstellungen, heute
-from app.services import aktualisierung
+from app.services import aktualisierung, hostinfo
 from app.services.evse import cpo_land, landname
 from app.services.geokodierung import verortung_text
 
@@ -43,6 +43,8 @@ templates.env.globals["heute_datum"] = heute
 templates.env.globals["app_version"] = version
 templates.env.globals["update_verfuegbar"] = aktualisierung.verfuegbar  # neueres Release („1.7.0“) oder None
 templates.env.globals["release_seite"] = aktualisierung.release_seite  # GitHub-Seite eines Releases
+templates.env.globals["server_warnung"] = hostinfo.zu_hoch  # Last/Speicherplatz über der Grenze (roter Punkt)
+templates.env.globals["server_grenze"] = hostinfo.GRENZE
 templates.env.globals["quelltext_url"] = lambda: einstellungen().quelltext_url  # Footer (EUPL-1.2, Art. 5)
 
 

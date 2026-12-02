@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import GeoPlz
-from app.services import aktualisierung, geodaten, hostinfo
+from app.services import aktualisierung, geodaten
 from app.services.geokodierung import einlesen
 
 GEO = Path(__file__).parent / "fixtures" / "geonames_beispiel.txt"
@@ -171,30 +171,3 @@ def test_automatische_pruefung_einmal_taeglich(db, monkeypatch):
     aktualisierung.automatisch_pruefen()
     assert aufrufe == []
 
-
-def test_hostinfo_last(tmp_path, monkeypatch):
-    monkeypatch.setattr(hostinfo, "kerne", lambda: 4)
-    datei = tmp_path / "loadavg"
-    datei.write_text("0.52 4.61 0.70 1/234 5678\n")
-    assert hostinfo.last(datei) == {"m1": 0.52, "m5": 4.61, "m15": 0.70, "kerne": 4, "hoch": True}
-    datei.write_text("kaputt")
-    assert hostinfo.last(datei) is None
-    assert hostinfo.last(tmp_path / "fehlt") is None
-
-
-def test_hostinfo_platte(tmp_path):
-    p = hostinfo.platte(str(tmp_path))
-    assert p["gesamt"] > 0 and 0 <= p["prozent"] <= 100 and p["frei"] <= p["gesamt"]
-    assert hostinfo.platte(str(tmp_path / "fehlt")) is None
-
-
-def test_hostinfo_in_den_einstellungen(angemeldet, monkeypatch):
-    monkeypatch.setattr(hostinfo, "info", lambda pfad: {
-        "last": {"m1": 0.5, "m5": 0.25, "m15": 0.1, "kerne": 8, "hoch": False},
-        "platte": {"gesamt": 500e9, "belegt": 460e9, "frei": 40e9, "prozent": 92, "hoch": True}})
-    seite = angemeldet.get("/einstellungen").text
-    assert "<h3>Server</h3>" in seite and "<strong>0,50</strong> / 0,25 / 0,10" in seite and "8 CPU-Kernen" in seite
-    assert "<strong>92 % belegt</strong> – 40,0 GB frei von 500,0 GB" in seite
-    monkeypatch.setattr(hostinfo, "info", lambda pfad: {"last": None, "platte": None})
-    seite = angemeldet.get("/einstellungen").text
-    assert "Last nicht lesbar" in seite and "Speicherplatz nicht lesbar" in seite

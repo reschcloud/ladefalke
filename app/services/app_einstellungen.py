@@ -36,6 +36,7 @@ STANDARD = {
     "geodaten_status": "",
     "update_pruefen": "1",
     "update_status": "",
+    "hostinfo_status": "",  # Server-Warnung: je Art zuletzt gemeldeter Zustand (services/hostinfo.py)
     # Plausibilität AC/DC (Leistung = kWh / angesteckte Dauer)
     "plausibel_ac_max_kw": "12",  # AC ab diesem Wert unplausibel
     "plausibel_dc_min_kw": "10",  # DC unter diesem Wert unplausibel

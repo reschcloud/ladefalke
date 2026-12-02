@@ -595,14 +595,18 @@
     <h3>Server</h3>
     {% set h = sy.host %}
     <p class="system-status"><small>
-      {% if h.last %}{{ icon("warnung" if h.last.hoch else "ok") }} Last (Ø 1 / 5 / 15 Minuten):
-        <strong>{{ h.last.m1 | zahl(2) }}</strong> / {{ h.last.m5 | zahl(2) }} / {{ h.last.m15 | zahl(2) }}
-        bei {{ h.last.kerne }} CPU-Kern{{ "en" if h.last.kerne != 1 }}{% if h.last.hoch %} – mehr als ausgelastet{% endif %}
+      {% if h.last %}<span{% if h.last.hoch %} class="server-hoch"{% endif %}>{{ icon("warnung" if h.last.hoch else "ok") }}
+        <span title="Ø der letzten 15 Minuten im Verhältnis zur Zahl der CPU-Kerne">Last</span>: <strong>{{ h.last.prozent }} %</strong></span>
+        – Ø 1 / 5 / 15 Minuten {{ h.last.m1 | zahl(2) }} / {{ h.last.m5 | zahl(2) }} / {{ h.last.m15 | zahl(2) }}
+        bei {{ h.last.kerne }} CPU-Kern{{ "en" if h.last.kerne != 1 }}
       {% else %}{{ icon("warnung") }} Last nicht lesbar{% endif %}<br>
-      {% if h.platte %}{{ icon("warnung" if h.platte.hoch else "ok") }}
+      {% if h.platte %}<span{% if h.platte.hoch %} class="server-hoch"{% endif %}>{{ icon("warnung" if h.platte.hoch else "ok") }}
         <span title="Datenträger mit dem Ordner data/ (Originaldateien, Sicherungen); die Datenbank zählt mit, wenn ihr Docker-Volume auf demselben Datenträger liegt">Speicherplatz</span>:
-        <strong>{{ h.platte.prozent }} % belegt</strong> – {{ (h.platte.frei / 1e9) | zahl(1) }} GB frei von {{ (h.platte.gesamt / 1e9) | zahl(1) }} GB
+        <strong>{{ h.platte.prozent }} % belegt</strong></span> – {{ (h.platte.frei / 1e9) | zahl(1) }} GB frei von {{ (h.platte.gesamt / 1e9) | zahl(1) }} GB
       {% else %}{{ icon("warnung") }} Speicherplatz nicht lesbar{% endif %}</small></p>
+    <p class="gruppe-text"><small>Ab {{ sy.grenze }} % erscheint bei „Einstellungen“ ein roter Punkt (für Admins), und
+      alle Admins mit E-Mail-Adresse bekommen eine Mail – beim Überschreiten und wieder, wenn der Wert darunter
+      liegt (Warnung derselben Art höchstens einmal in 24 Stunden; nur mit eingerichtetem Mailserver).</small></p>
 
     <h3>Geodaten</h3>
     <p class="gruppe-text"><small>Postleitzahlen und Orte von GeoNames (CC-BY 4.0, © GeoNames) für die Verortung der
