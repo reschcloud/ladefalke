@@ -75,6 +75,11 @@
   .diagramm.mit-saeulen .legende { flex: 0 0 62mm; }
   .diagramm .monate { flex: 1; min-width: 0; }
   .diagramm .monate svg { width: 100%; height: auto; }
+  .preise { break-inside: avoid; margin-bottom: 3mm; border-bottom: .4pt solid var(--linie); padding-bottom: 3mm; }
+  .preise .reihe { display: flex; gap: 6mm; align-items: flex-start; }
+  .preise .reihe > div { flex: 1; min-width: 0; }
+  .preise .reihe.ein-monat > div { flex: 0 0 110mm; }
+  .preise svg { width: 100%; height: auto; }
   .farbe { display: inline-block; width: 2.5mm; height: 2.5mm; border-radius: .5mm; margin-right: 1mm; }
   .slot-1 { fill: var(--s1); background: var(--s1); } .slot-2 { fill: var(--s2); background: var(--s2); }
   .slot-3 { fill: var(--s3); background: var(--s3); } .slot-4 { fill: var(--s4); background: var(--s4); }
@@ -193,6 +198,53 @@
     {% if kurz %}<text x="{{ x }}" y="{{ g.hoehe - 8 }}" text-anchor="middle">{{ kurz }}</text>{% endif %}
   {% endfor %}
 </svg>
+{% endmacro %}
+
+{# €/kWh je Fahrer:in (diagramme.preise / preis_linien): Balken mit Linie beim Gesamtwert, bei mehreren Monaten
+   daneben Linien je Monat (dünn je Person mit eigener Farbe, dick = Gesamt) #}
+{% macro preise(v, dia) %}
+{% set g = dia.preise(v) %}
+<div class="preise">
+  <strong>€/kWh je Fahrer:in</strong>{% if g.gesamt is not none %} <span class="klein">gesamt {{ g.gesamt | zahl(2) }} €/kWh</span>{% endif %}
+  <div class="reihe{{ ' ein-monat' if v.torte }}">
+  <div>
+  <svg viewBox="0 0 {{ g.breite }} {{ g.hoehe }}" width="{{ g.breite }}" height="{{ g.hoehe }}"
+       font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="10" fill="#6b7079">
+    {% for x, w in g.teilstriche %}
+      <line x1="{{ x }}" x2="{{ x }}" y1="{{ g.oben }}" y2="{{ g.hoehe - 20 }}" stroke="{{ '#b9b8b0' if loop.first else '#e6e5df' }}" stroke-width="1"/>
+      <text x="{{ x }}" y="{{ g.hoehe - 6 }}" text-anchor="middle">{{ w | zahl(2) }}</text>
+    {% endfor %}
+    {% for b in g.balken %}
+      <text x="{{ g.links - 6 }}" y="{{ b.y + g.dicke - 1 }}" text-anchor="end" fill="#1f2933">{{ b.kurz }}</text>
+      <rect x="{{ g.links }}" y="{{ b.y }}" width="{{ [b.laenge, 1] | max }}" height="{{ g.dicke }}" rx="2" fill="{{ FARBEN[b.slot] }}"/>
+      <text x="{{ g.breite - g.rechts + 8 }}" y="{{ b.y + g.dicke - 1 }}" fill="#1f2933">{{ b.preis | zahl(2) }}<tspan fill="#6b7079"> · {{ b.kwh | zahl(0) }} kWh</tspan></text>
+    {% endfor %}
+    {% if g.gesamt_x is not none %}
+      <line x1="{{ g.gesamt_x }}" x2="{{ g.gesamt_x }}" y1="{{ g.oben - 4 }}" y2="{{ g.hoehe - 20 }}" stroke="#1f2933" stroke-width="2"/>
+      <text x="{{ g.gesamt_x }}" y="{{ g.oben - 7 }}" text-anchor="middle" fill="#1f2933" font-weight="bold">Ø {{ g.gesamt | zahl(2) }}</text>
+    {% endif %}
+  </svg>
+  </div>
+  {% if not v.torte %}{% set l = dia.preis_linien(v, hoehe=200) %}
+  <div>
+  <span class="klein">je Monat</span>
+  <svg viewBox="0 0 {{ l.breite }} {{ l.hoehe }}" width="{{ l.breite }}" height="{{ l.hoehe }}"
+       font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="10" fill="#6b7079">
+    {% for y, w in l.teilstriche %}
+      <line x1="{{ l.links }}" x2="{{ l.breite }}" y1="{{ y }}" y2="{{ y }}" stroke="{{ '#b9b8b0' if loop.first else '#e6e5df' }}" stroke-width="1"/>
+      <text x="{{ l.links - 6 }}" y="{{ y + 4 }}" text-anchor="end">{{ w | zahl(2) }}</text>
+    {% endfor %}
+    {% for linie in l.linien %}{% set farbe = "#1f2933" if linie.slot == 0 else FARBEN[linie.slot] %}
+      <path d="{{ linie.pfad }}" fill="none" stroke="{{ farbe }}" stroke-width="{{ 2.5 if linie.slot == 0 else 1.2 }}"/>
+      {% for x, y in linie.punkte %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 3 if linie.slot == 0 else 2 }}" fill="{{ farbe }}"/>{% endfor %}
+    {% endfor %}
+    {% for kurz, monat, x, werte in l.spalten %}{% if kurz %}<text x="{{ x }}" y="{{ l.hoehe - 8 }}" text-anchor="middle">{{ kurz }}</text>{% endif %}{% endfor %}
+  </svg>
+  <div class="klein"><strong>━</strong> Gesamt{% for linie in l.linien if linie.slot %} · <span style="color: {{ FARBEN[linie.slot] }}">━</span> {{ linie.name }}{% endfor %}</div>
+  </div>
+  {% endif %}
+  </div>
+</div>
 {% endmacro %}
 
 {% macro torte(v, feld, titel, einheit, dia) %}

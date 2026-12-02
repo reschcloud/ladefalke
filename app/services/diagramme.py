@@ -1,4 +1,8 @@
-"""Dashboard-Diagramme: Verteilung von kWh und Ladekosten auf die Fahrer:innen, kWh aller Ladungen je MSP und je CPO.
+"""Dashboard-Diagramme: €/kWh und Ladekosten je Fahrer:in, kWh aller Ladungen je MSP und je CPO.
+
+- €/kWh je Fahrer:in: waagrechte Balken (Rohwert Kosten ÷ kWh, alle Personen mit kWh, günstigste oben) mit einer
+  Linie beim Gesamtwert aller Personen; bei mehreren Monaten daneben Linien je Monat (dünn je Person mit eigener
+  Farbe, dick für den Gesamtwert).
 
 - Monat: Tortendiagramme; sonst gestapelte Säulen mit einer Säule je Monat.
 - Zurechnung wie in der Auswertung pro Fahrer:in (nur Ladekosten, Ladung zählt für die Person zum Ladezeitpunkt;
@@ -264,6 +268,126 @@ def saeulen(v: Verteilung, feld: int, breite: float = 420, hoehe: float = 240) -
     teilstriche = [(oben + flaeche - k * schritt / maximum * flaeche, k * schritt)
                    for k in range(int(round(maximum / schritt)) + 1)]
     return Saeulen(breite, hoehe, links, unten, teilstriche, ergebnis, band)
+
+
+# ------------------------------------------------------------------ €/kWh je Fahrer:in (Dashboard, Zusammenfassung)
+
+def _preis(kosten: Decimal, kwh: Decimal) -> Decimal | None:
+    return kosten / kwh if kwh > 0 else None
+
+
+def _kuerzen(name: str, laenge: int = 17) -> str:
+    return name if len(name) <= laenge else name[:laenge - 1].rstrip() + "…"
+
+
+@dataclass
+class PreisBalken:
+    name: str
+    kurz: str  # Beschriftung (gekürzt; voller Name im Tooltip)
+    fahrer_id: int
+    slot: int  # Farbe der Person (wie in den übrigen Diagrammen; ohne eigene Farbe grau)
+    kwh: Decimal
+    kosten: Decimal
+    preis: Decimal
+    y: float = 0
+    laenge: float = 0
+
+
+@dataclass
+class Preise:
+    """Waagrechte Balken €/kWh je Person (aufsteigend), Linie beim Gesamtwert (Kosten ÷ kWh aller Personen)."""
+    balken: list[PreisBalken]
+    gesamt: Decimal | None
+    breite: float
+    hoehe: float
+    links: float  # Platz für die Namen
+    rechts: float  # Platz für die Werte
+    oben: float
+    zeile: float
+    dicke: float
+    teilstriche: list[tuple[float, Decimal]]  # (x, Wert)
+    gesamt_x: float | None
+
+
+def preise(v: Verteilung, breite: float = 420, zeile: float = 18) -> Preise:
+    """Rohwert Kosten ÷ kWh je Person mit kWh im Zeitraum (alle, nicht nur die mit eigener Farbe), günstigste oben."""
+    links, rechts, oben, unten = 112.0, 100.0, 18.0, 22.0
+    balken = sorted((PreisBalken(p.name, _kuerzen(p.name), p.fahrer_id, p.reihe.slot if p.reihe else 0, p.kwh, p.kosten,
+                                 p.kosten / p.kwh) for p in v.personen if p.kwh > 0), key=lambda b: (b.preis, b.name))
+    gesamt = _preis(v.summe(1), v.summe(0))
+    groesster = float(max([b.preis for b in balken] + [gesamt or NULL], default=NULL))
+    schritt = _schritt(groesster, 4)
+    maximum = schritt * max(1, math.ceil(groesster / schritt)) if groesster > 0 else 1
+    flaeche = breite - links - rechts
+    dicke = zeile * 0.6
+    for i, b in enumerate(balken):
+        b.y = oben + i * zeile + (zeile - dicke) / 2
+        b.laenge = float(b.preis) / maximum * flaeche
+    hoehe = oben + len(balken) * zeile + unten
+    teilstriche = [(links + k * schritt / maximum * flaeche, Decimal(str(round(k * schritt, 4))))
+                   for k in range(int(round(maximum / schritt)) + 1)]
+    gesamt_x = links + float(gesamt) / maximum * flaeche if gesamt is not None else None
+    return Preise(balken, gesamt, breite, hoehe, links, rechts, oben, zeile, dicke, teilstriche, gesamt_x)
+
+
+@dataclass
+class PreisLinie:
+    name: str
+    slot: int  # 0 = Gesamt (dicke Linie)
+    pfad: str  # SVG-Pfad; Monate ohne kWh unterbrechen die Linie
+    punkte: list[tuple[float, float]]
+
+
+@dataclass
+class PreisLinien:
+    """€/kWh je Monat: dünne Linien für die Personen mit eigener Farbe, dicke Linie für den Gesamtwert."""
+    breite: float
+    hoehe: float
+    links: float
+    unten: float
+    teilstriche: list[tuple[float, Decimal]]  # (y, Wert)
+    linien: list[PreisLinie]  # Gesamt zuletzt (liegt oben)
+    spalten: list[tuple[str, str, float, list[tuple[str, int, Decimal | None]]]]  # (kurz, Monat, x, [(Name, Slot, €/kWh)])
+    band: float
+
+
+def preis_linien(v: Verteilung, breite: float = 420, hoehe: float = 240) -> PreisLinien:
+    links, oben, unten = 56.0, 10.0, 26.0
+    flaeche = hoehe - oben - unten
+    band = (breite - links) / max(1, len(v.spalten))
+    farbige = [(i, r) for i, r in enumerate(v.reihen) if r.slot > 0]
+    werte_je_monat = []  # je Monat: [(Name, Slot, Preis)] – Gesamt zuerst
+    for _, werte in v.spalten:
+        kwh = sum((w[0] for w in werte.values()), NULL)
+        kosten = sum((w[1] for w in werte.values()), NULL)
+        zeile = [("Gesamt", 0, _preis(kosten, kwh))]
+        zeile += [(r.name, r.slot, _preis(*reversed(werte.get(i, (NULL, NULL))))) for i, r in farbige]
+        werte_je_monat.append(zeile)
+    groesster = float(max((p for zeile in werte_je_monat for _, _, p in zeile if p is not None), default=NULL))
+    schritt = _schritt(groesster, 4)
+    maximum = schritt * max(1, math.ceil(groesster / schritt)) if groesster > 0 else 1
+
+    def y(p: Decimal) -> float:
+        return oben + flaeche - float(p) / maximum * flaeche
+
+    beschriftungen = monatsbeschriftungen([m for m, _ in v.spalten])
+    spalten = [(kurz, m.label, links + band * (i + 0.5), zeile)
+               for i, ((m, _), kurz, zeile) in enumerate(zip(v.spalten, beschriftungen, werte_je_monat))]
+    linien = []
+    for k, (name, slot, _) in list(enumerate(werte_je_monat[0] if werte_je_monat else []))[1:] + [(0, ("Gesamt", 0, None))]:
+        punkte, teile, offen = [], [], False
+        for _, _, x, zeile in spalten:
+            p = zeile[k][2]
+            if p is None:
+                offen = False
+                continue
+            punkte.append((x, y(p)))
+            teile.append(f"{'L' if offen else 'M'}{x:.1f},{y(p):.1f}")
+            offen = True
+        linien.append(PreisLinie(name, slot, " ".join(teile), punkte))
+    teilstriche = [(y(Decimal(str(k * schritt))), Decimal(str(round(k * schritt, 4))))
+                   for k in range(int(round(maximum / schritt)) + 1)]
+    return PreisLinien(breite, hoehe, links, unten, teilstriche, linien, spalten, band)
 
 
 # ------------------------------------------------------------------ Histogramme öffentliches DC-Laden (Auswertungen)

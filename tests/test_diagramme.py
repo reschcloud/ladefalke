@@ -111,8 +111,11 @@ def test_weitere_tooltip_im_dashboard(angemeldet, db):
                            ladeart=Ladeart.oeffentlich, zuordnung_quelle=ZuordnungQuelle.keine))
     db.flush()
     seite = angemeldet.get("/?art=monat&jahr=2026&nr=9").text
-    assert 'class="weitere" title="Weitere-Test P1: 20 kWh\nWeitere-Test P0: 10 kWh">Weitere <small>(2)</small>' in seite
-    assert "\nWeitere-Test P1: 20 kWh\nWeitere-Test P0: 10 kWh</title>" in seite  # Tortenstück kWh
+    assert 'class="weitere" title="Weitere-Test P1: 2,00 €\nWeitere-Test P0: 1,00 €">Weitere <small>(2)</small>' in seite
+    # €/kWh je Fahrer:in: alle Personen als Balken (auch die aus „Weitere“, grau), Linie beim Gesamtwert
+    assert "<strong>€/kWh je Fahrer:in</strong>" in seite and "kWh je Fahrer:in</strong>" not in seite.replace("€/kWh je", "")
+    assert "<title>Weitere-Test P0: 0,10 €/kWh – 10 kWh, 1,00 €</title>" in seite
+    assert seite.count('class="balkenname"') == 7 and 'class="slot-0"' in seite and 'class="gesamtlinie"' in seite
     assert "\nWeitere-Test P1: 2,00 €\nWeitere-Test P0: 1,00 €</title>" in seite  # Tortenstück Kosten
 
 
@@ -183,3 +186,35 @@ def test_saeulen_trefferflaeche_je_spalte():
     v = _verteilung([{0: (D(10), D(1))}] * 36, monate=[f"{m:02d}" for m in range(1, 13)] * 3)
     g = saeulen(v, 0)
     assert round(g.band * len(g.spalten) + g.links, 6) == g.breite  # Flächen überlappen nicht
+
+
+def test_preise_balken_und_gesamt():
+    from app.services.diagramme import preise
+    reihen = [Reihe("A", 1, 1), Reihe("B", 2, 2), Reihe("Weitere", 0)]
+    v = Verteilung(reihen, [(zeitraum("monat", 2026, 9), {0: (D(100), D(40)), 1: (D(300), D(60)), 2: (D(10), D(6))})],
+                   [Personenzeile("A", 1, D(100), D(40), reihen[0]), Personenzeile("B", 2, D(300), D(60), reihen[1]),
+                    Personenzeile("Carla mit sehr langem Namen", 3, D(10), D(6), reihen[2]),
+                    Personenzeile("Ohne", 4, D(0), D(5), reihen[2])], torte=True)
+    g = preise(v)
+    assert [(b.name, b.preis, b.slot) for b in g.balken] == [("B", D("0.2"), 2), ("A", D("0.4"), 1),
+                                                             ("Carla mit sehr langem Namen", D("0.6"), 0)]
+    assert g.balken[2].kurz == "Carla mit sehr l…" and len(g.balken[2].kurz) == 17
+    assert g.gesamt == D(106) / D(410)  # Kosten ÷ kWh aller Personen, nicht Ø der Personenwerte
+    assert [w for _, w in g.teilstriche] == [D("0"), D("0.2"), D("0.4"), D("0.6")]
+    assert g.balken[0].laenge < g.balken[1].laenge < g.balken[2].laenge
+    assert g.teilstriche[0][0] < g.gesamt_x < g.teilstriche[2][0]
+
+
+def test_preis_linien_luecken_und_gesamt():
+    from app.services.diagramme import preis_linien
+    v = _verteilung([{0: (D(100), D(30)), 1: (D(100), D(50))}, {1: (D(100), D(40))}, {0: (D(50), D(20))}],
+                    monate=("07", "08", "09"))
+    l = preis_linien(v)
+    assert [(li.name, li.slot) for li in l.linien] == [("A", 1), ("B", 2), ("Gesamt", 0)]  # Gesamt oben
+    a, b, gesamt = l.linien
+    assert a.pfad.count("M") == 2 and "L" not in a.pfad  # August ohne kWh: Linie unterbrochen
+    assert b.pfad.count("M") == 1 and b.pfad.count("L") == 1 and len(b.punkte) == 2
+    assert len(gesamt.punkte) == 3
+    assert [[(n, p) for n, _, p in werte] for _, _, _, werte in l.spalten][0] == [
+        ("Gesamt", D("0.4")), ("A", D("0.3")), ("B", D("0.5"))]
+    assert l.spalten[1][3][1] == ("A", 1, None)
