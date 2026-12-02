@@ -3,6 +3,24 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.21.0 – 02.12.2026
+
+### Neu
+
+- **Server unter Einstellungen → System**: Last des Hosts (Ø 1 / 5 / 15 Minuten, mit Zahl der CPU-Kerne) und
+  Speicherplatz des Datenträgers mit dem Ordner `data/` (belegt, frei, gesamt); Warnzeichen bei Überlast bzw. ab
+  90 % Belegung. Die Datenbank zählt mit, wenn ihr Docker-Volume auf demselben Datenträger liegt.
+
+### Geändert
+
+- **Update-Hinweis führt direkt zur Release-Seite**: „Update auf … verfügbar ↗“ (Footer bzw. Seitenleiste) öffnet die
+  GitHub-Seite des neuen Releases mit Änderungen und Update-Anleitung in einem neuen Tab; unter Einstellungen → System
+  steht dafür „Release-Seite ↗“ statt des Links auf das Änderungsprotokoll.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.20.2 – 02.12.2026
 
 ### Behoben
