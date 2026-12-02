@@ -9,8 +9,9 @@
   <link rel="stylesheet" href="/static/pico.min.css?v={{ static_version }}">
   <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
   <link rel="icon" href="/static/favicon.svg?v={{ static_version }}" type="image/svg+xml">
-  {# 422 (Validierungsfehler) soll wie 200 eingetauscht werden #}
-  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+  {# Verlauf: kein Zwischenspeicher – „Zurück“ lädt die Seite neu, damit sie den aktuellen Stand zeigt;
+     422 (Validierungsfehler) soll wie 200 eingetauscht werden #}
+  <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
   <script src="/static/htmx.min.js?v={{ static_version }}" defer></script>
   {# Karte im Dashboard: Leaflet und Leaflet.heat lokal (BSD-2-Clause, Lizenztexte in static/leaflet), keine externen Dienste #}
   <link rel="stylesheet" href="/static/leaflet/leaflet.css?v={{ static_version }}">
@@ -728,6 +729,14 @@
     };
     document.addEventListener("DOMContentLoaded", scrollWiederherstellen);
     document.addEventListener("htmx:afterSettle", scrollWiederherstellen);
+    // Führt eine Antwort auf dieselbe Adresse (Speichern → Weiterleitung auf die Seite selbst), ersetzt sie den
+    // Verlaufseintrag statt einen neuen anzulegen – sonst braucht „Zurück“ danach zwei Schritte.
+    document.addEventListener("htmx:beforeHistoryUpdate", (e) => {
+      const h = e.detail.history;
+      if (h.type !== "push") return;
+      const neu = new URL(h.path, location.href);
+      if (neu.pathname === location.pathname && neu.search === location.search) h.type = "replace";
+    });
     // Mehrfachauswahl (details.mehrfach) rechts in der Zeile: aufgeklappte Liste so weit nach links schieben, dass sie
     // im Fenster bleibt (toggle steigt nicht auf – darum in der Capture-Phase)
     document.addEventListener("toggle", (e) => {

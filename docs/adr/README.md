@@ -33,3 +33,4 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0023](0023-lizenz-eupl.md) | EUPL-1.2 statt AGPL-3.0-or-later | angenommen | 30.11.2026 |
 | [0024](0024-schnitt-nur-monate-mit-daten.md) | Ø pro Monat und Auto über Fahrzeugmonate mit Ladungen | angenommen | 30.11.2026 |
 | [0025](0025-vorsteuer-je-unternehmen.md) | Vorsteuerabzug je Unternehmen statt je Fahrzeug | angenommen | 01.12.2026 |
+| [0026](0026-zurueck-laedt-neu.md) | „Zurück“ lädt die Seite neu statt aus dem htmx-Zwischenspeicher | angenommen | 02.12.2026 |
