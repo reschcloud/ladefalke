@@ -112,10 +112,10 @@ def test_weitere_tooltip_im_dashboard(angemeldet, db):
     db.flush()
     seite = angemeldet.get("/?art=monat&jahr=2026&nr=9").text
     assert 'class="weitere" title="Weitere-Test P1: 2,00 €\nWeitere-Test P0: 1,00 €">Weitere <small>(2)</small>' in seite
-    # €/kWh je Fahrer:in: alle Personen als Balken (auch die aus „Weitere“, grau), Linie beim Gesamtwert
+    # €/kWh je Fahrer:in: Balken je Person mit Farbe und „Weitere“, Linie beim Gesamtwert
     assert "<strong>€/kWh je Fahrer:in</strong>" in seite and "kWh je Fahrer:in</strong>" not in seite.replace("€/kWh je", "")
-    assert "<title>Weitere-Test P0: 0,10 €/kWh – 10 kWh, 1,00 €</title>" in seite
-    assert seite.count('class="balkenname"') == 7 and 'class="slot-0"' in seite and 'class="gesamtlinie"' in seite
+    assert "\nWeitere-Test P0: 0,10 €/kWh (10 kWh)\nWeitere-Test P1: 0,10 €/kWh (20 kWh)</title>" in seite  # „Weitere (2)“
+    assert seite.count('class="balkenname"') == ANZAHL_FARBEN + 1 and 'class="gesamtlinie"' in seite
     # mehrere Monate: nur Linien (fünf Personen mit eigener Farbe und Gesamt), keine Balken
     jahr = angemeldet.get("/?art=jahr&jahr=2026").text
     assert 'class="preislinien"' in jahr and 'class="preisbalken"' not in jahr and 'class="balkenname"' not in jahr
@@ -193,20 +193,20 @@ def test_saeulen_trefferflaeche_je_spalte():
 
 
 def test_preise_balken_und_gesamt():
+    """Feste Größe: je Reihe der Legende ein Balken (Personen mit Farbe, „Weitere“ gemeinsam), egal wie viele Personen."""
     from app.services.diagramme import preise
-    reihen = [Reihe("A", 1, 1), Reihe("B", 2, 2), Reihe("Weitere", 0)]
-    v = Verteilung(reihen, [(zeitraum("monat", 2026, 9), {0: (D(100), D(40)), 1: (D(300), D(60)), 2: (D(10), D(6))})],
-                   [Personenzeile("A", 1, D(100), D(40), reihen[0]), Personenzeile("B", 2, D(300), D(60), reihen[1]),
-                    Personenzeile("Carla mit sehr langem Namen", 3, D(10), D(6), reihen[2]),
-                    Personenzeile("Ohne", 4, D(0), D(5), reihen[2])], torte=True)
+    reihen = [Reihe("A", 1, 1), Reihe("B", 2, 2),
+              Reihe("Weitere", 0, enthalten=[("Carla", D(10), D(6)), ("Dora", D(30), D(9)), ("Ohne", D(0), D(1))])]
+    v = Verteilung(reihen, [(zeitraum("monat", 2026, 9), {0: (D(300), D(60)), 1: (D(100), D(40)), 2: (D(40), D(15))})],
+                   torte=True)
     g = preise(v)
-    assert [(b.name, b.preis, b.slot) for b in g.balken] == [("B", D("0.2"), 2), ("A", D("0.4"), 1),
-                                                             ("Carla mit sehr langem Namen", D("0.6"), 0)]
-    assert g.balken[2].kurz == "Carla mit sehr l…" and len(g.balken[2].kurz) == 17
-    assert g.gesamt == D(106) / D(410)  # Kosten ÷ kWh aller Personen, nicht Ø der Personenwerte
-    assert [w for _, w in g.teilstriche] == [D("0"), D("0.2"), D("0.4"), D("0.6")]
-    assert g.balken[0].laenge < g.balken[1].laenge < g.balken[2].laenge
-    assert g.teilstriche[0][0] < g.gesamt_x < g.teilstriche[2][0]
+    assert [(b.name, b.preis, b.slot, b.fahrer_id) for b in g.balken] == [
+        ("A", D("0.2"), 1, 1), ("B", D("0.4"), 2, 2), ("Weitere (3)", D("0.375"), 0, None)]
+    assert g.balken[2].enthalten_text() == "Dora: 0,30 €/kWh (30 kWh)\nCarla: 0,60 €/kWh (10 kWh)"
+    assert g.gesamt == D(115) / D(440)  # Kosten ÷ kWh aller Personen, nicht Ø der Balken
+    assert [w for _, w in g.teilstriche] == [D("0"), D("0.1"), D("0.2"), D("0.3"), D("0.4")]
+    assert g.balken[0].laenge < g.balken[2].laenge < g.balken[1].laenge
+    assert g.teilstriche[2][0] < g.gesamt_x < g.teilstriche[3][0]
 
 
 def test_preis_linien_luecken_und_gesamt():

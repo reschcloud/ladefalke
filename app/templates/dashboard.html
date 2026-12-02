@@ -83,7 +83,7 @@
 </figure>
 {% endmacro %}
 
-{# €/kWh je Fahrer:in – ein Monat: waagrechte Balken (alle Personen, günstigste oben) mit Linie beim Gesamtwert;
+{# €/kWh je Fahrer:in – ein Monat: waagrechte Balken (Personen mit eigener Farbe und „Weitere“) mit Linie beim Gesamtwert;
    mehrere Monate: Linien je Monat (dünn für die fünf Personen mit eigener Farbe, dick für den Gesamtwert) #}
 {% macro preisdiagramm(v) %}
 {% set g = dia.preise(v) %}
@@ -97,9 +97,10 @@
         <text x="{{ x }}" y="{{ g.hoehe - 6 }}" class="achsentext" text-anchor="middle">{{ w | zahl(2) }}</text>
       {% endfor %}
       {% for b in g.balken %}
-        <g><title>{{ b.name }}: {{ b.preis | zahl(2) }} €/kWh – {{ b.kwh | zahl(0) }} kWh, {{ b.kosten | geld }}</title>
+        <g><title>{{ b.name }}: {{ b.preis | zahl(2) }} €/kWh – {{ b.kwh | zahl(0) }} kWh, {{ b.kosten | geld }}{{ ("\n" ~ b.enthalten_text()) if b.enthalten }}</title>
           <rect x="0" y="{{ b.y - (g.zeile - g.dicke) / 2 }}" width="{{ g.breite }}" height="{{ g.zeile }}" class="trefferflaeche"/>
-          <a href="/auswertungen/fahrer/{{ b.fahrer_id }}?{{ parameter }}"><text x="{{ g.links - 6 }}" y="{{ b.y + g.dicke - 1 }}" class="balkenname" text-anchor="end">{{ b.kurz }}</text></a>
+          {% if b.fahrer_id %}<a href="/auswertungen/fahrer/{{ b.fahrer_id }}?{{ parameter }}"><text x="{{ g.links - 6 }}" y="{{ b.y + g.dicke - 1 }}" class="balkenname" text-anchor="end">{{ b.kurz }}</text></a>
+          {% else %}<text x="{{ g.links - 6 }}" y="{{ b.y + g.dicke - 1 }}" class="balkenname" text-anchor="end">{{ b.kurz }}</text>{% endif %}
           <rect x="{{ g.links }}" y="{{ b.y }}" width="{{ [b.laenge, 1] | max }}" height="{{ g.dicke }}" rx="2" class="slot-{{ b.slot }}"/>
           <text x="{{ g.breite - g.rechts + 8 }}" y="{{ b.y + g.dicke - 1 }}" class="balkenwert">{{ b.preis | zahl(2) }}<tspan class="achsentext"> · {{ b.kwh | zahl(0) }} kWh</tspan></text>
         </g>
@@ -206,9 +207,9 @@
   <p><small>Fahrer:innen: nur Ladungen, die einer Person zugerechnet sind {{ m.zurechnung() }}. {{ MSP }} und {{ CPO }}: alle
     Ladungen, öffentlich und privat; „ohne Kennung“ = {{ CPO }} weder aus der EVSE-ID noch als Vorgabe des {{ MSP }} bekannt.
     {%- if verteilung.reihen | selectattr("slot", "equalto", 0) | list %} Fahrer:innen außerhalb der {{ dia.ANZAHL_FARBEN }}
-    mit den meisten kWh: „Weitere“ (bei €/kWh grau).{% endif %} €/kWh = Ladekosten ÷ kWh ohne Gewichtung (anders als
-    die Topliste); „gesamt“ und die dicke Linie: alle Fahrer:innen zusammen; bei mehreren Monaten Linien für die
-    {{ dia.ANZAHL_FARBEN }} Personen mit den meisten kWh.</small></p>
+    mit den meisten kWh: „Weitere“.{% endif %} €/kWh = Ladekosten ÷ kWh ohne Gewichtung (anders als
+    die Topliste); „gesamt“ und die dicke Linie: alle Fahrer:innen zusammen; einzeln dargestellt nur die
+    {{ dia.ANZAHL_FARBEN }} Personen mit den meisten kWh, alle Werte in der Tabelle.</small></p>
   {% endif %}
   <h2>Heatmap</h2>
   <div class="karte-bereich karte-dashboard">

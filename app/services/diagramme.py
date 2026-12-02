@@ -1,7 +1,7 @@
 """Dashboard-Diagramme: €/kWh und Ladekosten je Fahrer:in, kWh aller Ladungen je MSP und je CPO.
 
-- €/kWh je Fahrer:in (Rohwert Kosten ÷ kWh): im Monat waagrechte Balken (alle Personen mit kWh, günstigste oben)
-  mit einer Linie beim Gesamtwert aller Personen; bei mehreren Monaten stattdessen Linien je Monat (dünn je Person
+- €/kWh je Fahrer:in (Rohwert Kosten ÷ kWh): im Monat waagrechte Balken für die Personen mit eigener Farbe und
+  „Weitere“ mit einer Linie beim Gesamtwert aller Personen; bei mehreren Monaten stattdessen Linien je Monat (dünn je Person
   mit eigener Farbe, dick für den Gesamtwert).
 
 - Monat: Tortendiagramme; sonst gestapelte Säulen mit einer Säule je Monat.
@@ -284,18 +284,29 @@ def _kuerzen(name: str, laenge: int = 17) -> str:
 class PreisBalken:
     name: str
     kurz: str  # Beschriftung (gekürzt; voller Name im Tooltip)
-    fahrer_id: int
-    slot: int  # Farbe der Person (wie in den übrigen Diagrammen; ohne eigene Farbe grau)
+    fahrer_id: int | None  # None = „Weitere“
+    slot: int  # Farbe wie in den übrigen Diagrammen („Weitere“ grau)
     kwh: Decimal
     kosten: Decimal
     preis: Decimal
+    enthalten: list[tuple[str, Decimal, Decimal]] = field(default_factory=list)  # nur „Weitere“: (Name, kWh, Kosten)
     y: float = 0
     laenge: float = 0
+
+    def enthalten_text(self, hoechstens: int = 15) -> str:
+        """Tooltip von „Weitere“: die enthaltenen Personen mit €/kWh und kWh, günstigste zuerst; lange Listen gekürzt."""
+        eintraege = sorted(((n, kosten / kwh, kwh) for n, kwh, kosten in self.enthalten if kwh > 0),
+                           key=lambda e: (e[1], e[0]))
+        zeilen = [f"{n}: {zahl(p, 2)} €/kWh ({zahl(kwh, 0)} kWh)" for n, p, kwh in eintraege[:hoechstens]]
+        if len(eintraege) > hoechstens:
+            zeilen.append(f"… und {len(eintraege) - hoechstens} weitere")
+        return "\n".join(zeilen)
 
 
 @dataclass
 class Preise:
-    """Waagrechte Balken €/kWh je Person (aufsteigend), Linie beim Gesamtwert (Kosten ÷ kWh aller Personen)."""
+    """Waagrechte Balken €/kWh: die Personen mit eigener Farbe und „Weitere“ (höchstens ANZAHL_FARBEN + 1, feste
+    Größe auch bei sehr vielen Fahrer:innen), Linie beim Gesamtwert (Kosten ÷ kWh aller Personen)."""
     balken: list[PreisBalken]
     gesamt: Decimal | None
     breite: float
@@ -309,11 +320,16 @@ class Preise:
     gesamt_x: float | None
 
 
-def preise(v: Verteilung, breite: float = 420, zeile: float = 18) -> Preise:
-    """Rohwert Kosten ÷ kWh je Person mit kWh im Zeitraum (alle, nicht nur die mit eigener Farbe), günstigste oben."""
+def preise(v: Verteilung, breite: float = 420, zeile: float = 22) -> Preise:
+    """Rohwert Kosten ÷ kWh je Reihe in der Reihenfolge der Legende (meiste kWh zuerst, „Weitere“ zuletzt)."""
     links, rechts, oben, unten = 112.0, 100.0, 18.0, 22.0
-    balken = sorted((PreisBalken(p.name, _kuerzen(p.name), p.fahrer_id, p.reihe.slot if p.reihe else 0, p.kwh, p.kosten,
-                                 p.kosten / p.kwh) for p in v.personen if p.kwh > 0), key=lambda b: (b.preis, b.name))
+    balken = []
+    for i, r in enumerate(v.reihen):
+        kwh, kosten = v.reihensumme(i, 0), v.reihensumme(i, 1)
+        if kwh <= 0:
+            continue
+        name = f"{r.name} ({len(r.enthalten)})" if r.enthalten else r.name
+        balken.append(PreisBalken(name, _kuerzen(name), r.fahrer_id, r.slot, kwh, kosten, kosten / kwh, r.enthalten))
     gesamt = _preis(v.summe(1), v.summe(0))
     groesster = float(max([b.preis for b in balken] + [gesamt or NULL], default=NULL))
     schritt = _schritt(groesster, 4)
