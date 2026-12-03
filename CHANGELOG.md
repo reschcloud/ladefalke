@@ -3,6 +3,20 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.23.3 – 03.12.2026
+
+### Geändert
+
+- **Vollständigkeit: nur zugeordnete Karten.** Eine Ladekarte wird nur noch in Monaten erwartet, in denen sie einer
+  Person oder einem Fahrzeug zugeordnet war (ein Tag im Monat genügt). Bisher wurden z. B. BMW-Karten als „ohne
+  Eintrag“ gemeldet, obwohl sie im Monat niemandem zugewiesen waren; solche Karten zählen jetzt auch bei „x von y
+  Karten“ nicht mehr mit. Bei MSP, die nicht je Karte abrechnen, wird ein Eintrag nur erwartet, wenn mindestens eine
+  ihrer Karten im Monat zugeordnet war.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.23.2 – 03.12.2026
 
 ### Geändert
