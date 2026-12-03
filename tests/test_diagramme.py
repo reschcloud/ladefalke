@@ -121,6 +121,15 @@ def test_weitere_tooltip_im_dashboard(angemeldet, db):
     assert 'class="preislinien"' in jahr and 'class="preisbalken"' not in jahr and 'class="balkenname"' not in jahr
     assert jahr.count('class="preislinie linie-') == ANZAHL_FARBEN and jahr.count('<path d="M') >= 1
     assert "\nWeitere-Test P1: 2,00 €\nWeitere-Test P0: 1,00 €</title>" in seite  # Tortenstück Kosten
+    # Hervorheben beim Überfahren: dieselbe Person hat in beiden Personendiagrammen denselben Schlüssel
+    assert '<g data-hl="p-1">' in seite and '<li data-hl="p-1">' in seite and 'class="slot-1" data-hl="p-1"' in seite
+    assert 'data-hl="p-0"' in seite  # „Weitere“ wie eine Person
+    # Gesamt: eigener Schlüssel, wirkt nur im eigenen Diagramm
+    assert 'class="gesamtlinie" data-hl="gesamt" data-hl-lokal' in seite
+    assert 'class="gesamtlinie" data-hl="gesamt" data-hl-lokal' in jahr and '<li data-hl="gesamt" data-hl-lokal>' in jahr
+    assert 'class="preislinie linie-1" data-hl="p-1"' in jahr and 'class="linientreffer" data-hl="p-1"' in jahr
+    assert jahr.index('class="trefferflaeche"') < jahr.index('class="linientreffer"')  # Linien über den Monaten
+    assert 'data-hl="msp-1"' in seite and 'data-hl="cpo-1"' in seite  # eigene Gruppen
 
 
 def test_dc_oeffentlich_histogramme(db, angemeldet):

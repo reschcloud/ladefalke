@@ -314,7 +314,7 @@ main article { border: 1px solid var(--pico-muted-border-color); }
 .diagramm svg .balkenname { fill: var(--pico-color); font-size: 11px; }
 .diagramm svg a:hover .balkenname { text-decoration: underline; }
 .diagramm svg .balkenwert { fill: var(--pico-color); font-size: 11px; font-variant-numeric: tabular-nums; }
-.diagramm svg .gesamtlinie { stroke: var(--pico-color); stroke-width: 2.5px; fill: none; }
+.diagramm svg .gesamtlinie { stroke: var(--pico-color); stroke-width: 3.5px; fill: none; }
 .diagramm svg .gesamttext { fill: var(--pico-color); font-size: 11px; font-weight: 600; }
 .diagramm svg path.preislinie { fill: none; stroke-width: 1.5px; }
 .diagramm svg path.linie-1 { stroke: var(--s1); } .diagramm svg path.linie-2 { stroke: var(--s2); }
@@ -323,12 +323,22 @@ main article { border: 1px solid var(--pico-muted-border-color); }
 .diagramm svg circle.gesamtpunkt { fill: var(--pico-color); }
 .diagramm svg.preislinien circle { stroke-width: 1px; }
 .diagramm :is(svg.preisbalken, svg.preislinien) g:hover rect.trefferflaeche { fill: var(--gitter); fill-opacity: .5; }
+/* dünne Linien lassen sich schwer treffen: unsichtbare breite Linie darüber */
+.diagramm svg path.linientreffer { fill: none; stroke: transparent; stroke-width: 10px; pointer-events: stroke; }
+/* Hervorheben beim Überfahren (Skript in base.html): gleiche Reihe in allen Diagrammen der Seite, der Rest derselben
+   Gruppe abgeblendet */
+.diagramm [data-hl] { transition: opacity .12s; }
+.diagramm .hl-ab { opacity: .2; }
+.diagramm li.hl-ab { opacity: .4; }
+.diagramm svg path.preislinie.hl { stroke-width: 2.5px; }
+.diagramm svg .gesamtlinie.hl { stroke-width: 5px; }
+.diagramm svg line.linientreffer { stroke: transparent; stroke-width: 10px; pointer-events: stroke; }
 /* Legende rechts neben den Linien; ist kein Platz, darunter */
 .preislinien-koerper { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
 .preislinien-koerper svg.preislinien { flex: 1 1 26rem; min-width: 0; margin-bottom: 0; }
 .linienlegende { flex: 0 1 12rem; min-width: 9rem; font-size: var(--schrift-m); }
 .linienfeld { display: inline-block; width: 1.1rem; height: 2px; vertical-align: middle; flex: none; align-self: center; }
-.linienfeld.gesamt { height: 3px; background: var(--pico-color); }
+.linienfeld.gesamt { height: 4px; background: var(--pico-color); }
 .legende { list-style: none; padding: 0; margin: 0; flex: 1; min-width: 12rem; font-size: var(--schrift-l); }
 .diagramm-inhalt:not(.mit-torte) .legende { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
 .legende li { list-style: none; margin: 0 0 .25rem; display: flex; align-items: baseline; gap: .4rem; }

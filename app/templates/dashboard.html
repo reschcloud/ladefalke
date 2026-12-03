@@ -32,25 +32,26 @@
 {% macro wert(x, einheit) %}{{ x | geld if einheit == "€" else (x | zahl(0)) ~ " " ~ einheit }}{% endmacro %}
 
 {# Monat: Torte; mehrere Monate: oben die Torte für den ganzen Zeitraum, darunter gestapelte Säulen je Monat.
-   Legende mit Summen, Tooltips je Segment #}
-{% macro torte_svg(v, feld, titel, einheit) %}
+   Legende mit Summen, Tooltips je Segment. `gruppe`: Präfix für das Hervorheben beim Überfahren (data-hl, base.html) –
+   gleiche Gruppe und Farbe = dieselbe Reihe, auf der ganzen Seite #}
+{% macro torte_svg(v, feld, titel, einheit, gruppe) %}
     <svg viewBox="0 0 200 200" class="torte" role="img" aria-label="{{ titel | striptags }}{{ ' – gesamter Zeitraum' if not v.torte }}">
       {% for s in dia.torte(v, feld) %}
         {% set weitere = ("\n" ~ s.reihe.enthalten_text(feld, einheit)) if s.reihe.enthalten else "" %}
-        {% if s.pfad %}<path d="{{ s.pfad }}" class="slot-{{ s.reihe.slot }}"><title>{{ s.reihe.name }}: {{ wert(s.wert, einheit) }} ({{ s.anteil | prozent }}){{ weitere }}</title></path>
-        {% else %}<circle cx="100" cy="100" r="90" class="slot-{{ s.reihe.slot }}"><title>{{ s.reihe.name }}: {{ wert(s.wert, einheit) }} (100 %)</title></circle>{% endif %}
+        {% if s.pfad %}<path d="{{ s.pfad }}" class="slot-{{ s.reihe.slot }}" data-hl="{{ gruppe }}-{{ s.reihe.slot }}"><title>{{ s.reihe.name }}: {{ wert(s.wert, einheit) }} ({{ s.anteil | prozent }}){{ weitere }}</title></path>
+        {% else %}<circle cx="100" cy="100" r="90" class="slot-{{ s.reihe.slot }}" data-hl="{{ gruppe }}-{{ s.reihe.slot }}"><title>{{ s.reihe.name }}: {{ wert(s.wert, einheit) }} (100 %)</title></circle>{% endif %}
       {% endfor %}
     </svg>
 {% endmacro %}
-{% macro verteilungsdiagramm(v, feld, titel, einheit) %}
+{% macro verteilungsdiagramm(v, feld, titel, einheit, gruppe) %}
 <figure class="diagramm">
   <figcaption><strong>{{ titel }}</strong> <small>gesamt {{ wert(v.summe(feld), einheit) }}</small></figcaption>
   <div class="diagramm-koerper{{ ' mit-saeulen' if not v.torte }}">
   <div class="diagramm-inhalt mit-torte">
-    {{ torte_svg(v, feld, titel, einheit) }}
+    {{ torte_svg(v, feld, titel, einheit, gruppe) }}
     <ul class="legende">
       {% for r in v.reihen %}{% set w = v.reihensumme(loop.index0, feld) %}
-      <li><span class="farbfeld slot-{{ r.slot }}"></span>
+      <li data-hl="{{ gruppe }}-{{ r.slot }}"><span class="farbfeld slot-{{ r.slot }}"></span>
         {% if r.fahrer_id %}<a href="/auswertungen/fahrer/{{ r.fahrer_id }}?{{ parameter }}" title="{{ r.name }}">{{ r.name }}</a>
         {%- elif r.msp_id %}<a href="/ladevorgaenge?msp_id={{ r.msp_id }}&amp;{{ parameter }}" title="{{ r.name }}">{{ r.name }}</a>
         {%- elif r.betreiber %}<a href="/ladevorgaenge?betreiber={{ r.betreiber | urlencode }}&amp;{{ parameter }}" title="{{ r.name }}">{{ r.name }}</a>
@@ -72,7 +73,7 @@
       {% for kurz, monat, x, segmente, summe in g.spalten %}
         <g><title>{{ monat }}: {{ wert(summe, einheit) }}{% for s in segmente | reverse %}&#10;{{ s.reihe.name }}: {{ wert(s.wert, einheit) }} ({{ s.anteil | prozent }}){% endfor %}</title>
           <rect x="{{ x - g.band / 2 }}" y="0" width="{{ g.band }}" height="{{ g.hoehe - g.unten }}" class="trefferflaeche"/>
-          {% for s in segmente %}<rect x="{{ s.x }}" y="{{ s.y }}" width="{{ s.breite }}" height="{{ s.hoehe }}" class="slot-{{ s.reihe.slot }}"/>{% endfor %}
+          {% for s in segmente %}<rect x="{{ s.x }}" y="{{ s.y }}" width="{{ s.breite }}" height="{{ s.hoehe }}" class="slot-{{ s.reihe.slot }}" data-hl="{{ gruppe }}-{{ s.reihe.slot }}"/>{% endfor %}
         </g>
         {% if kurz %}<text x="{{ x }}" y="{{ g.hoehe - 8 }}" class="achsentext" text-anchor="middle">{{ kurz }}</text>{% endif %}
       {% endfor %}
@@ -97,7 +98,7 @@
         <text x="{{ x }}" y="{{ g.hoehe - 6 }}" class="achsentext" text-anchor="middle">{{ w | zahl(2) }}</text>
       {% endfor %}
       {% for b in g.balken %}
-        <g><title>{{ b.name }}: {{ b.preis | zahl(2) }} €/kWh – {{ b.kwh | zahl(0) }} kWh, {{ b.kosten | geld }}{{ ("\n" ~ b.enthalten_text()) if b.enthalten }}</title>
+        <g data-hl="p-{{ b.slot }}"><title>{{ b.name }}: {{ b.preis | zahl(2) }} €/kWh – {{ b.kwh | zahl(0) }} kWh, {{ b.kosten | geld }}{{ ("\n" ~ b.enthalten_text()) if b.enthalten }}</title>
           <rect x="0" y="{{ b.y - (g.zeile - g.dicke) / 2 }}" width="{{ g.breite }}" height="{{ g.zeile }}" class="trefferflaeche"/>
           {% if b.fahrer_id %}<a href="/auswertungen/fahrer/{{ b.fahrer_id }}?{{ parameter }}"><text x="{{ g.links - 6 }}" y="{{ b.y + g.dicke - 1 }}" class="balkenname" text-anchor="end">{{ b.kurz }}</text></a>
           {% else %}<text x="{{ g.links - 6 }}" y="{{ b.y + g.dicke - 1 }}" class="balkenname" text-anchor="end">{{ b.kurz }}</text>{% endif %}
@@ -106,8 +107,9 @@
         </g>
       {% endfor %}
       {% if g.gesamt_x is not none %}
-        <line x1="{{ g.gesamt_x }}" x2="{{ g.gesamt_x }}" y1="{{ g.oben - 4 }}" y2="{{ g.hoehe - 20 }}" class="gesamtlinie"><title>Gesamt: {{ g.gesamt | zahl(2) }} €/kWh</title></line>
-        <text x="{{ g.gesamt_x }}" y="{{ g.oben - 7 }}" class="gesamttext" text-anchor="middle">Ø {{ g.gesamt | zahl(2) }}</text>
+        <line x1="{{ g.gesamt_x }}" x2="{{ g.gesamt_x }}" y1="{{ g.oben - 4 }}" y2="{{ g.hoehe - 20 }}" class="gesamtlinie" data-hl="gesamt" data-hl-lokal/>
+        <line x1="{{ g.gesamt_x }}" x2="{{ g.gesamt_x }}" y1="{{ g.oben - 4 }}" y2="{{ g.hoehe - 20 }}" class="linientreffer" data-hl="gesamt" data-hl-lokal><title>Gesamt: {{ g.gesamt | zahl(2) }} €/kWh</title></line>
+        <text x="{{ g.gesamt_x }}" y="{{ g.oben - 7 }}" class="gesamttext" text-anchor="middle" data-hl="gesamt" data-hl-lokal>Ø {{ g.gesamt | zahl(2) }}</text>
       {% endif %}
     </svg>
   {% else %}{% set l = dia.preis_linien(v) %}
@@ -117,19 +119,21 @@
         <line x1="{{ l.links }}" x2="{{ l.breite }}" y1="{{ y }}" y2="{{ y }}" class="{{ 'achse' if loop.first else 'gitter' }}"/>
         <text x="{{ l.links - 8 }}" y="{{ y + 4 }}" class="achsentext" text-anchor="end">{{ w | zahl(2) }}</text>
       {% endfor %}
-      {% for linie in l.linien %}
-        <path d="{{ linie.pfad }}" class="{{ 'gesamtlinie' if linie.slot == 0 else 'preislinie linie-' ~ linie.slot }}"/>
-        {% for x, y in linie.punkte %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 3.5 if linie.slot == 0 else 2.5 }}" class="{{ 'gesamtpunkt' if linie.slot == 0 else 'slot-' ~ linie.slot }}"/>{% endfor %}
-      {% endfor %}
       {% for kurz, monat, x, werte in l.spalten %}
         <g><title>{{ monat }}{% for name, slot, p in werte %}&#10;{{ name }}: {{ (p | zahl(2)) ~ " €/kWh" if p is not none else "–" }}{% endfor %}</title>
           <rect x="{{ x - l.band / 2 }}" y="0" width="{{ l.band }}" height="{{ l.hoehe - l.unten }}" class="trefferflaeche"/></g>
         {% if kurz %}<text x="{{ x }}" y="{{ l.hoehe - 8 }}" class="achsentext" text-anchor="middle">{{ kurz }}</text>{% endif %}
       {% endfor %}
+      {# Personenlinien liegen über den Trefferflächen der Monate, damit sie sich überfahren lassen #}
+      {% for linie in l.linien %}{% set hl = (' data-hl="p-' ~ linie.slot ~ '"' if linie.slot else ' data-hl="gesamt" data-hl-lokal') | safe %}
+        <path d="{{ linie.pfad }}" class="{{ 'gesamtlinie' if linie.slot == 0 else 'preislinie linie-' ~ linie.slot }}"{{ hl }}/>
+        <path d="{{ linie.pfad }}" class="linientreffer"{{ hl }}><title>{{ linie.name }}</title></path>
+        {% for x, y in linie.punkte %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 4 if linie.slot == 0 else 2.5 }}" class="{{ 'gesamtpunkt' if linie.slot == 0 else 'slot-' ~ linie.slot }}"{{ hl }}/>{% endfor %}
+      {% endfor %}
     </svg>
     <ul class="legende linienlegende">
-      <li><span class="linienfeld gesamt"></span>Gesamt</li>
-      {% for linie in l.linien if linie.slot %}<li><span class="linienfeld slot-{{ linie.slot }}"></span><span title="{{ linie.name }}">{{ linie.name }}</span></li>{% endfor %}
+      <li data-hl="gesamt" data-hl-lokal><span class="linienfeld gesamt"></span><span>Gesamt</span></li>
+      {% for linie in l.linien if linie.slot %}<li data-hl="p-{{ linie.slot }}"><span class="linienfeld slot-{{ linie.slot }}"></span><span title="{{ linie.name }}">{{ linie.name }}</span></li>{% endfor %}
     </ul>
   </div>
   {% endif %}
@@ -180,9 +184,9 @@
   {% else %}
   <div class="diagramme">
     {{ preisdiagramm(verteilung) }}
-    {{ verteilungsdiagramm(verteilung, 1, "Ladekosten je Fahrer:in", "€") }}
-    {% if not msp_verteilung.leer %}{{ verteilungsdiagramm(msp_verteilung, 0, "kWh je " ~ MSP, "kWh") }}{% endif %}
-    {% if not cpo_verteilung.leer %}{{ verteilungsdiagramm(cpo_verteilung, 0, "kWh je " ~ CPO, "kWh") }}{% endif %}
+    {{ verteilungsdiagramm(verteilung, 1, "Ladekosten je Fahrer:in", "€", "p") }}
+    {% if not msp_verteilung.leer %}{{ verteilungsdiagramm(msp_verteilung, 0, "kWh je " ~ MSP, "kWh", "msp") }}{% endif %}
+    {% if not cpo_verteilung.leer %}{{ verteilungsdiagramm(cpo_verteilung, 0, "kWh je " ~ CPO, "kWh", "cpo") }}{% endif %}
   </div>
   <details class="diagramm-tabelle">
     <summary>Als Tabelle</summary>

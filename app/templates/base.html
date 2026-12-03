@@ -982,6 +982,31 @@
     </div>
   </footer>
   <script>
+    // Hervorheben beim Überfahren (nur Maus): Elemente mit gleichem data-hl (Gruppe-Farbe, z. B. „p-3“) in allen
+    // Diagrammen der Seite bekommen „hl“, die übrigen derselben Gruppe „hl-ab“ (abgeblendet, app.css); andere
+    // Gruppen (z. B. MSP beim Überfahren einer Person) bleiben unverändert. Elemente mit data-hl-lokal (Gesamtlinie)
+    // wirken nur im eigenen Diagramm: dort wird alles übrige abgeblendet. Einmal am document – hx-boost tauscht
+    // nur den Inhalt.
+    if (!window.hervorhebenEingerichtet) {
+      window.hervorhebenEingerichtet = true;
+      let aktuell = null;
+      const setzen = (quelle) => {
+        const schluessel = quelle ? quelle.dataset.hl : null;
+        const bereich = quelle && quelle.hasAttribute("data-hl-lokal") ? quelle.closest(".diagramm") : null;
+        if (schluessel === aktuell) return;
+        aktuell = schluessel;
+        document.querySelectorAll("[data-hl].hl, [data-hl].hl-ab").forEach((el) => el.classList.remove("hl", "hl-ab"));
+        if (!schluessel) return;
+        const betroffen = bereich ? bereich.querySelectorAll("[data-hl]")
+          : document.querySelectorAll(`[data-hl^="${CSS.escape(schluessel.slice(0, schluessel.lastIndexOf("-") + 1))}"]`);
+        betroffen.forEach((el) => el.classList.add(el.dataset.hl === schluessel ? "hl" : "hl-ab"));
+      };
+      document.addEventListener("mouseover", (e) => {
+        setzen(e.target.closest ? e.target.closest(".diagramm [data-hl]") : null);
+      });
+      document.addEventListener("mouseout", (e) => { if (!e.relatedTarget) setzen(null); });
+      document.addEventListener("htmx:beforeSwap", () => setzen(null));
+    }
     // Footer klebt unten; schmal bricht sein Inhalt um und er wird höher als --fuss-hoehe. Die tatsächliche Höhe
     // (0, wenn er ausgeblendet ist) als --fuss-ist, damit Speicherleiste und Meldungen darüber bleiben.
     (() => {
