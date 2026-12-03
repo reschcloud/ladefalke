@@ -496,6 +496,39 @@
       if (!dateienUebernehmen()) ziel.click();  // Seitenwechsel per hx-boost; Übernahme danach (htmx:afterSettle)
     });
     document.addEventListener("htmx:afterSettle", dateienUebernehmen);
+    // Blöcke mit data-ablage (z. B. Rechnung der Pauschale): Datei irgendwo im Block ablegen legt sie in dessen
+    // Dateifeld (bei einem Feld ohne „multiple“ nur die erste passende); sonst würde der Browser die Datei öffnen
+    // und das Formular verlassen.
+    const passend = (feld, datei) => !feld.accept || feld.accept.split(",").some((a) => {
+      a = a.trim().toLowerCase();
+      return a.startsWith(".") ? datei.name.toLowerCase().endsWith(a) : datei.type === a;
+    });
+    for (const art of ["dragenter", "dragover"]) {
+      document.addEventListener(art, (e) => {
+        const ablage = e.target.closest?.("[data-ablage]");
+        if (!ablage || !e.dataTransfer?.types.includes("Files")) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        ablage.classList.add("ziehen");
+      });
+    }
+    document.addEventListener("dragleave", (e) => {
+      const ablage = e.target.closest?.("[data-ablage]");
+      if (ablage && !ablage.contains(e.relatedTarget)) ablage.classList.remove("ziehen");
+    });
+    document.addEventListener("drop", (e) => {
+      const ablage = e.target.closest?.("[data-ablage]");
+      const feld = ablage?.querySelector("input[type=file]");
+      if (!feld || !e.dataTransfer?.files.length) return;
+      e.preventDefault();
+      ablage.classList.remove("ziehen");
+      const dateien = Array.from(e.dataTransfer.files).filter((d) => passend(feld, d));
+      if (!dateien.length) { alert(`Nur ${feld.accept.includes("pdf") ? "PDF-Dateien" : "passende Dateien"} möglich.`); return; }
+      const dt = new DataTransfer();
+      for (const d of feld.multiple ? dateien : dateien.slice(0, 1)) dt.items.add(d);
+      feld.files = dt.files;
+      feld.dispatchEvent(new Event("change", { bubbles: true }));
+    });
     // Upload-Feld: gewählte Dateien namentlich auflisten
     document.addEventListener("change", (e) => {
       if (e.target.id !== "datei-upload") return;

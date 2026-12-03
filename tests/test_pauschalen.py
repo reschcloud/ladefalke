@@ -40,6 +40,9 @@ def test_pauschale_crud(angemeldet, db):
     assert "bereits eine Pauschale" in antwort.text
 
     assert "Folgemonat" not in angemeldet.get("/import").text  # Vorlage-Knopf entfernt
+    formular = angemeldet.get(f"/import/pauschalen/{p.id}").text
+    assert 'class="bestaetigen-block pauschale-datei" data-ablage>' in formular  # PDF lässt sich hineinziehen
+    assert '<label class="ablage-feld">PDF hierher ziehen' in formular
 
     antwort = angemeldet.post(f"/import/pauschalen/{p.id}", data={**daten, "kwh": "400", "betrag_netto": "-1"})
     assert antwort.status_code == 422

@@ -132,13 +132,17 @@ article.import-zurueckgestellt li { margin-bottom: .35rem; }
 .vorschau-aktionen form.zurueckstellen button { margin: 0; white-space: nowrap; }
 
 /* Upload-Feld als gut erkennbare Ablagefläche (Dateien lassen sich auch hineinziehen) */
-form.upload input[type=file] { width: 100%; height: auto; padding: 1.75rem 1rem; margin-bottom: .5rem; cursor: pointer;
+:is(form.upload, .ablage-feld) input[type=file] { width: 100%; height: auto; padding: 1.75rem 1rem; margin-bottom: .5rem; cursor: pointer;
   border: 2px dashed var(--pico-primary); border-radius: var(--pico-border-radius);
   background: color-mix(in srgb, var(--pico-primary) 4%, transparent); }
-form.upload input[type=file]:hover, form.upload input[type=file]:focus-visible {
+:is(form.upload, .ablage-feld) input[type=file]:hover, :is(form.upload, .ablage-feld) input[type=file]:focus-visible,
+[data-ablage].ziehen .ablage-feld input[type=file] {
   background: color-mix(in srgb, var(--pico-primary) 10%, transparent); }
 form.upload .datei-liste { margin: 0 0 .75rem; padding-left: 1.25rem; font-size: var(--schrift-l); }
 form.upload .datei-liste li { margin: 0; }
+.ablage-feld input[type=file] { margin-top: .25rem; }
+/* Block mit data-ablage (z. B. Rechnung der Pauschale): Datei irgendwo im Block ablegen */
+[data-ablage].ziehen { outline: 2px dashed var(--pico-primary); outline-offset: 2px; }
 /* Menüpunkt „Import“ als Ablage beim Ziehen von Dateien */
 a.import-ablage.ziehen { outline: 2px dashed var(--pico-primary); outline-offset: 4px; border-radius: var(--pico-border-radius);
   background: color-mix(in srgb, var(--pico-primary) 12%, transparent); }

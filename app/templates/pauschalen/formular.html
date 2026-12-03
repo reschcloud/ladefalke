@@ -49,7 +49,7 @@
   <span class="pdf-miniatur-text">Rechnung anzeigen</span>
 </button>
 {% endif %}
-<article class="bestaetigen-block pauschale-datei">
+<article class="bestaetigen-block pauschale-datei" data-ablage>{# PDF auch hineinziehen (base.html) #}
   <header class="kopf"><strong>3. Rechnung (PDF)</strong>
     {% if mit_pdf %}<span class="block-status ok">{{ icon("ok") }} hinterlegt</span>
     {% else %}<span class="block-status">freiwillig</span>{% endif %}</header>
@@ -57,7 +57,7 @@
   <p><small>{{ p.datei_name }}</small></p>
   {{ m.haken("datei_entfernen", "Rechnung entfernen", werte, fehler) }}
   {% endif %}
-  <label>{{ "Andere PDF hochladen (ersetzt die bisherige)" if mit_pdf else "PDF hochladen" }}
+  <label class="ablage-feld">{{ "Andere PDF hochladen (ersetzt die bisherige) – hierher ziehen oder klicken" if mit_pdf else "PDF hierher ziehen oder klicken zum Auswählen" }}
     <input type="file" name="datei" accept=".pdf,application/pdf"
            {% if fehler.get('datei') %}aria-invalid="true" aria-describedby="datei-fehler"{% endif %}>
     {% if fehler.get('datei') %}<small id="datei-fehler" class="fehler">{{ fehler['datei'] }}</small>{% endif %}
