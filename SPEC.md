@@ -262,7 +262,7 @@ Ladevorgangsliste: Zeitraum über dieselbe Zeile wie Dashboard und Auswertungen 
 Ladevorgangsliste: unter dem Kennzeichen die Person beim Laden (Regel wie in der Auswertung pro Fahrer:in; „Pool“ mit Namen im Tooltip, „Gäste“); ebenso auf der Detailseite und als Spalte „Person“ im Export.
 
 **Vollständigkeit** (Dashboard, unter der Zeitraumwahl; bei mehreren Monaten je Monat aufklappbar):
-- *Fehlt:* Jeder MSP mit aktiven Ladekarten erwartet ab seinem ersten Eintrag mindestens einen Eintrag pro Monat (Ladevorgang, Gebühr oder Rechnung mit passendem Abrechnungszeitraum). DCS rechnet je Karte ab und erwartet das je aktiver Karte ab deren erstem Eintrag; fehlende Karten werden aufgelistet.
+- *Fehlt:* Jeder MSP mit aktiven Ladekarten erwartet ab seinem ersten Eintrag mindestens einen Eintrag pro Monat (Ladevorgang, Gebühr oder Rechnung mit passendem Abrechnungszeitraum). DCS rechnet je Karte ab und erwartet das je aktiver Karte ab deren erstem Eintrag; fehlende Karten werden aufgelistet. Erwartet wird nur in Monaten, in denen die Karte (bzw. beim MSP mindestens eine seiner Karten) einer Person oder einem Fahrzeug zugeordnet war – eine Zuordnung an einem Tag des Monats genügt; Karten ohne Zuordnung im Monat werden weder gemeldet noch mitgezählt.
 - *Hinweis* (kein sicherer Fehler): Fahrzeuge bzw. Fahrer:innen mit Zuordnung im Monat, aber ohne Ladung; Ladevorgänge ohne Fahrzeug.
 - Der laufende Monat gilt als „noch offen“; künftige Monate werden nicht geprüft.
 

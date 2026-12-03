@@ -1,9 +1,13 @@
 """Vollständigkeit der Daten je Monat (Dashboard).
 
 Fehlt (Lücke):
+- Erwartet werden nur Monate, in denen eine Karte zugeordnet war (Person oder Fahrzeug, Zuordnung überschneidet den
+  Monat): Eine Karte ohne Zuordnung liegt in der Schublade, von ihr kommt nichts.
 - Jeder MSP mit aktiven Ladekarten erwartet ab seinem ersten Eintrag mindestens einen Eintrag pro Monat
-  (Ladevorgang, Gebühr oder Import mit passendem Abrechnungszeitraum).
-- MSP mit „Abrechnung je Ladekarte“ (Msp.abrechnung_je_karte) erwarten das je aktiver Karte, ab deren erstem Eintrag.
+  (Ladevorgang, Gebühr oder Import mit passendem Abrechnungszeitraum), sofern im Monat eine seiner Karten
+  zugeordnet war.
+- MSP mit „Abrechnung je Ladekarte“ (Msp.abrechnung_je_karte) erwarten das je aktiver Karte, ab deren erstem Eintrag
+  und nur in Monaten, in denen die Karte zugeordnet war.
 Hinweis (kein sicherer Fehler):
 - Fahrzeuge mit Zuordnung im Monat, aber ohne Ladevorgang;
 - Fahrer:innen mit Fahrzeug oder Karte im Monat, aber ohne Ladung (Zurechnung wie in der Auswertung);
@@ -168,6 +172,13 @@ def pruefen(db: Session, z: Zeitraum, einst: AppEinstellungen, heute: date | Non
         or_(ZuordnungKarte.gueltig_bis.is_(None), ZuordnungKarte.gueltig_bis >= erster_tag))
         .options(selectinload(ZuordnungKarte.fahrer), selectinload(ZuordnungKarte.fahrzeug))).all()
 
+    karten_zuordnungen: dict[int, list[ZuordnungKarte]] = defaultdict(list)
+    for z in zk:
+        karten_zuordnungen[z.ladekarte_id].append(z)
+
+    def zugeordnet(karte: Ladekarte, monat: date) -> bool:
+        return any(_im_monat(z.gueltig_ab, z.gueltig_bis, monat) for z in karten_zuordnungen[karte.id])
+
     # ---------------------------------------------------------------- je Monat
     ergebnis = []
     for m in monate:
@@ -176,9 +187,11 @@ def pruefen(db: Session, z: Zeitraum, einst: AppEinstellungen, heute: date | Non
             ergebnis.append(st)
             continue
         for msp in msps:
+            karten = [k for k in karten_je_msp[msp.id] if zugeordnet(k, m)]
+            if not karten:
+                continue
             if msp.abrechnung_je_karte:
-                erwartet = [k for k in karten_je_msp[msp.id]
-                            if karten_monate.get(k.id) and min(karten_monate[k.id]) <= m]
+                erwartet = [k for k in karten if karten_monate.get(k.id) and min(karten_monate[k.id]) <= m]
                 fehlend = [k for k in erwartet if m not in karten_monate[k.id]]
                 if fehlend:
                     from calendar import monthrange

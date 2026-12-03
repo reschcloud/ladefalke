@@ -35,6 +35,7 @@ def daten(db):
     db.add_all([ZuordnungFahrerFahrzeug(fahrer_id=anna.id, fahrzeug_id=a.id, gueltig_ab=date(2026, 1, 1)),
                 ZuordnungFahrerFahrzeug(fahrer_id=bernd.id, fahrzeug_id=b.id, gueltig_ab=date(2026, 1, 1)),
                 ZuordnungKarte(ladekarte_id=k1.id, fahrer_id=anna.id, gueltig_ab=date(2026, 1, 1))])
+    db.add_all([ZuordnungKarte(ladekarte_id=k.id, fahrzeug_id=a.id, gueltig_ab=date(2026, 1, 1)) for k in (k2, k3, kw)])
 
     def lv(karte, monat, fz=None, msp=dcs, i=imp):
         db.add(Ladevorgang(import_id=i.id, msp_id=msp.id, ladekarte_id=karte.id, start=datetime(2026, monat, 10, 8),
@@ -51,7 +52,7 @@ def daten(db):
                    zeitraum_von=date(2026, 9, 1)))
     lv(kw, 8, None, we, imp_we)
     db.flush()
-    return {"k1": k1, "k2": k2, "k3": k3, "we": we, "dcs": dcs, "b": b, "bernd": bernd}
+    return {"kw": kw, "k1": k1, "k2": k2, "k3": k3, "we": we, "dcs": dcs, "b": b, "bernd": bernd}
 
 
 def _pruefen(db, z):
@@ -74,6 +75,32 @@ def test_je_karte(db, daten):
     assert st.ohne_fahrzeug == 1
 
 
+def _zuordnung_bis(db, karte, bis):
+    z = db.scalar(select(ZuordnungKarte).where(ZuordnungKarte.ladekarte_id == karte.id))
+    z.gueltig_bis = bis
+    db.flush()
+
+
+def test_karte_ohne_zuordnung_im_monat_nicht_erwartet(db, daten):
+    """K2 ist ab Oktober niemandem mehr zugeordnet (z. B. BMW-Karte in der Schublade) – keine Lücke."""
+    _zuordnung_bis(db, daten["k2"], date(2026, 9, 30))
+    st = _pruefen(db, zeitraum("monat", 2026, 10)).monate[0]
+    assert not any(l.msp.id == daten["dcs"].id for l in st.luecken)
+
+
+def test_karte_nur_teilweise_zugeordnet_wird_erwartet(db, daten):
+    _zuordnung_bis(db, daten["k2"], date(2026, 10, 3))
+    st = _pruefen(db, zeitraum("monat", 2026, 10)).monate[0]
+    dcs = next(l for l in st.luecken if l.msp.id == daten["dcs"].id)
+    assert dcs.karten == [daten["k2"]] and dcs.karten_erwartet == 3
+
+
+def test_msp_ohne_zugeordnete_karte_im_monat_nicht_erwartet(db, daten):
+    _zuordnung_bis(db, daten["kw"], date(2026, 8, 31))
+    st = _pruefen(db, zeitraum("monat", 2026, 9)).monate[0]
+    assert st.status == "ok" and not st.luecken
+
+
 def test_laufender_monat_offen_und_zukunft_fehlt(db, daten):
     v = _pruefen(db, zeitraum("quartal", 2026, 4))  # Okt, Nov (laufend); Dez liegt in der Zukunft
     assert [m.label for m in v.monate] == ["10/2026", "11/2026"]
@@ -90,6 +117,6 @@ def test_vor_dem_ersten_eintrag_nichts_erwartet(db, daten):
 def test_dashboard_zeigt_vollstaendigkeit(angemeldet, db, daten):
     text = angemeldet.get("/?art=monat&jahr=2026&nr=10").text
     assert "Daten unvollständig" in text and "1 von 3 Karten ohne Eintrag" in text
-    assert f'<a href="/stammdaten/ladekarten/{daten["k2"].id}">VK2</a>' in text
+    assert f'href="/stammdaten/ladekarten/{daten["k2"].id}"' in text and "V-A 1" in text
     text = angemeldet.get("/?art=quartal&jahr=2026&nr=3").text
     assert "in 1 von 3 Monaten" in text  # Juli ok, August ok, September fehlt (Wien Energie)
