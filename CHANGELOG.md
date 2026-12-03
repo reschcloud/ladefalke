@@ -3,6 +3,18 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.23.2 – 03.12.2026
+
+### Geändert
+
+- **Pauschale: Rechnung per Drag & Drop.** Die PDF lässt sich in den Block „3. Rechnung (PDF)“ ziehen; das
+  Dateifeld ist eine Ablagefläche wie beim Import. Andere Dateiarten werden abgewiesen. Bisher öffnete der Browser
+  eine daneben abgelegte Datei, und die Eingaben im Formular gingen verloren.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.23.1 – 03.12.2026
 
 ### Geändert
