@@ -3,6 +3,21 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.23.1 – 03.12.2026
+
+### Geändert
+
+- **Dashboard: Hervorheben beim Überfahren.** Fährt die Maus über eine Farbe (Legende, Tortenstück, Säulensegment,
+  Balken, Linie oder Punkt), wird dieselbe Reihe in allen Diagrammen der Seite hervorgehoben und der Rest
+  abgeblendet – eine Person also in „€/kWh je Fahrer:in“ und „Ladekosten je Fahrer:in“ gleichzeitig; MSP und CPO
+  jeweils in ihrem Diagramm. Die Linien lassen sich jetzt auch direkt überfahren.
+- **€/kWh je Fahrer:in: deutlichere Gesamtlinie.** Dicker als bisher; beim Überfahren wird sie hervorgehoben und
+  die Personen nur in diesem Diagramm abgeblendet.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.23.0 – 02.12.2026
 
 ### Geändert
