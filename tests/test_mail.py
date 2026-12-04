@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.config import einstellungen
 from app.formatierung import email_lesen
-from app.models import Benutzer, Einstellung, Fahrer
+from app.models import Aenderung, Benutzer, Einstellung, Fahrer
 from app.services import app_einstellungen, geheim, mail
 from tests.test_benutzer import rollen  # noqa: F401  (Fixture)
 
@@ -129,3 +129,35 @@ def test_testmail(rollen, db, schein):  # noqa: F811
     assert schein.gesendet[0][1]["Subject"] == "Ladefalke – Testmail"
     assert rollen["operator"].post("/einstellungen/mail/test", data={"an": "a@b.example"}).status_code == 403
     assert app_einstellungen.laden(db).mail_server == "smtp.example.net"
+
+
+def _letzter_mail_eintrag(db):
+    db.expire_all()
+    return db.scalars(select(Aenderung).where(Aenderung.objekt_typ == "mail").order_by(Aenderung.id.desc())).first()
+
+
+def test_versand_im_protokoll(angemeldet, db, schein):
+    angemeldet.post("/einstellungen", data=MAIL)
+    mail.senden(db, "anna@example.com", "Report", "Geheimer Text 123 €", [("report.pdf", b"x" * 2048, "application/pdf")])
+    db.commit()
+    e = _letzter_mail_eintrag(db)
+    assert e.aktion == "gesendet" and e.bezeichnung == "Report"
+    assert e.felder == {"An": [None, "anna@example.com"], "Anhänge": [None, "report.pdf (2 KB)"]}
+    assert "Geheimer Text" not in str(e.felder)  # kein Mailtext im Protokoll
+    schein.fehler = ConnectionRefusedError("abgelehnt")
+    with pytest.raises(mail.MailFehler):
+        mail.senden(db, ["a@example.com", "b@example.com"], "Zweiter", "y")
+    db.commit()
+    e = _letzter_mail_eintrag(db)
+    assert e.aktion == "versand_fehlgeschlagen" and e.bezeichnung == "Zweiter"
+    assert e.felder["An"] == [None, "a@example.com, b@example.com"] and "nicht erreichbar" in e.felder["Fehler"][1]
+    seite = angemeldet.get("/protokoll?typ=mail").text
+    assert "Versand fehlgeschlagen" in seite and "gesendet" in seite and "report.pdf (2 KB)" in seite
+
+
+def test_testmail_im_protokoll(rollen, db, schein):  # noqa: F811
+    admin = rollen["admin"]
+    admin.post("/einstellungen", data=MAIL)
+    admin.post("/einstellungen/mail/test", data={"an": "t@b.example"})
+    e = _letzter_mail_eintrag(db)
+    assert e.bezeichnung == "Ladefalke – Testmail" and e.felder["An"] == [None, "t@b.example"] and e.benutzer_id

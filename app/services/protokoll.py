@@ -7,6 +7,7 @@ und neue Funktionen automatisch dabei sind:
 - Ladevorgänge und Gebühren nur bei Änderungen (manuelle Korrekturen); angelegt bzw. gelöscht werden sie über
   Importe, die je einen Sammeleintrag schreiben (services/importe.py). Ändert ein Vorgang viele Vorgänge auf einmal
   (z. B. Neuzuordnung), entsteht ebenfalls ein Sammeleintrag statt hunderter Zeilen.
+- Versendete Mails (services/mail.py): Betreff, Empfänger, Anhänge, ggf. Fehler – ohne Mailtext.
 - Sensible Felder (Passwort, Mail-Passwort, Syslog-CA) nur als „geändert“, ohne Wert.
 - Wer: die angemeldete Person der Anfrage (`setzen`, aus auth.login_erforderlich, an der DB-Sitzung);
   ohne Anmeldung (Taktgeber, Kommandozeile, Start) „System“.
@@ -45,10 +46,11 @@ TYPEN = {
 }
 # weitere Objektarten nur aus ausdrücklichen Einträgen
 TYP_NAMEN = {schluessel: name for schluessel, name, _ in TYPEN.values()} | {
-    "import": "Import", "anmeldung": "Anmeldung", "backup": "Backup", "syslog": "Syslog"}
+    "import": "Import", "anmeldung": "Anmeldung", "backup": "Backup", "syslog": "Syslog", "mail": "E-Mail"}
 AKTIONEN = {"angelegt": "angelegt", "geaendert": "geändert", "geloescht": "gelöscht", "importiert": "importiert",
             "anmeldung": "angemeldet", "anmeldung_fehlgeschlagen": "Anmeldung fehlgeschlagen",
-            "erstellt": "erstellt", "wiederhergestellt": "wiederhergestellt"}
+            "erstellt": "erstellt", "wiederhergestellt": "wiederhergestellt", "gesendet": "gesendet",
+            "versand_fehlgeschlagen": "Versand fehlgeschlagen"}
 # Ladevorgänge und Gebühren entstehen und verschwinden nur mit Importen (Sammeleintrag dort)
 NUR_AENDERUNGEN = (Ladevorgang, Gebuehr)
 IGNORIERT = {"id", "rohdaten", "kosten", "letzte_anmeldung", "theme", "angelegt_am", "schluessel", "plz_norm", "name_norm",
@@ -328,7 +330,7 @@ def _nach_rollback(session: Session) -> None:
 def ist_warnung(e) -> bool:
     """Wichtige Einträge (Syslog „warning“, in der Liste hervorgehoben)."""
     aktion, typ, felder = (e["aktion"], e["objekt_typ"], e["felder"]) if isinstance(e, dict) else (e.aktion, e.objekt_typ, e.felder)
-    return (aktion in ("anmeldung_fehlgeschlagen", "wiederhergestellt")
+    return (aktion in ("anmeldung_fehlgeschlagen", "wiederhergestellt", "versand_fehlgeschlagen")
             or (typ == "benutzer" and (aktion == "geloescht" or (aktion == "geaendert" and (
                 "Rolle" in (felder or {}) or "Passwort" in (felder or {}))))))
 

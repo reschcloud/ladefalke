@@ -2,7 +2,8 @@
 
 Das Passwort liegt verschlüsselt in der Datenbank (services/geheim.py). `senden` verschickt eine Nachricht mit
 optionalen Anhängen (z. B. PDF-Reports) und meldet Fehler als `MailFehler` mit verständlichem deutschem Text.
-Nur Pythons eigenes smtplib, keine weitere Abhängigkeit.
+Jeder Versuch landet im Änderungsprotokoll (Objektart „E-Mail“: Betreff, Empfänger, Anhänge, ggf. Fehler –
+ohne Mailtext). Nur Pythons eigenes smtplib, keine weitere Abhängigkeit.
 """
 import smtplib
 import ssl
@@ -59,11 +60,36 @@ def konfiguration(db: Session) -> Konfiguration:
 
 def senden(db: Session, an: str | list[str], betreff: str, text: str,
            anhaenge: list[tuple[str, bytes, str]] = ()) -> None:
-    """Nachricht senden; `anhaenge`: (Dateiname, Inhalt, MIME-Typ wie „application/pdf“)."""
+    """Nachricht senden; `anhaenge`: (Dateiname, Inhalt, MIME-Typ wie „application/pdf“). Schreibt einen
+    Protokolleintrag (gesendet bzw. fehlgeschlagen); speichern muss der Aufrufer."""
+    empfaenger = [an] if isinstance(an, str) else list(an)
+    try:
+        _senden(db, empfaenger, betreff, text, anhaenge)
+    except MailFehler as e:
+        _protokollieren(db, empfaenger, betreff, anhaenge, str(e))
+        raise
+    _protokollieren(db, empfaenger, betreff, anhaenge, None)
+
+
+def _groesse(n: int) -> str:
+    return f"{n} B" if n < 1024 else f"{n / 1024:.0f} KB" if n < 1024 * 1024 else f"{n / 1024 / 1024:.1f} MB"
+
+
+def _protokollieren(db: Session, empfaenger: list[str], betreff: str, anhaenge, fehler: str | None) -> None:
+    """Eintrag im Änderungsprotokoll – bewusst ohne Mailtext (kann persönliche Zahlen enthalten)."""
+    from app.services import protokoll
+    felder = {"An": [None, ", ".join(empfaenger)]}
+    if anhaenge:
+        felder["Anhänge"] = [None, ", ".join(f"{name} ({_groesse(len(inhalt))})" for name, inhalt, _ in anhaenge)]
+    if fehler:
+        felder["Fehler"] = [None, fehler]
+    protokoll.eintragen(db, "versand_fehlgeschlagen" if fehler else "gesendet", "mail", betreff, felder=felder)
+
+
+def _senden(db: Session, empfaenger: list[str], betreff: str, text: str, anhaenge) -> None:
     k = konfiguration(db)
     if fehlt := k.fehlt:
         raise MailFehler(fehlt)
-    empfaenger = [an] if isinstance(an, str) else list(an)
     nachricht = EmailMessage()
     nachricht["From"] = formataddr((k.absender_name, k.absender)) if k.absender_name else k.absender
     nachricht["To"] = ", ".join(empfaenger)

@@ -620,6 +620,7 @@ def mail_test(request: Request, an: str = Form(""), db: Session = Depends(get_db
         meldung(request, f"Testmail fehlgeschlagen: {e}", "fehler")
     else:
         meldung(request, f"Testmail an {adresse} gesendet.")
+    db.commit()  # Protokolleintrag des Versands
     return weiter("/einstellungen#email")
 
 
