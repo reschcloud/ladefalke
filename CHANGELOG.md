@@ -3,6 +3,20 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.24.0 – 04.12.2026
+
+### Neu
+
+- **Mailversand im Protokoll.** Jede verschickte Mail steht jetzt auf der Seite „Protokoll“ (Objektart „E-Mail“):
+  Betreff, Empfänger, Anhänge mit Größe und wer den Versand ausgelöst hat (bei automatischem Versand „System“).
+  Fehlgeschlagene Versuche erscheinen hervorgehoben als „Versand fehlgeschlagen“ mit der Fehlermeldung (auch im Syslog
+  als Warnung). Gilt für alle Mails: Reports, Fahrer:innen-Reports samt Kopie, Offene Aufgaben, Fristen,
+  Server-Warnungen und die Testmail. Der Mailtext wird bewusst nicht gespeichert.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.23.3 – 03.12.2026
 
 ### Geändert
