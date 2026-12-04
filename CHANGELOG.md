@@ -3,6 +3,21 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.24.2 – 04.12.2026
+
+### Behoben
+
+- **„Ø … pro Monat und Auto“ nur noch über vollständige Monate.** Der Schnitt in den Kacheln (Dashboard,
+  Auswertungen, Zusammenfassung) und „Ø pro Monat“ auf den Seiten eines Fahrzeugs bzw. einer Fahrer:in und im
+  Fahrer:innen-Report verwenden nur noch Monate, die laut Vollständigkeitsprüfung vollständig sind. Monate mit
+  fehlenden Rechnungsdaten und der laufende Monat zählen nicht mehr mit – weder bei Kosten, kWh und Ladevorgängen noch
+  bei der Zahl der Monate. Bisher machten solche Monate den Schnitt zu klein. Gibt es im Zeitraum keinen
+  vollständigen Monat, entfällt die Ø-Angabe.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.24.1 – 04.12.2026
 
 ### Behoben
