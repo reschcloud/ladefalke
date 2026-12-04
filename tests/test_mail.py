@@ -1,5 +1,7 @@
 """E-Mail: Adressen bei Fahrer:innen und Benutzer:innen, Mail-Einstellungen (Passwort verschlüsselt), Versand, Testmail."""
+import errno
 import smtplib
+import socket
 
 import pytest
 from sqlalchemy import select
@@ -17,7 +19,7 @@ MAIL = {"stichtag": "ende", "topliste_mindestmenge": "20", "strompreis_vorbelegu
 
 
 class ScheinServer:
-    """Ersetzt smtplib.SMTP: zeichnet Verbindung, Anmeldung und Nachrichten auf."""
+    """Ersetzt mail._SMTP: zeichnet Verbindung, Anmeldung und Nachrichten auf."""
     gesendet: list = []
     fehler: Exception | None = None
 
@@ -45,7 +47,7 @@ class ScheinServer:
 @pytest.fixture
 def schein(monkeypatch):
     ScheinServer.gesendet, ScheinServer.fehler = [], None
-    monkeypatch.setattr(mail.smtplib, "SMTP", ScheinServer)
+    monkeypatch.setattr(mail, "_SMTP", ScheinServer)
     return ScheinServer
 
 
@@ -111,7 +113,12 @@ def test_senden_mit_anhang(angemeldet, db, schein):
 
 @pytest.mark.parametrize("fehler, text", [
     (smtplib.SMTPAuthenticationError(535, b"nein"), "Anmeldung am Mailserver abgelehnt"),
-    (ConnectionRefusedError("abgelehnt"), "nicht erreichbar"),
+    (ConnectionRefusedError("abgelehnt"), "nicht erreichbar \\(Verbindung abgelehnt"),
+    (socket.gaierror(-2, "Name or service not known"), "Servername nicht gefunden"),
+    # IPv6 nicht geroutet, IPv4 läuft in den Timeout: gemeldet wird der Timeout, nicht „Network is unreachable“
+    (ExceptionGroup("x", [OSError(errno.ENETUNREACH, "Network is unreachable"), TimeoutError("timed out")]),
+     "keine Antwort innerhalb von 20 s"),
+    (ExceptionGroup("x", [OSError(errno.ENETUNREACH, "Network is unreachable")]), "Network is unreachable"),
     (smtplib.SMTPServerDisconnected("weg"), "Verbindung getrennt"),
 ])
 def test_fehlermeldungen(angemeldet, db, schein, fehler, text):

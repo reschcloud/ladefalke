@@ -5,7 +5,9 @@ optionalen Anhängen (z. B. PDF-Reports) und meldet Fehler als `MailFehler` mit 
 Jeder Versuch landet im Änderungsprotokoll (Objektart „E-Mail“: Betreff, Empfänger, Anhänge, ggf. Fehler –
 ohne Mailtext). Nur Pythons eigenes smtplib, keine weitere Abhängigkeit.
 """
+import errno
 import smtplib
+import socket
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -22,6 +24,37 @@ ZEITLIMIT = 20  # Sekunden
 
 class MailFehler(Exception):
     pass
+
+
+# Fehler, die nur besagen, dass diese Adressfamilie hier gar nicht geroutet wird (typisch: IPv6 im Container) –
+# sie verdecken sonst den eigentlichen Grund bei der anderen Adresse.
+_FAMILIE_FEHLT = {errno.ENETUNREACH, errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT}
+
+
+class _SMTP(smtplib.SMTP):
+    """Wie smtplib.SMTP, sammelt aber beim Verbindungsaufbau die Fehler aller Adressen des Servers (ExceptionGroup)
+    statt nur den der ersten – sonst meldet z. B. ein fehlendes IPv6 „Network is unreachable“, obwohl IPv4 das
+    eigentliche Problem hat."""
+    def _get_socket(self, host, port, timeout):
+        return socket.create_connection((host, port), timeout, self.source_address, all_errors=True)
+
+
+class _SMTP_SSL(smtplib.SMTP_SSL, _SMTP):  # MRO: SMTP_SSL._get_socket → _SMTP._get_socket → TLS drumherum
+    pass
+
+
+def _verbindungsfehler(e: BaseException) -> str:
+    """Verständlicher Grund für einen gescheiterten Verbindungsaufbau."""
+    if isinstance(e, ExceptionGroup):
+        fehler = list(e.exceptions)
+        e = next((f for f in fehler if getattr(f, "errno", None) not in _FAMILIE_FEHLT), fehler[0])
+    if isinstance(e, socket.gaierror):
+        return "Servername nicht gefunden – Schreibweise prüfen"
+    if isinstance(e, TimeoutError):
+        return f"keine Antwort innerhalb von {ZEITLIMIT} s – Port evtl. durch Firewall, Router oder Provider gesperrt"
+    if isinstance(e, ConnectionRefusedError):
+        return "Verbindung abgelehnt – Port und Verbindungsart prüfen"
+    return str(e)
 
 
 @dataclass
@@ -106,9 +139,9 @@ def _senden(db: Session, empfaenger: list[str], betreff: str, text: str, anhaeng
     kontext = ssl.create_default_context()
     try:
         if k.verbindung == "ssl":
-            verbindung = smtplib.SMTP_SSL(k.server, k.port, timeout=ZEITLIMIT, context=kontext)
+            verbindung = _SMTP_SSL(k.server, k.port, timeout=ZEITLIMIT, context=kontext)
         else:
-            verbindung = smtplib.SMTP(k.server, k.port, timeout=ZEITLIMIT)
+            verbindung = _SMTP(k.server, k.port, timeout=ZEITLIMIT)
         with verbindung as s:
             if k.verbindung == "starttls":
                 s.starttls(context=kontext)
@@ -129,5 +162,5 @@ def _senden(db: Session, empfaenger: list[str], betreff: str, text: str, anhaeng
         raise MailFehler(f"Der Mailserver hat abgelehnt: {e}") from None
     except ssl.SSLError as e:
         raise MailFehler(f"TLS-Fehler ({e.reason or e}) – Verbindungsart und Port prüfen.") from None
-    except OSError as e:  # Name unbekannt, Verbindung abgelehnt, Zeitüberschreitung
-        raise MailFehler(f"Mailserver {k.server}:{k.port} nicht erreichbar ({e}).") from None
+    except (OSError, ExceptionGroup) as e:  # Name unbekannt, Verbindung abgelehnt, Zeitüberschreitung
+        raise MailFehler(f"Mailserver {k.server}:{k.port} nicht erreichbar ({_verbindungsfehler(e)}).") from None
