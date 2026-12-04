@@ -3,6 +3,20 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.24.1 – 04.12.2026
+
+### Behoben
+
+- **Verständlichere Meldung, wenn der Mailserver nicht erreichbar ist.** Bisher stand dort oft „Network is
+  unreachable“, auch wenn nur IPv6 fehlte und der eigentliche Grund bei IPv4 lag (z. B. ein gesperrter Port). Jetzt
+  nennt die Meldung diesen Grund: keine Antwort innerhalb von 20 s (Port evtl. durch Firewall, Router oder Provider
+  gesperrt), Verbindung abgelehnt oder Servername nicht gefunden. Tipp: Ist Port 587 gesperrt, geht oft Port 465 mit
+  „SSL/TLS“.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.24.0 – 04.12.2026
 
 ### Neu
