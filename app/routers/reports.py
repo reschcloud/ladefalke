@@ -27,7 +27,7 @@ def seite(request: Request, art: str = Depends(art_vorgabe), jahr: str = "", nr:
           fahrer: str = "", db: Session = Depends(get_db)):
     """`fahrer`: Person hervorheben (Links von der Fahrer:innen-Seite und der Auswertung)."""
     z = _zeitraum(db, art, jahr, nr, von, bis)
-    a = auswerten(db, z, app_einstellungen.laden(db))
+    a = auswerten(db, z, app_einstellungen.laden(db), mit_vollstaendigkeit=False)
     hervor = int(fahrer) if fahrer.isdigit() else None
     personen = sorted(a.fahrer, key=lambda zl: zl.fahrer.name.lower())
     ohne = None

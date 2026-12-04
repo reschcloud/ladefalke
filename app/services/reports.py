@@ -35,7 +35,6 @@ from app.models import Fahrer, Ladeart, Ladevorgang
 from app.services import app_einstellungen, diagramme, karte, kartenbild
 from app.services.aufloesung import personen_filter
 from app.services.auswertung import FahrerZeile, Zeitraum, auswerten, vergleichen, zeitbedingung
-from app.services.vollstaendigkeit import pruefen as vollstaendigkeit_pruefen
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
@@ -80,7 +79,7 @@ def zusammenfassung(db: Session, z: Zeitraum) -> bytes:
     return _pdf("reports/zusammenfassung.html", a=a, z=z, vergleich=vergleich, dia=diagramme,
                 verteilung=diagramme.berechnen(db, a, einst, monate), cpo_verteilung=diagramme.cpo_verteilung(monate),
                 msp_verteilung=diagramme.msp_verteilung(db, monate),
-                vollstaendigkeit=vollstaendigkeit_pruefen(db, z, einst),
+                vollstaendigkeit=a.vollstaendigkeit,
                 dc=_ladedauer_dc(db, z), tlp=einst.report_tlp,
                 dc_oeffentlich=diagramme.dc_oeffentlich(db, z),
                 heatmap=_heatmap(karte.berechnen(db, z, einst)))
@@ -91,7 +90,7 @@ def flottenbilanz(db: Session, z: Zeitraum) -> bytes:
     öffentlichen Ladens (keine Namen, Kennzeichen, Karten, Adressen oder Kostensummen – als Geldwert nur Ø €/kWh),
     Seite 2 die drei günstigsten Öffentlich-Lader:innen auf dem Siegertreppchen (mit Namen, ohne Kennzeichen)."""
     einst = app_einstellungen.laden(db)
-    a = auswerten(db, z, einst)
+    a = auswerten(db, z, einst, mit_vollstaendigkeit=False)
     spalte = Ladevorgang.start
     fahrzeuge = db.scalar(select(func.count(func.distinct(Ladevorgang.fahrzeug_id))).where(
         zeitbedingung(spalte, z), Ladevorgang.fahrzeug_id.is_not(None), Ladevorgang.kwh > 0)) or 0
@@ -135,7 +134,7 @@ def karten_cpo(db: Session, z: Zeitraum) -> bytes:
     """Report „Karten und Preise je CPO“: Sparpotenzial gegenüber dem günstigsten MSP je CPO und Stromart."""
     from app.services.auswertung import SPAR_MINDEST_KWH
     einst = app_einstellungen.laden(db)
-    a = auswerten(db, z, einst)
+    a = auswerten(db, z, einst, mit_vollstaendigkeit=False)
     details = sorted(a.cpo_personen.values(), key=lambda d: (d.code is None, -d.summe.kosten))
     return _pdf("reports/karten_cpo.html", a=a, z=z, details=details, potenziale=a.sparpotenziale(),
                 mindest=SPAR_MINDEST_KWH, tlp=einst.report_tlp, MSP_TEXT="MSP")
@@ -163,7 +162,8 @@ class Grundlage:
 
 def grundlage(db: Session, z: Zeitraum) -> Grundlage:
     einst = app_einstellungen.laden(db)
-    return Grundlage(einst, auswerten(db, z, einst), [(vz, auswerten(db, vz, einst)) for vz in _vorperioden(z)])
+    return Grundlage(einst, auswerten(db, z, einst), [(vz, auswerten(db, vz, einst, mit_vollstaendigkeit=False))
+                                                   for vz in _vorperioden(z)])
 
 
 def fahrer(db: Session, z: Zeitraum, fahrer_id: int, g: Grundlage | None = None) -> bytes:
@@ -185,7 +185,7 @@ def fahrer(db: Session, z: Zeitraum, fahrer_id: int, g: Grundlage | None = None)
     return _pdf("reports/fahrer.html", z=z, zeile=zeile, person=person, vergleich=vergleichen(zeile.summe, vorher),
                 sortiert=lambda d, n=None: sorted(d.items(), key=lambda e: -e[1].kosten)[:n],
                 dia=diagramme, heatmap=_heatmap(eigene_orte),
-                flottenschnitt=flotte, dc=_ladedauer_dc(db, z, fahrer_id), tlp=einst.report_tlp,
+                flottenschnitt=flotte, dc=_ladedauer_dc(db, z, fahrer_id), tlp=einst.report_tlp, schnitt=a.schnitt(zeile),
                 dc_oeffentlich=diagramme.dc_oeffentlich(db, z,
                                                         personen_filter([fahrer_id])),
                 gegen_flotte=(zeile.summe.preis / flotte - 1) if flotte and zeile.summe.preis is not None else None,

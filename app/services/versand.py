@@ -133,7 +133,7 @@ def _inhalt(db: Session, art: str, z) -> tuple[str, list[tuple[str, bytes, str]]
     anhaenge = [(reports.dateiname(z, name), pdf, "application/pdf")]
     satz = ""
     if art == "zusammenfassung":
-        g = auswerten(db, z, app_einstellungen.laden(db)).gesamt
+        g = auswerten(db, z, app_einstellungen.laden(db), mit_vollstaendigkeit=False).gesamt
         satz = f"Kurz: {g.anzahl} Ladungen, {zahl(g.kwh, 0)} kWh, {geld(g.kosten)} netto."
     return f"Ladefalke – {TITEL[art]} {z.label}", anhaenge, satz
 
@@ -241,7 +241,7 @@ def zusammenfassung_senden(db: Session, z: Zeitraum, benutzer_ids: list[int], au
             continue
         if pdf is None:  # erst erzeugen, wenn wirklich jemand etwas bekommt
             pdf = reports.zusammenfassung(db, z)
-            gesamt = auswerten(db, z, app_einstellungen.laden(db)).gesamt
+            gesamt = auswerten(db, z, app_einstellungen.laden(db), mit_vollstaendigkeit=False).gesamt
         betreff, text = zusammenfassung_text(b, z, gesamt, gruss)
         try:
             mail.senden(db, b.email, betreff, text, [(reports.dateiname(z, "zusammenfassung"), pdf, "application/pdf")])

@@ -52,7 +52,7 @@ def daten(db):
                    zeitraum_von=date(2026, 9, 1)))
     lv(kw, 8, None, we, imp_we)
     db.flush()
-    return {"kw": kw, "k1": k1, "k2": k2, "k3": k3, "we": we, "dcs": dcs, "b": b, "bernd": bernd}
+    return {"kw": kw, "k1": k1, "k2": k2, "k3": k3, "we": we, "dcs": dcs, "a": a, "b": b, "anna": anna, "bernd": bernd}
 
 
 def _pruefen(db, z):
@@ -120,3 +120,25 @@ def test_dashboard_zeigt_vollstaendigkeit(angemeldet, db, daten):
     assert f'href="/stammdaten/ladekarten/{daten["k2"].id}"' in text and "V-A 1" in text
     text = angemeldet.get("/?art=quartal&jahr=2026&nr=3").text
     assert "in 1 von 3 Monaten" in text  # Juli ok, August ok, September fehlt (Wien Energie)
+
+
+def test_schnitt_nur_vollstaendige_monate(db, daten):
+    """Ø pro Monat (und Auto) zählt nur Monate, die laut Vollständigkeitsprüfung vollständig sind (ADR 0028):
+    Fahrzeug A lädt im August (vollständig), September und Oktober (Wien Energie fehlt) – nur August zählt, auch die
+    Gebühr im September nicht."""
+    from app.services.auswertung import auswerten
+    einst, aug = app_einstellungen.laden(db), date(2026, 8, 1)
+    a = auswerten(db, zeitraum("quartal", 2026, 3), einst)
+    assert aug in a.vollstaendige_monate and date(2026, 9, 1) not in a.vollstaendige_monate
+    za = a.fahrzeug(daten["a"].id)
+    assert za.summe.anzahl == 3 and za.summe.gebuehren == D(1)
+    s = a.schnitt_je_auto
+    assert (s.anzahl, s.kosten, s.kwh) == (2, za.je_monat[aug].kosten, D(20))
+    assert s.titel == "Ø über 1.0 Monate mit Ladungen und vollständigen Daten"
+    assert a.schnitt(za).kosten == s.kosten
+    anna = a.fahrer_zeile(daten["anna"].id)
+    assert a.schnitt(anna).anzahl == anna.je_monat[aug].anzahl < anna.summe.anzahl
+    # nur unvollständige Monate: kein Schnitt
+    assert auswerten(db, zeitraum("monat", 2026, 10), einst).schnitt_je_auto is None
+    # ohne Prüfung (Vergleichszeiträume) zählen alle Monate mit Ladungen
+    assert auswerten(db, zeitraum("quartal", 2026, 3), einst, mit_vollstaendigkeit=False).vollstaendige_monate is None

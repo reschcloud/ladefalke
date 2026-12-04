@@ -579,7 +579,7 @@ def test_schnitt_pro_monat_und_auto(db, daten):
     assert sorted(h2.monate_mit_daten(z.summe) for z in mit) == [1, 2]
     assert a.schnitt_je_auto.kwh == sum((z.summe.kwh for z in mit), D(0)) / 3
     einzeln = h2.schnitt(next(z for z in mit if h2.monate_mit_daten(z.summe) == 2).summe)
-    assert einzeln.titel == "Ø über 2.0 Monate mit Ladungen"
+    assert einzeln.titel == "Ø über 2.0 Monate mit Ladungen und vollständigen Daten"
 
 
 def test_co2e_einsparung(angemeldet, db, daten):

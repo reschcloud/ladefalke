@@ -95,7 +95,7 @@ def je_monat(db: Session, a: Auswertung, einst: AppEinstellungen) -> list[tuple[
     eine eigene."""
     if getattr(a, "monatsteile", None) is not None:
         return [(m, a if m == a.zeitraum else a.monatsteile.get(m.von) or Monatsteil(m)) for m in monate(a.zeitraum)]
-    return [(m, a if m == a.zeitraum else auswerten(db, m, einst)) for m in monate(a.zeitraum)]
+    return [(m, a if m == a.zeitraum else auswerten(db, m, einst, mit_vollstaendigkeit=False)) for m in monate(a.zeitraum)]
 
 
 def _aufbauen(monate: list[tuple[Zeitraum, Auswertung]], eintraege, reihe_neu) -> tuple[Verteilung, list, dict]:

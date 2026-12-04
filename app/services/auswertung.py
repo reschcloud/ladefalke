@@ -115,17 +115,30 @@ class Zeitraum:
         anteile = self._monatsanteile()
         return sum((anteile.get(m, Decimal(0)) for m in s.monate), Decimal(0))
 
+    def nur_vollstaendige(self, je_monat: dict[date, "Summe"],
+                          vollstaendig: frozenset[date] | None) -> tuple["Summe", Decimal]:
+        """Summe und Monate (gewichtet wie `monate_bisher`) der Monate mit Ladungen, die laut Vollständigkeitsprüfung
+        vollständig sind (ADR 0028); `vollstaendig` None = ungeprüft, alle Monate mit Ladungen zählen."""
+        anteile = self._monatsanteile()
+        summe, monate = Summe(), Decimal(0)
+        for m, s in je_monat.items():
+            if m in s.monate and m in anteile and (vollstaendig is None or m in vollstaendig):
+                summe += s
+                monate += anteile[m]
+        return summe, monate
+
     def schnitt(self, s: "Summe", fahrzeuge: int = 1, monate: Decimal | None = None) -> "Schnitt | None":
-        """Ø je Monat mit Ladungen für die Kacheln; mit `fahrzeuge` > 1 ist `monate` die Summe der Fahrzeugmonate
-        (je Fahrzeug nur die Monate, in denen es geladen hat)."""
+        """Ø je Monat für die Kacheln; `s` und `monate` nur aus vollständigen Monaten mit Ladungen
+        (`nur_vollstaendige`); mit `fahrzeuge` > 1 ist `monate` die Summe der Fahrzeugmonate."""
         if monate is None:
             monate = self.monate_mit_daten(s)
         if not monate or fahrzeuge < 1:
             return None
         je = "pro Monat und Auto" if fahrzeuge > 1 else "pro Monat"
-        titel = (f"Ø über {monate.quantize(Decimal('0.1'))} Fahrzeugmonate mit Ladungen ({fahrzeuge} Fahrzeuge; nur "
-                 "Kosten der Fahrzeuge, ohne Gäste, Pauschalen und nicht zugeordnete Ladungen)" if fahrzeuge > 1
-                 else f"Ø über {monate.quantize(Decimal('0.1'))} Monate mit Ladungen")
+        titel = (f"Ø über {monate.quantize(Decimal('0.1'))} Fahrzeugmonate mit Ladungen und vollständigen Daten "
+                 f"({fahrzeuge} Fahrzeuge; nur Kosten der Fahrzeuge, ohne Gäste, Pauschalen und nicht zugeordnete "
+                 "Ladungen)" if fahrzeuge > 1
+                 else f"Ø über {monate.quantize(Decimal('0.1'))} Monate mit Ladungen und vollständigen Daten")
         return Schnitt(s.kosten / monate, s.kwh / monate, Decimal(s.anzahl) / monate, s.sprit / monate, je, titel)
 
     def als_parameter(self) -> dict[str, str]:
@@ -356,6 +369,7 @@ class FahrzeugZeile:
     standorte: dict[str, Summe] = field(default_factory=lambda: defaultdict(Summe))
     fahrer_im_zeitraum: list[str] = field(default_factory=list)
     fahrer_aktuell: list[str] = field(default_factory=list)
+    je_monat: dict[date, Summe] = field(default_factory=lambda: defaultdict(Summe))  # für Ø pro Monat (ADR 0028)
 
 
 @dataclass
@@ -370,6 +384,7 @@ class FahrerZeile:
     karten: dict[str, Summe] = field(default_factory=dict)  # „MSP · persönlich / Kennzeichen“ → Summe (am Ende gefüllt)
     karten_roh: dict = field(default_factory=lambda: defaultdict(Summe))  # Ladekarte (oder None) → Summe
     cpo: dict[str, Summe] = field(default_factory=lambda: defaultdict(Summe))  # nur öffentliche Ladungen
+    je_monat: dict[date, Summe] = field(default_factory=lambda: defaultdict(Summe))  # für Ø pro Monat (ADR 0028)
 
 
 @dataclass
@@ -538,6 +553,14 @@ class Auswertung:
     monatsteile: dict[date, Monatsteil] | None = None
     # grob geschätzte CO₂e-Einsparung gegenüber Verbrennern in kg je kWh (Einstellungen); None = aus
     co2e_je_kwh: Decimal | None = None
+    # Vollständigkeitsprüfung des Zeitraums (nur mit Personen, sonst None) und ihre vollständigen Monate (Status „ok“)
+    vollstaendigkeit: object | None = None
+
+    @property
+    def vollstaendige_monate(self) -> frozenset[date] | None:
+        if self.vollstaendigkeit is None:
+            return None
+        return frozenset(m.monat for m in self.vollstaendigkeit.monate if m.status == "ok")
 
     def co2e_ersparnis(self, s: "Summe") -> Decimal | None:
         """Geschätzte CO₂e-Einsparung in kg für die kWh der Summe; None, wenn ausgeschaltet."""
@@ -598,12 +621,20 @@ class Auswertung:
 
     @property
     def schnitt_je_auto(self) -> Schnitt | None:
-        """Kosten, kWh und Ladevorgänge der Fahrzeuge je Monat und Fahrzeug mit Ladungen im Zeitraum."""
-        mit_ladungen = [z for z in self.fahrzeuge if z.summe.anzahl > 0]
-        if not mit_ladungen:
+        """Kosten, kWh und Ladevorgänge der Fahrzeuge je Monat und Fahrzeug – nur Monate mit Ladungen, die laut
+        Vollständigkeitsprüfung vollständig sind (ADR 0024, 0025)."""
+        vollstaendig = self.vollstaendige_monate
+        teile = [self.zeitraum.nur_vollstaendige(z.je_monat, vollstaendig) for z in self.fahrzeuge]
+        teile = [(s, n) for s, n in teile if n and s.anzahl > 0]
+        if not teile:
             return None
-        monate = sum((self.zeitraum.monate_mit_daten(z.summe) for z in mit_ladungen), Decimal(0))
-        return self.zeitraum.schnitt(sum((z.summe for z in mit_ladungen), Summe()), len(mit_ladungen), monate)
+        return self.zeitraum.schnitt(sum((s for s, _ in teile), Summe()), len(teile),
+                                     sum((n for _, n in teile), Decimal(0)))
+
+    def schnitt(self, zeile: "FahrzeugZeile | FahrerZeile") -> Schnitt | None:
+        """Ø pro Monat eines Fahrzeugs bzw. einer Person (nur vollständige Monate mit Ladungen)."""
+        s, n = self.zeitraum.nur_vollstaendige(zeile.je_monat, self.vollstaendige_monate)
+        return self.zeitraum.schnitt(s, monate=n)
 
     @property
     def fahrer_summe(self) -> Summe:
@@ -669,8 +700,10 @@ def tankkosten_rechner(db: Session, einst: AppEinstellungen):
 
 
 @mit_vorgeladenen_zuordnungen
-def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: bool = True) -> Auswertung:
-    """`mit_personen=False`: ohne Zurechnung zu Fahrer:innen (schneller, z. B. für Vergleichszeiträume)."""
+def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: bool = True,
+              mit_vollstaendigkeit: bool | None = None) -> Auswertung:
+    """`mit_personen=False`: ohne Zurechnung zu Fahrer:innen (schneller, z. B. für Vergleichszeiträume).
+    `mit_vollstaendigkeit` (Standard wie `mit_personen`): Vollständigkeitsprüfung für Ø pro Monat (ADR 0028)."""
     zeilen: dict[int, FahrzeugZeile] = {}
     personen: dict[int, FahrerZeile] = {}
     personen_cache: dict[tuple, list[Fahrer]] = {}
@@ -735,6 +768,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
         if v.fahrzeug is not None:
             fz = zeile(v.fahrzeug)
             fz.summe.vorgang(*werte)
+            fz.je_monat[monat].vorgang(*werte)
             fz.msp[v.msp.name].vorgang(*werte)
             fz.standorte[v.standort or "unbekannt"].vorgang(*werte)
         elif v.ladekarte is not None and v.ladekarte.ist_gastkarte:
@@ -770,6 +804,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
         elif fahrer:
             pz = personen.setdefault(fahrer[0].id, FahrerZeile(fahrer[0]))
             pz.summe.vorgang(*werte)
+            pz.je_monat[monat].vorgang(*werte)
             if ganze_monate:
                 m_personen[monat].setdefault(fahrer[0].id, FahrerZeile(fahrer[0])).summe.vorgang(*werte)
             if oeffentlich:
@@ -808,6 +843,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
             gebuehren_ohne.gebuehr(*betrag)
         else:
             zeile(fz).summe.gebuehr(*betrag)
+            zeile(fz).je_monat[tag.replace(day=1)].gebuehr(*betrag)
             if g.import_.msp:
                 zeile(fz).msp[g.import_.msp.name].gebuehr(*betrag)
 
@@ -869,7 +905,12 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
                        for art, m in sorted(cpo_msp_art[code].items(), key=lambda e: list(STROMARTEN_VERGLEICH).index(e[0]))})
         d.massstab_berechnen()
         cpo_details[code] = d
+    vollstaendigkeit = None
+    if mit_personen if mit_vollstaendigkeit is None else mit_vollstaendigkeit:
+        from app.services import vollstaendigkeit as pruefung  # spät: das Modul importiert dieses
+        vollstaendigkeit = pruefung.pruefen(db, z, einst)
     return Auswertung(
+        vollstaendigkeit=vollstaendigkeit,
         zeitraum=z, fahrzeuge=fahrzeug_zeilen, co2e_je_kwh=einst.co2e_ersparnis_je_kwh,
         tank=sprit is not None, verbrauch_e=einst.co2e_verbrauch_e, verbrauch_verbrenner=einst.co2e_verbrauch_verbrenner,
         msp=sorted(msp.items(), key=lambda e: e[0].lower()),

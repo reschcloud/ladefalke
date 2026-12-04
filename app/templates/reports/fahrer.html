@@ -14,7 +14,7 @@
 {% if s.leer %}
 <p>Im Zeitraum {{ z.label }} sind keine Ladungen von dir erfasst.</p>
 {% else %}
-{{ r.kennzahlen(s, vergleich, z, gegen_flotte=gegen_flotte, flottenschnitt=flottenschnitt, dc=dc, drei=true, schnitt=z.schnitt(s)) }}
+{{ r.kennzahlen(s, vergleich, z, gegen_flotte=gegen_flotte, flottenschnitt=flottenschnitt, dc=dc, drei=true, schnitt=schnitt) }}
 {{ r.naeherung() }}
 
 {# Platzierung in der Topliste der günstigsten Öffentlich-Lader:innen: Siegertreppchen mit Pokal bzw. Medaille #}

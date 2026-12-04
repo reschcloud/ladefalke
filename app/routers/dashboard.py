@@ -7,7 +7,6 @@ from app.routers.auswertungen import navigation
 from app.services import app_einstellungen, kennzahlen
 from app.services.auswertung import auswerten, vergleichen, vormonat, zeitraum_aus_parametern
 from app.services import diagramme, karte, zuordnung
-from app.services.vollstaendigkeit import pruefen as vollstaendigkeit_pruefen
 from app.services import seitencache
 from app.web import art_vorgabe, render
 
@@ -38,7 +37,7 @@ def _dashboard(request: Request, db: Session, z):
     vergleich = vergleichen(a.gesamt, vorher)
     dc = kennzahlen.ladedauer_dc(db, z, vorperioden=3)  # mit Vergleich wie die übrigen Kacheln
     return render(request, "dashboard.html", {"a": a, "vergleich": vergleich, "dc": dc,
-                                              "vollstaendigkeit": vollstaendigkeit_pruefen(db, z, einst),
+                                              "vollstaendigkeit": a.vollstaendigkeit,
                                               **_verteilungen(db, a, einst), "dia": diagramme,
                                               "karte": karte.berechnen(db, z, einst),
                                               **navigation(db, a, "/")})
