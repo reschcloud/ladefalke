@@ -3,6 +3,24 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.26.0 – 07.12.2026
+
+### Neu
+
+- **Vollständigkeit in Prozent.** Die Zeile im Dashboard zeigt jetzt „Daten zu x % vollständig – Lücken in n von
+  m Monaten“. x ist der Anteil der vorhandenen an den erwarteten Einträgen (je MSP und Monat, bei Abrechnung je
+  Ladekarte je Karte), abgerundet – eine einzelne Lücke ergibt nie „100 %“. Hinweise und der laufende Monat zählen
+  nicht. Tooltip und aufgeklappter Text nennen die Zahlen („5 von 6 erwarteten Einträgen“).
+
+### Geändert
+
+- **Keine rote Leiste mehr für Admins.** Die dünne rote Leiste am oberen Fensterrand, die angemeldete Admins
+  kennzeichnete, entfällt.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.25.1 – 07.12.2026
 
 ### Geändert
