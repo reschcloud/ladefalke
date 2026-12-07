@@ -117,14 +117,16 @@ def datei_praefix() -> str:
 
 
 def grob(wert: Decimal | None) -> Decimal | None:
-    """Grob gerundet für Schätzwerte: auf das nächste Vielfache des halben führenden Zehners (mindestens 1),
-    z. B. 90,95 → 90, 3.580 → 3.500, 14.600 → 15.000, 349.246 → 350.000; das Vorzeichen bleibt."""
+    """Grob gerundet für Schätzwerte (Schritt etwa 5–10 % des Betrags, mindestens 1): beginnt der Betrag mit 1, auf
+    zwei Stellen (18.900 → 19.000, 14.600 → 15.000), sonst auf das nächste Vielfache des halben führenden Zehners
+    (90,95 → 90, 3.580 → 3.500, 349.246 → 350.000); das Vorzeichen bleibt."""
     if wert is None:
         return None
     wert = Decimal(wert)
     if abs(wert) < 10:
         return wert.quantize(Decimal(1), rounding=ROUND_HALF_UP)
-    schritt = Decimal(10) ** (abs(wert).adjusted()) / 2
+    zehner = Decimal(10) ** abs(wert).adjusted()
+    schritt = zehner / 10 if abs(wert) < 2 * zehner else zehner / 2
     return (wert / schritt).quantize(Decimal(1), rounding=ROUND_HALF_UP) * schritt
 
 

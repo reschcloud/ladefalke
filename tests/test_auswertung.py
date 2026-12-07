@@ -648,7 +648,7 @@ def test_tankkosten_ersparnis(angemeldet, db, daten):
     mit = [z for z in a.fahrzeuge if z.summe.anzahl > 0]
     assert a.schnitt_je_auto.tank_ersparnis == sum((z.summe.sprit - z.summe.kosten for z in mit), D(0)) / len(mit)
     seite = angemeldet.get(dashboard).text
-    assert "Tankkosten gespart" in seite and "15 €" in seite and "CO₂e" not in seite  # 17,07 € grob
+    assert "Tankkosten gespart" in seite and "17 €" in seite and "CO₂e" not in seite  # 17,07 € grob
     assert "≈ 1.225 km" in seite and "≈ 91 l × Ø 1,44 €/l = 130 € Tankkosten" in seite
     assert f"Ø {geld_grob(a.schnitt_je_auto.tank_ersparnis)} pro Monat und Auto" in seite
     assert "1,400 €/l" in angemeldet.get("/einstellungen").text
