@@ -12,6 +12,7 @@ os.environ["ADMIN_USER"] = "admin"
 os.environ["ADMIN_PASSWORD"] = "test-passwort"
 os.environ["SECRET_KEY"] = "test-schluessel"
 os.environ["COOKIE_SECURE"] = "false"  # TestClient spricht http://testserver
+os.environ["INSTALLATION_NAME"] = ""  # Tests unabhängig von der lokalen .env (Bezeichnung setzen sie selbst)
 os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="ladekosten-test-")
 
 import pytest  # noqa: E402

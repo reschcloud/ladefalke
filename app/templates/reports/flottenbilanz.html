@@ -51,8 +51,8 @@
 {% endblock %}
 {% macro seitenkopf(titel, untertitel) %}
 <div class="seitenkopf">
-  <div class="titel"><h1>{{ titel }}</h1><p class="untertitel">{{ untertitel }}</p></div>
-  <div class="logo"><img src="ladefalke.svg" alt=""><span class="marke">Ladefalke<small>{{ installation() or "resch.cloud" }}</small></span></div>
+  <div class="titel"><h1>{{ titel }}</h1><p class="untertitel">{% if installation() %}<strong>{{ installation_kurz() }}</strong> · {% endif %}{{ untertitel }}</p></div>
+  <div class="logo"><img src="ladefalke.svg" alt=""><span class="marke">Ladefalke<small>resch.cloud</small></span></div>
 </div>
 {% endmacro %}
 {# „ lang“ (kleinere Schrift), wenn der Text der Kachelzahl länger als `grenze` Zeichen ist #}

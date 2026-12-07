@@ -25,7 +25,8 @@ def test_ohne_bezeichnung(client):
 
 def test_mit_bezeichnung(muster, angemeldet):  # vor der Anmeldung (die rendert das Dashboard)
     seite = angemeldet.get("/").text
-    assert '<small title="Muster GmbH &amp; Söhne">Muster GmbH &amp; Söhne</small>' in seite
+    assert "<small>resch.cloud</small>" in seite  # Logo unverändert
+    assert '<li class="installation" title="Muster GmbH &amp; Söhne">Muster GmbH &amp; Söhne</li>' in seite
     assert "· Muster GmbH &amp; Söhne · Ladefalke</title>" in seite
     assert datei_praefix() == "ladefalke-muster-gmbh-sohne"
     assert dateiname(zeitraum("monat", 2026, 9), "zusammenfassung") == "ladefalke-muster-gmbh-sohne-zusammenfassung-09-2026.pdf"
@@ -36,7 +37,8 @@ def test_mit_bezeichnung(muster, angemeldet):  # vor der Anmeldung (die rendert 
 
 
 def test_login_mit_bezeichnung(client, muster):
-    assert '<p class="login-herkunft">Muster GmbH &amp; Söhne</p>' in client.get("/login").text
+    seite = client.get("/login").text
+    assert '<p class="login-herkunft">resch.cloud</p>' in seite and ">Muster GmbH &amp; Söhne</p>" in seite
 
 
 def test_mail_betreff_und_absender(muster, angemeldet, db, schein):  # noqa: F811
@@ -49,3 +51,14 @@ def test_mail_betreff_und_absender(muster, angemeldet, db, schein):  # noqa: F81
 
 def test_schnitt_pro_tag():
     assert [schnitt(Decimal(x)) for x in ("0.033", "0.1", "2.345", "0")] == ["0,03", "0,1", "2,3", "0,0"]
+
+
+def test_lange_bezeichnung_gekuerzt(monkeypatch, client):
+    """Anzeige höchstens 30 Zeichen mit „…“, Tooltip, Betreff und Dateinamen mit vollem Namen."""
+    from app.formatierung import installation_kurz
+    lang = "Allgemeine Elektromobilitäts-Fuhrpark-Verwaltungsgesellschaft m.b.H."
+    monkeypatch.setattr(einstellungen(), "installation_name", lang)
+    assert installation_kurz() == lang[:29] + "…" and len(installation_kurz()) == 30
+    assert mail.mit_installation("Ladefalke – X") == f"Ladefalke ({lang}) – X"
+    seite = client.get("/login").text
+    assert f'title="{lang}">{lang[:29]}…</p>' in seite

@@ -1014,8 +1014,15 @@ main .einstellung-gruppe .tabelle { border: 0; box-shadow: none; padding: 0; bac
 label.haken.klein { font-size: var(--schrift-m); margin-top: .35rem; }
 /* Marke: „Ladefalke“ mit „resch.cloud“ klein darunter */
 nav .marke .marke-text { display: inline-flex; flex-direction: column; line-height: 1.05; }
-nav .marke .marke-text small { font-size: .62rem; font-weight: 400; color: var(--pico-muted-color); letter-spacing: .03em;
-  max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  /* lange Installationsbezeichnung */
+nav .marke .marke-text small { font-size: .62rem; font-weight: 400; color: var(--pico-muted-color); letter-spacing: .03em; }
+/* Installationsbezeichnung (.env) neben dem Logo, das unverändert bleibt; schmal gekürzt statt das Logo zu verdrängen */
+body > header.container > nav > ul:first-of-type { min-width: 0; }
+body > header.container > nav > ul:first-of-type > li:first-child { flex-shrink: 0; }  /* Logo schrumpft nie */
+nav li.installation { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .8rem; font-weight: 600; color: var(--pico-muted-color); padding-left: .75rem;
+  border-left: 1px solid var(--pico-muted-border-color); }
+hgroup.login-titel + p.login-installation { text-align: center; font-weight: 600; color: var(--pico-muted-color);
+  margin-top: -.5rem; }
 hgroup.login-titel > p.login-herkunft { font-size: .68rem; letter-spacing: .05em; margin-top: .35rem; opacity: .85; }
 /* Reports-Seite */
 .report-karte { margin-bottom: 1.5rem; }
@@ -1124,6 +1131,8 @@ td.dauer small { color: var(--pico-muted-color); }
   body.menue-links > header.container > nav > ul { flex-direction: column; align-items: stretch; margin: 0; }
   body.menue-links > header.container > nav > ul:nth-of-type(2) { flex: 1; }
   body.menue-links > header.container > nav li { padding: 0; }
+  html:not(.menue-kompakt) body.menue-links nav li.installation { padding: 0 .7rem .5rem; border-left: 0; white-space: normal;
+    overflow-wrap: anywhere; }  /* Seitenleiste: eigene Zeile unter dem Logo */
   body.menue-links > header.container > nav li > a, body.menue-links nav details.dropdown > summary {
     display: block; margin: 0; padding: .45rem .7rem; border-radius: var(--pico-border-radius); }
   body.menue-links > header.container > nav li > a:hover, body.menue-links nav details.dropdown > summary:hover {
@@ -1185,7 +1194,10 @@ html.menue-kompakt body > header.container > nav { width: 100%; flex-direction: 
 html.menue-kompakt body > header.container > nav > ul:first-child { flex: 1 1 100%; margin: 0; display: flex; justify-content: space-between;
   align-items: center; flex-direction: row; }
 html.menue-kompakt .menue-knopf-eintrag { display: list-item; list-style: none; }
+html.menue-kompakt nav li.installation { margin-right: auto; }  /* direkt neben dem Logo, Menü-Knopf rechts */
 html.menue-kompakt .menue-knopf { margin: 0; padding: .3rem .8rem; font-size: .95rem; }
+html.menue-kompakt .menue-knopf-eintrag { flex-shrink: 0; }  /* neben der Installationsbezeichnung */
+html.menue-kompakt .menue-knopf { white-space: nowrap; }
 html.menue-kompakt #hauptmenue { display: none; }
 html.menue-kompakt header.menue-offen #hauptmenue { display: flex; flex-direction: column; align-items: stretch; flex-basis: 100%;
   margin: .3rem 0 .5rem; max-height: calc(100vh - 5rem); overflow-y: auto; }

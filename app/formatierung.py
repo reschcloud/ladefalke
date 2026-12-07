@@ -98,6 +98,15 @@ def installation() -> str:
     return einstellungen().installation_name.strip()
 
 
+INSTALLATION_MAX = 30  # Zeichen in der Anzeige (Kopfleiste, Anmeldung, Reports, Tab); länger: gekürzt mit „…“
+
+
+def installation_kurz() -> str:
+    """Bezeichnung für die Anzeige, höchstens INSTALLATION_MAX Zeichen (voller Name im Tooltip, Betreff, Dateinamen)."""
+    name = installation()
+    return name if len(name) <= INSTALLATION_MAX else name[:INSTALLATION_MAX - 1].rstrip() + "…"
+
+
 def datei_praefix() -> str:
     """Anfang von Dateinamen der Downloads: „ladefalke“, mit Installationsbezeichnung „ladefalke-muster-gmbh“."""
     import re

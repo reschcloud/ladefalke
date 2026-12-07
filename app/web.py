@@ -49,6 +49,7 @@ templates.env.globals["server_warnung"] = hostinfo.zu_hoch  # Last/Speicherplatz
 templates.env.globals["server_grenze"] = hostinfo.GRENZE
 templates.env.globals["quelltext_url"] = lambda: einstellungen().quelltext_url  # Footer (EUPL-1.2, Art. 5)
 templates.env.globals["installation"] = formatierung.installation  # Bezeichnung aus .env (INSTALLATION_NAME)
+templates.env.globals["installation_kurz"] = formatierung.installation_kurz  # gekürzt für die Anzeige
 
 
 def datumzeit_lokal(wert, sekunden: bool = False) -> str:

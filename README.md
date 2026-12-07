@@ -98,7 +98,7 @@ Das Sitzungs-Cookie wird nur über HTTPS gesendet (`COOKIE_SECURE=true`); nur f�
 ohne Proxy auf `false` setzen.
 
 **Installationsbezeichnung:** `INSTALLATION_NAME` in `.env` (z. B. `INSTALLATION_NAME=Muster GmbH`) erscheint
-unter dem Logo (App, Anmeldung, PDF-Reports), im Browser-Tab, im Mail-Betreff und in den Dateinamen der Downloads;
+neben dem Logo (App, Anmeldung, PDF-Reports; angezeigt höchstens 30 Zeichen), im Browser-Tab, im Mail-Betreff und in den Dateinamen der Downloads;
 nach dem Ändern `docker compose up -d`.
 
 ## Benutzer:innen und Rollen
