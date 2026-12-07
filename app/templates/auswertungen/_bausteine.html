@@ -100,9 +100,9 @@
     <small class="pro-tag">geschätzt ggü. Verbrenner</small></div>
   {% endif %}
   {% if tank is not none %}
-  <div class="kachel"><span class="kachel-zahl">{{ icon("geld") }}{{ tank.ersparnis | geld(0) }}</span>
+  <div class="kachel"><span class="kachel-zahl">{{ icon("geld") }}{{ tank.ersparnis | geld_grob }}</span>
     <span>Tankkosten gespart {{ m.hilfe(tank_erklaerung(tank)) }}</span>
-    {% if sn %}<small class="pro-tag" title="{{ sn.titel }}">Ø {{ sn.tank_ersparnis | geld }} {{ sn.text }}</small>{% endif %}
+    {% if sn %}<small class="pro-tag" title="{{ sn.titel }}">Ø {{ sn.tank_ersparnis | geld_grob }} {{ sn.text }}</small>{% endif %}
     <small class="pro-tag">geschätzt ggü. Verbrenner</small></div>
   {% endif %}
 </div>
@@ -117,7 +117,7 @@ Grobe Schätzung gegenüber Verbrennern (Verbrauchswerte und Spritpreise laut Ei
 Verbrenner mit {{ t.verbrauch_verbrenner | zahl(1) }} l/100 km: ≈ {{ t.liter | zahl(0) }} l
 {%- if t.literpreis is not none %} × Ø {{ t.literpreis | zahl(2) }} €/l{% endif %} = {{ t.sprit | geld(0) }} Tankkosten
 abzüglich tatsächlicher Kosten {{ t.kosten | geld(0) }}
-= {{ t.ersparnis | geld(0) }} gespart
+= {{ t.ersparnis | geld(0) }} gespart (in der Kachel grob gerundet)
 {%- endmacro %}
 
 {# CO₂e ohne Nachkommastellen: ganze kg, ab 1.000 kg ganze Tonnen #}

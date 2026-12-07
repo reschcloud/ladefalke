@@ -13,7 +13,7 @@ from app.services import app_einstellungen
 from app.services.auswertung import (FahrerZeile, Summe, art_wechseln, auswerten, topliste_berechnen, vergleichen,
                                      vormonat, zeitraum, zeitraum_aus_parametern, zeitraum_frei, zeitraum_mit)
 from app.services.export import Spalte, Tabelle, csv_inhalt, xlsx_inhalt
-from app.formatierung import zahl
+from app.formatierung import geld_grob, zahl
 
 D = Decimal
 OEFF, PRIV = Ladeart.oeffentlich, Ladeart.privat
@@ -648,9 +648,9 @@ def test_tankkosten_ersparnis(angemeldet, db, daten):
     mit = [z for z in a.fahrzeuge if z.summe.anzahl > 0]
     assert a.schnitt_je_auto.tank_ersparnis == sum((z.summe.sprit - z.summe.kosten for z in mit), D(0)) / len(mit)
     seite = angemeldet.get(dashboard).text
-    assert "Tankkosten gespart" in seite and "17 €" in seite and "CO₂e" not in seite
+    assert "Tankkosten gespart" in seite and "15 €" in seite and "CO₂e" not in seite  # 17,07 € grob
     assert "≈ 1.225 km" in seite and "≈ 91 l × Ø 1,44 €/l = 130 € Tankkosten" in seite
-    assert f"Ø {zahl(a.schnitt_je_auto.tank_ersparnis)} € pro Monat und Auto" in seite
+    assert f"Ø {geld_grob(a.schnitt_je_auto.tank_ersparnis)} pro Monat und Auto" in seite
     assert "1,400 €/l" in angemeldet.get("/einstellungen").text
     spaeter = db.scalar(select(Spritpreis).where(Spritpreis.preis == D(2)))
     angemeldet.post(f"/einstellungen/spritpreis/{spaeter.id}/loeschen")

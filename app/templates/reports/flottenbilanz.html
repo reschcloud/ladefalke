@@ -28,6 +28,7 @@
                          grid-template-columns: repeat(3, minmax(0, 1fr)); }  /* so hoch wie die Karte; Spalten gleich breit */
   .folie .kacheln.drei .kachel { padding: 8mm 4mm 3mm; }  /* oben bündig: Zahlen einer Reihe auf einer Linie; Farben wie alle Reports (_basis) */
   .folie .kacheln.drei .zahl { font-size: 20pt; line-height: 1.1; margin-bottom: 1mm; white-space: nowrap; }
+  .folie .kacheln.drei .zahl.lang { font-size: 15pt; }  /* 7-stellige Werte passen sonst nicht in die Kachel */
   .folie .kacheln.drei .text { font-size: 9pt; }
   .folie .bild img { width: 100%; height: 115mm; object-fit: cover; border-radius: 1.5mm; border: .4pt solid var(--linie); }
   .folie .bild .leer { height: 115mm; border-radius: 1.5mm; background: var(--flaeche); display: flex;
@@ -54,13 +55,15 @@
   <div class="logo"><img src="ladefalke.svg" alt=""><span class="marke">Ladefalke<small>resch.cloud</small></span></div>
 </div>
 {% endmacro %}
+{# „ lang“ (kleinere Schrift), wenn der Text der Kachelzahl länger als `grenze` Zeichen ist #}
+{% macro lang(text, grenze) %}{{ ' lang' if text | length > grenze }}{% endmacro %}
 {% block inhalt %}
 {{ seitenkopf("Flottenbilanz " ~ z.label, (z.von | datum) ~ " – " ~ (z.bis | datum)) }}
 <div class="folie">
   <div class="zahlen">
     <div class="kacheln drei">
       <div class="kachel"><span class="zahl">{{ icon("vorgaenge") }}{{ g.anzahl | zahl(0) }}</span><span class="text">Ladevorgänge</span></div>
-      <div class="kachel"><span class="zahl">{{ g.kwh | zahl(0) }}</span><span class="text">kWh geladen</span></div>
+      <div class="kachel"><span class="zahl{{ lang(g.kwh | zahl(0), 10) }}">{{ g.kwh | zahl(0) }}</span><span class="text">kWh geladen</span></div>
       <div class="kachel"><span class="zahl">{{ icon("geld") }}{{ g.preis | zahl(2) if g.preis is not none else "–" }}</span><span class="text">Ø €/kWh</span></div>
       <div class="kachel"><span class="zahl">{{ g.anteil_oeffentlich_kwh | prozent if g.anteil_oeffentlich_kwh is not none else "–" }}</span>
         <span class="text">öffentlich geladen (kWh)</span></div>
@@ -69,16 +72,17 @@
       <div class="kachel"><span class="zahl">{{ laender }} / {{ cpo_anzahl }}</span><span class="text">Länder / Betreiber (CPO)</span></div>
       <div class="kachel"><span class="zahl">{{ fahrzeuge }}</span><span class="text">Fahrzeuge mit Ladungen</span></div>
       {% if co2e is not none %}
-      <div class="kachel"><span class="zahl">{{ icon("co2e") }}{{ (co2e / 1000) | zahl(0) ~ " t" if co2e | abs >= 1000 else (co2e | zahl(0)) ~ " kg" }}</span>
+      {% set t = (co2e / 1000) | zahl(0) ~ " t" if co2e | abs >= 1000 else (co2e | zahl(0)) ~ " kg" %}
+      <div class="kachel"><span class="zahl{{ lang(t, 9) }}">{{ icon("co2e") }}{{ t }}</span>
         <span class="text">CO₂e eingespart</span><span class="vgl">geschätzt ggü. Verbrennern</span></div>
       {% else %}
       <div class="kachel"><span class="zahl">{{ fahrer }}</span><span class="text">Fahrer:innen mit Ladungen</span></div>
       {% endif %}
       {% if tank is not none %}
-      <div class="kachel"><span class="zahl">{{ icon("geld") }}{{ tank | geld(0) }}</span>
+      <div class="kachel"><span class="zahl{{ lang(tank | geld_grob, 9) }}">{{ icon("geld") }}{{ tank | geld_grob }}</span>
         <span class="text">Tankkosten gespart</span><span class="vgl">geschätzt ggü. Verbrennern</span></div>
       {% else %}
-      <div class="kachel"><span class="zahl">{{ kwh_je_fahrzeug | zahl(0) if kwh_je_fahrzeug is not none else "–" }}</span>
+      <div class="kachel"><span class="zahl{{ lang(kwh_je_fahrzeug | zahl(0) if kwh_je_fahrzeug is not none else "", 10) }}">{{ kwh_je_fahrzeug | zahl(0) if kwh_je_fahrzeug is not none else "–" }}</span>
         <span class="text">Ø kWh je Fahrzeug</span></div>
       {% endif %}
     </div>

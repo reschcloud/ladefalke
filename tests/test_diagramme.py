@@ -195,6 +195,39 @@ def test_monatsbeschriftungen_ausgeduennt():
     assert monatsbeschriftungen(monate(2023, 10, 30))[0] == ""  # Oktober: zu nah am nächsten Januar
 
 
+def test_lange_zeitraeume_gebuendelt():
+    """Mehr als 36 Monate: je Quartal, mehr als 36 Quartale: je Halbjahr, mehr als 36 Halbjahre: je Jahr; die Werte
+    werden addiert, angeschnittene Quartale am Rand enthalten nur ihre Monate."""
+    from app.services.diagramme import buendeln, monatsbeschriftungen
+
+    def spalten(jahr, monat, anzahl):
+        return [(zeitraum("monat", jahr + (monat - 1 + i) // 12, (monat - 1 + i) % 12 + 1), {0: (D(1), D(2))})
+                for i in range(anzahl)]
+
+    assert len(buendeln(spalten(2023, 1, 36))) == 36  # genau 36 Monate bleiben Monate
+    q = buendeln(spalten(2023, 3, 37))  # März 2023 – März 2026: Q1 2023 nur mit März
+    assert [z.label for z, _ in q[:2]] == ["Q1 2023", "Q2 2023"] and len(q) == 13
+    assert q[0][1] == {0: (D(1), D(2))} and q[1][1] == {0: (D(3), D(6))}
+    assert sum(w[0][0] for _, w in q) == 37
+    texte = monatsbeschriftungen([z for z, _ in q])
+    assert [t for t in texte if t] == ["2023", "2024", "2025", "2026"] and texte[0] == "2023"
+    h = buendeln(spalten(2010, 1, 109))  # 37 Quartale → Halbjahre
+    assert {z.art for z, _ in h} == {"halbjahr"} and len(h) == 19 and h[0][1] == {0: (D(6), D(12))}
+    j = buendeln(spalten(1990, 1, 12 * 19))  # 38 Halbjahre → Jahre
+    assert {z.art for z, _ in j} == {"jahr"} and len(j) == 19
+    assert all(t in ("", str(z.jahr)) for t, (z, _) in zip(monatsbeschriftungen([z for z, _ in j]), j))
+    v = Verteilung([Reihe("A", 1)], q)
+    assert v.einheit == "Quartal" and Verteilung([Reihe("A", 1)], spalten(2026, 1, 2)).einheit == "Monat"
+
+
+def test_geld_grob():
+    """Schätzbeträge (gesparte Tankkosten) grob: nächstes Vielfaches des halben führenden Zehners."""
+    from app.formatierung import geld_grob, grob
+    assert [grob(D(x)) for x in ("90.95", "3580", "14600", "349246", "7.4", "-1234")] == [90, 3500, 15000, 350000,
+                                                                                         7, -1000]
+    assert geld_grob(D("2749999")) == "2.500.000 €" and geld_grob(None) == ""
+
+
 def test_saeulen_trefferflaeche_je_spalte():
     v = _verteilung([{0: (D(10), D(1))}] * 36, monate=[f"{m:02d}" for m in range(1, 13)] * 3)
     g = saeulen(v, 0)

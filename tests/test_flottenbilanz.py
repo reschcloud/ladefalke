@@ -96,7 +96,7 @@ def test_tankkosten_statt_kwh_je_fahrzeug(angemeldet, db, flotte):
     app_einstellungen.speichern(db, {"feature_tank": "1"})
     db.add(Spritpreis(gueltig_ab=date(2026, 1, 1), preis=D(2)))  # 360 kWh × 7,4/20 × 2 € = 266,40 € − 180,00 € Kosten
     titel = titel_text()
-    assert "Ø kWh je Fahrzeug" not in titel and "86 € Tankkosten gespart" in titel
+    assert "Ø kWh je Fahrzeug" not in titel and "85 € Tankkosten gespart" in titel  # 86 € grob gerundet
 
 
 def test_jpg(angemeldet, db, flotte):

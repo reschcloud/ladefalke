@@ -1078,6 +1078,29 @@
       }
       setzen();
     })();
+    // Kachelzahlen einpassen: Passt eine Zahl (z. B. 7-stellige Summe, schmales Fenster) nicht in ihre Kachel, wird
+    // nur sie verkleinert (mindestens 14 px) – nie abgeschnitten oder mitten in den Ziffern umbrochen (app.css).
+    // Neu gemessen, sobald sich die Breite einer Kachel ändert (Drehen, Menü, Fenster) und wenn die Schrift geladen ist.
+    (() => {
+      const zahl = (el) => {
+        el.style.fontSize = "";
+        if (el.scrollWidth <= el.clientWidth + 1) return;
+        const px = parseFloat(getComputedStyle(el).fontSize);
+        el.style.fontSize = `${Math.max(14, Math.floor(px * el.clientWidth / el.scrollWidth * 0.98))}px`;
+      };
+      const zahlen = document.querySelectorAll(".kachel-zahl");
+      const breiten = new WeakMap();  // nur bei geänderter Breite neu einpassen (nicht bei Höhenänderungen)
+      if (window.ResizeObserver) {
+        const beobachter = new ResizeObserver((eintraege) => eintraege.forEach(({ target, contentRect }) => {
+          if (breiten.get(target) === contentRect.width) return;
+          breiten.set(target, contentRect.width);
+          zahl(target);
+        }));
+        zahlen.forEach((el) => beobachter.observe(el));
+      }
+      zahlen.forEach(zahl);
+      if (document.fonts) document.fonts.ready.then(() => zahlen.forEach((el) => el.isConnected && zahl(el)));
+    })();
   </script>
   {# Lade-Animation (siehe Skript oben); eigene Zeichnung im Stil der Symbole #}
   <div class="lade-anzeige" role="status" aria-live="polite">

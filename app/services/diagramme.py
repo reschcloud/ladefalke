@@ -4,7 +4,8 @@
   „Weitere“ mit einer Linie beim Gesamtwert aller Personen; bei mehreren Monaten stattdessen Linien je Monat (dünn je Person
   mit eigener Farbe, dick für den Gesamtwert).
 
-- Monat: Tortendiagramme; sonst gestapelte Säulen mit einer Säule je Monat.
+- Monat: Tortendiagramme; sonst gestapelte Säulen mit einer Säule je Monat – bei mehr als HOECHSTENS_SPALTEN
+  Monaten je Quartal, darüber je Halbjahr bzw. Jahr (`buendeln`); ebenso die €/kWh-Linien.
 - Zurechnung wie in der Auswertung pro Fahrer:in (nur Ladekosten, Ladung zählt für die Person zum Ladezeitpunkt;
   Poolladungen ohne eindeutige Person, Gäste, Gebühren und Pauschalen sind nicht enthalten).
 - Die ANZAHL_FARBEN Personen mit den meisten kWh im Zeitraum bekommen eine eigene Farbe (für kWh und Kosten
@@ -23,10 +24,12 @@ from app.formatierung import geld, zahl
 from app.models import Ladeart, Ladevorgang, Msp
 from app.services.app_einstellungen import AppEinstellungen
 from app.services.aufloesung import stichtag_spalte
-from app.services.auswertung import MONATSNAMEN, Auswertung, Monatsteil, Zeitraum, auswerten, zeitbedingung, zeitraum_mit
+from app.services.auswertung import MONATE_JE_ART, MONATSNAMEN, Auswertung, Monatsteil, Zeitraum, auswerten, zeitbedingung, zeitraum_mit
 
 ANZAHL_FARBEN = 5
 NULL = Decimal(0)
+HOECHSTENS_SPALTEN = 36  # darüber werden die Monate zu Quartalen (Halbjahren, Jahren) zusammengefasst
+EINHEITEN = {"monat": "Monat", "quartal": "Quartal", "halbjahr": "Halbjahr", "jahr": "Jahr"}
 
 
 @dataclass
@@ -78,6 +81,29 @@ class Verteilung:
     def leer(self) -> bool:
         return not self.reihen
 
+    @property
+    def einheit(self) -> str:
+        """Was eine Säule bzw. ein Linienpunkt umfasst: „Monat“, „Quartal“, „Halbjahr“ oder „Jahr“."""
+        art = self.spalten[0][0].art if self.spalten and self.spalten[0][0] is not None else "monat"
+        return EINHEITEN.get(art, "Monat")
+
+
+def buendeln(spalten: list[tuple[Zeitraum, dict]]) -> list[tuple[Zeitraum, dict]]:
+    """Mehr als HOECHSTENS_SPALTEN Monate: zu Quartalen zusammenfassen, sind es dann noch zu viele, zu Halbjahren,
+    sonst zu Jahren (die Werte je Reihe addiert; angeschnittene Quartale am Rand enthalten nur ihre Monate)."""
+    if len(spalten) <= HOECHSTENS_SPALTEN:
+        return spalten
+    for art in ("quartal", "halbjahr", "jahr"):
+        gruppen: dict = {}
+        for m, werte in spalten:
+            g = zeitraum_mit(m.von, art)
+            ziel = gruppen.setdefault(g.von, (g, {}))[1]
+            for i, (kwh, kosten) in werte.items():
+                alt_kwh, alt_kosten = ziel.get(i, (NULL, NULL))
+                ziel[i] = (alt_kwh + kwh, alt_kosten + kosten)
+        if len(gruppen) <= HOECHSTENS_SPALTEN or art == "jahr":
+            return list(gruppen.values())
+
 
 def monate(z: Zeitraum) -> list[Zeitraum]:
     if z.art == "monat":
@@ -124,7 +150,7 @@ def _aufbauen(monate: list[tuple[Zeitraum, Auswertung]], eintraege, reihe_neu) -
             alt_kwh, alt_kosten = werte.get(i, (NULL, NULL))
             werte[i] = (alt_kwh + kwh, alt_kosten + kosten)
         spalten.append((m, werte))
-    return Verteilung(reihen, spalten, torte=monate[0][0].art == "monat" and len(monate) == 1), rangfolge, index
+    return Verteilung(reihen, buendeln(spalten), torte=monate[0][0].art == "monat" and len(monate) == 1), rangfolge, index
 
 
 def berechnen(db: Session, a: Auswertung, einst: AppEinstellungen,
@@ -230,9 +256,12 @@ class Saeulen:
 
 
 def monatsbeschriftungen(monate: list[Zeitraum]) -> list[str]:
-    """Achsenbeschriftung der Monatssäulen, ausgedünnt nach Länge (sonst überlagern sich die Texte):
+    """Achsenbeschriftung der Säulen, ausgedünnt nach Länge (sonst überlagern sich die Texte). Monate:
     bis 12 Monate jeder Monat („Jan“); bis 24 Quartalsanfänge, der Januar als Jahr („2025“, „Apr“, …); darüber nur
-    die Jahre am Januar, der erste Monat mit seinem Jahr, wenn bis zum nächsten Januar Platz ist. Leer = ohne Text."""
+    die Jahre am Januar, der erste Monat mit seinem Jahr, wenn bis zum nächsten Januar Platz ist. Gebündelte Spalten
+    (Quartal, Halbjahr, Jahr): `_buendel_beschriftungen`. Leer = ohne Text."""
+    if monate and monate[0].art != "monat":
+        return _buendel_beschriftungen(monate)
     if len(monate) <= 12:
         return [MONATSNAMEN[m.nr - 1][:3] for m in monate]
     if len(monate) <= 24:
@@ -240,6 +269,25 @@ def monatsbeschriftungen(monate: list[Zeitraum]) -> list[str]:
     texte = [str(m.jahr) if m.nr == 1 else "" for m in monate]
     if monate[0].nr != 1 and 13 - monate[0].nr >= 6:  # Jahr am Anfang nur mit Abstand zum nächsten Januar
         texte[0] = str(monate[0].jahr)
+    return texte
+
+
+def _buendel_beschriftungen(spalten: list[Zeitraum]) -> list[str]:
+    """Quartale bzw. Halbjahre: das erste des Jahres als Jahr, bei höchstens 12 Spalten die übrigen als „Q2“/„H2“;
+    die erste Spalte mit ihrem Jahr, wenn bis zum nächsten Jahresbeginn mindestens die Hälfte des Jahres Platz ist.
+    Jahre: jedes, bei vielen nur jedes zweite bzw. fünfte. Höchstens etwa 12 Texte."""
+    n = len(spalten)
+    if spalten[0].art == "jahr":
+        jeder = 1 if n <= 12 else 2 if n <= 24 else 5
+        return [str(z.jahr) if z.jahr % jeder == 0 or n <= 12 else "" for z in spalten]
+    je_jahr = 12 // MONATE_JE_ART[spalten[0].art]
+    zeichen = "Q" if spalten[0].art == "quartal" else "H"
+    jahre = len({z.jahr for z in spalten})
+    jeder = max(1, math.ceil(jahre / 12))  # höchstens etwa 12 Jahreszahlen
+    texte = [str(z.jahr) if z.nr == 1 and z.jahr % jeder == 0 else f"{zeichen}{z.nr}" if n <= 12 and z.nr != 1 else ""
+             for z in spalten]
+    if spalten[0].nr != 1 and jeder == 1 and je_jahr - spalten[0].nr + 1 >= je_jahr / 2:
+        texte[0] = str(spalten[0].jahr)
     return texte
 
 

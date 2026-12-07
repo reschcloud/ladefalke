@@ -264,7 +264,7 @@
       {% endfor %}
     </table>
   </div>
-  {% if not v.torte %}<div class="monate"><span class="klein">je Monat</span>{{ saeulen(v, feld, einheit, dia) }}</div>{% endif %}
+  {% if not v.torte %}<div class="monate"><span class="klein">je {{ v.einheit }}</span>{{ saeulen(v, feld, einheit, dia) }}</div>{% endif %}
 </div>
 {% endmacro %}
 

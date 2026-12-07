@@ -85,6 +85,23 @@ def prozent(anteil: Decimal | None, stellen: int = 0) -> str:
     return f"{zahl(Decimal(anteil) * 100, stellen)} %" if anteil is not None else "–"
 
 
+def grob(wert: Decimal | None) -> Decimal | None:
+    """Grob gerundet für Schätzwerte: auf das nächste Vielfache des halben führenden Zehners (mindestens 1),
+    z. B. 90,95 → 90, 3.580 → 3.500, 14.600 → 15.000, 349.246 → 350.000; das Vorzeichen bleibt."""
+    if wert is None:
+        return None
+    wert = Decimal(wert)
+    if abs(wert) < 10:
+        return wert.quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    schritt = Decimal(10) ** (abs(wert).adjusted()) / 2
+    return (wert / schritt).quantize(Decimal(1), rounding=ROUND_HALF_UP) * schritt
+
+
+def geld_grob(wert: Decimal | None) -> str:
+    """Schätzbetrag grob gerundet (`grob`) ohne Nachkommastellen, z. B. „3.500 €“."""
+    return geld(grob(wert), 0)
+
+
 def geld(wert: Decimal | None, stellen: int = 2) -> str:
     """1234.5 -> '1.234,50 €'; `stellen=0` für Summen in Kacheln („1.235 €“)."""
     return f"{zahl(wert, stellen)} €" if wert is not None else ""

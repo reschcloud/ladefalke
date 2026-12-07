@@ -63,9 +63,9 @@
   </div>
   {% if not v.torte %}
   <div class="diagramm-saeulen">
-    <p class="diagramm-zwischentitel"><small>Je Monat</small></p>
+    <p class="diagramm-zwischentitel"><small>Je {{ v.einheit }}</small></p>
     {% set g = dia.saeulen(v, feld) %}
-    <svg viewBox="0 0 {{ g.breite }} {{ g.hoehe }}" class="saeulen" role="img" aria-label="{{ titel | striptags }} je Monat">
+    <svg viewBox="0 0 {{ g.breite }} {{ g.hoehe }}" class="saeulen" role="img" aria-label="{{ titel | striptags }} je {{ v.einheit }}">
       {% for y, w in g.teilstriche %}
         <line x1="{{ g.links }}" x2="{{ g.breite }}" y1="{{ y }}" y2="{{ y }}" class="{{ 'achse' if loop.first else 'gitter' }}"/>
         <text x="{{ g.links - 8 }}" y="{{ y + 4 }}" class="achsentext" text-anchor="end">{{ w | zahl(0) }}</text>
@@ -114,7 +114,7 @@
     </svg>
   {% else %}{% set l = dia.preis_linien(v) %}
   <div class="preislinien-koerper">
-    <svg viewBox="0 0 {{ l.breite }} {{ l.hoehe }}" class="preislinien" role="img" aria-label="€/kWh je Monat">
+    <svg viewBox="0 0 {{ l.breite }} {{ l.hoehe }}" class="preislinien" role="img" aria-label="€/kWh je {{ v.einheit }}">
       {% for y, w in l.teilstriche %}
         <line x1="{{ l.links }}" x2="{{ l.breite }}" y1="{{ y }}" y2="{{ y }}" class="{{ 'achse' if loop.first else 'gitter' }}"/>
         <text x="{{ l.links - 8 }}" y="{{ y + 4 }}" class="achsentext" text-anchor="end">{{ w | zahl(2) }}</text>
