@@ -266,6 +266,7 @@ Ladevorgangsliste: unter dem Kennzeichen die Person beim Laden (Regel wie in der
 - *Fehlt:* Jeder MSP mit aktiven Ladekarten erwartet ab seinem ersten Eintrag mindestens einen Eintrag pro Monat (Ladevorgang, Gebühr oder Rechnung mit passendem Abrechnungszeitraum). DCS rechnet je Karte ab und erwartet das je aktiver Karte ab deren erstem Eintrag; fehlende Karten werden aufgelistet. Erwartet wird nur in Monaten, in denen die Karte (bzw. beim MSP mindestens eine seiner Karten) einer Person oder einem Fahrzeug zugeordnet war – eine Zuordnung an einem Tag des Monats genügt; Karten ohne Zuordnung im Monat werden weder gemeldet noch mitgezählt.
 - *Hinweis* (kein sicherer Fehler): Fahrzeuge bzw. Fahrer:innen mit Zuordnung im Monat, aber ohne Ladung; Ladevorgänge ohne Fahrzeug.
 - Der laufende Monat gilt als „noch offen“; künftige Monate werden nicht geprüft.
+- *Prozent* (Zeile im Dashboard): „Daten zu x % vollständig – Lücken in n von m Monaten“; x = vorhandene ÷ erwartete Einträge (je MSP und Monat, bei Abrechnung je Ladekarte je Karte), abgerundet (eine Lücke ist nie „100 %“); Hinweise und der laufende Monat zählen nicht. Tooltip und aufgeklappter Text nennen „x von y erwarteten Einträgen“.
 
 Bei unplausiblen Ladevorgängen verlinkt der Hinweis das Originaldokument (Anzeige im Browser, neuer Tab).
 

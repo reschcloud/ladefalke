@@ -110,16 +110,28 @@ def test_laufender_monat_offen_und_zukunft_fehlt(db, daten):
     assert _pruefen(db, zeitraum("monat", 2027, 1)).monate == []
 
 
+def test_prozent_erwarteter_eintraege(db, daten):
+    """Prozent = vorhandene ÷ erwartete Einträge (je MSP bzw. je Karte), abgerundet; Hinweise zählen nicht."""
+    q3 = _pruefen(db, zeitraum("quartal", 2026, 3))
+    assert [(m.erwartet, m.fehlend) for m in q3.monate] == [(0, 0), (3, 0), (3, 1)]  # Juli: noch nichts erwartet
+    assert (q3.erwartet, q3.vorhanden, q3.prozent) == (6, 5, 83)
+    assert q3.hinweise > 0  # Fahrzeug B ohne Ladung – ändert die Prozent nicht
+    okt = _pruefen(db, zeitraum("monat", 2026, 10))
+    assert (okt.erwartet, okt.vorhanden, okt.prozent) == (4, 2, 50)
+    assert _pruefen(db, zeitraum("monat", 2026, 11)).prozent is None  # laufender Monat zählt nicht
+
+
 def test_vor_dem_ersten_eintrag_nichts_erwartet(db, daten):
     assert _pruefen(db, zeitraum("monat", 2026, 7)).monate[0].luecken == []
 
 
 def test_dashboard_zeigt_vollstaendigkeit(angemeldet, db, daten):
     text = angemeldet.get("/?art=monat&jahr=2026&nr=10").text
-    assert "Daten unvollständig" in text and "1 von 3 Karten ohne Eintrag" in text
+    assert "Daten zu 50 % vollständig" in text and "1 von 3 Karten ohne Eintrag" in text  # 2 von 4 erwartet
     assert f'href="/stammdaten/ladekarten/{daten["k2"].id}"' in text and "V-A 1" in text
     text = angemeldet.get("/?art=quartal&jahr=2026&nr=3").text
-    assert "in 1 von 3 Monaten" in text  # Juli ok, August ok, September fehlt (Wien Energie)
+    assert "Daten zu 83 % vollständig – Lücken in 1 von 3 Monaten" in text  # Sept. fehlt Wien Energie: 5 von 6
+    assert "5 von 6 erwarteten Einträgen vorhanden" in text
 
 
 def test_schnitt_nur_vollstaendige_monate(db, daten):

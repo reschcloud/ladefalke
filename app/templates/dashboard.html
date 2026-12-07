@@ -144,9 +144,9 @@
 {% if v.monate %}
 {% set mehrere = v.monate | length > 1 %}
 <details class="vollstaendigkeit {{ v.status }}">
-  <summary>
-    {% if v.status == "fehlt" %}{{ icon("warnung") }} Daten unvollständig
-      {%- if mehrere %} in {{ v.unvollstaendig | length }} von {{ v.monate | length }} Monaten{% endif %}
+  <summary{% if v.erwartet %} title="{{ v.vorhanden }} von {{ v.erwartet }} erwarteten Einträgen vorhanden (ohne Hinweise und laufenden Monat)"{% endif %}>
+    {% if v.status == "fehlt" %}{{ icon("warnung") }} Daten zu {{ v.prozent }} % vollständig
+      {%- if mehrere %} – Lücken in {{ v.unvollstaendig | length }} von {{ v.monate | length }} Monaten{% endif %}
     {% elif v.status == "offen" %}{{ icon("offen") }} Noch offen (laufender Monat)
     {% else %}{{ icon("ok") }} Daten vollständig{% endif %}
     {% if v.hinweise %}<small>· {{ v.hinweise }} Hinweis{{ "e" if v.hinweise != 1 }}</small>{% endif %}
@@ -162,7 +162,7 @@
   {% else %}
     {{ monat_details(v.monate[0]) }}
   {% endif %}
-  <p><small>Erwartet wird je {{ MSP }} mit aktiven Ladekarten ab dem ersten Eintrag mindestens ein Eintrag pro Monat
+  <p><small>{% if v.erwartet %}Vorhanden: {{ v.vorhanden }} von {{ v.erwartet }} erwarteten Einträgen ({{ v.prozent }} %). {% endif %}Erwartet wird je {{ MSP }} mit aktiven Ladekarten ab dem ersten Eintrag mindestens ein Eintrag pro Monat
     (Ladevorgang, Gebühr oder Rechnung); bei {{ MSP }}, die je Ladekarte abrechnen, je Karte. Nur Monate, in denen
     eine Karte einer Person oder einem Fahrzeug zugeordnet war, zählen. Hinweise: Fahrzeuge bzw. Fahrer:innen mit Zuordnung im Monat,
     aber ohne Ladung, und Ladevorgänge ohne Fahrzeug.</small></p>

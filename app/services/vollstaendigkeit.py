@@ -70,6 +70,8 @@ class MonatsStatus:
     fahrzeuge_ohne: list[Fahrzeug] = field(default_factory=list)
     fahrer_ohne: list[Fahrer] = field(default_factory=list)
     ohne_fahrzeug: int = 0  # Ladevorgänge ohne Fahrzeug
+    erwartet: int = 0  # erwartete Einträge (je MSP bzw. je Karte bei Abrechnung je Ladekarte) – ohne Hinweise
+    fehlend: int = 0  # davon ohne Eintrag
 
     @property
     def label(self) -> str:
@@ -96,6 +98,20 @@ class Vollstaendigkeit:
     @property
     def hinweise(self) -> int:
         return sum(m.hinweise for m in self.monate)
+
+    @property
+    def erwartet(self) -> int:
+        return sum(m.erwartet for m in self.monate if not m.offen)
+
+    @property
+    def vorhanden(self) -> int:
+        return self.erwartet - sum(m.fehlend for m in self.monate if not m.offen)
+
+    @property
+    def prozent(self) -> int | None:
+        """Anteil der vorhandenen an den erwarteten Einträgen in ganzen Prozent, abgerundet (eine Lücke ist nie
+        „100 %“); ohne Erwartung None. Hinweise und der laufende Monat zählen nicht."""
+        return self.vorhanden * 100 // self.erwartet if self.erwartet else None
 
     @property
     def status(self) -> str:
@@ -193,14 +209,19 @@ def pruefen(db: Session, z: Zeitraum, einst: AppEinstellungen, heute: date | Non
             if msp.abrechnung_je_karte:
                 erwartet = [k for k in karten if karten_monate.get(k.id) and min(karten_monate[k.id]) <= m]
                 fehlend = [k for k in erwartet if m not in karten_monate[k.id]]
+                st.erwartet += len(erwartet)
+                st.fehlend += len(fehlend)
                 if fehlend:
                     from calendar import monthrange
                     from app.services.kartenanzeige import fuer_zeitraum
                     ende = m.replace(day=monthrange(m.year, m.month)[1])
                     st.luecken.append(MspLuecke(msp, fehlend, len(erwartet),
                                                 fuer_zeitraum(db, fehlend, m, ende)))
-            elif msp_monate.get(msp.id) and min(msp_monate[msp.id]) <= m and m not in msp_monate[msp.id]:
-                st.luecken.append(MspLuecke(msp))
+            elif msp_monate.get(msp.id) and min(msp_monate[msp.id]) <= m:
+                st.erwartet += 1
+                if m not in msp_monate[msp.id]:
+                    st.fehlend += 1
+                    st.luecken.append(MspLuecke(msp))
 
         fahrzeuge = {z.fahrzeug.id: z.fahrzeug for z in zff if _im_monat(z.gueltig_ab, z.gueltig_bis, m)}
         fahrzeuge |= {z.fahrzeug.id: z.fahrzeug for z in zk
