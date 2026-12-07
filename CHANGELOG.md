@@ -3,6 +3,25 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.25.1 – 07.12.2026
+
+### Geändert
+
+- **Installationsbezeichnung neben dem Logo.** Das Logo „Ladefalke / resch.cloud“ bleibt jetzt unverändert; die
+  Bezeichnung aus `INSTALLATION_NAME` steht getrennt daneben (Kopfleiste bzw. Seitenleiste, Anmeldeseite,
+  PDF-Kopfzeile, Flottenbilanz vor dem Zeitraum). Angezeigt werden höchstens 30 Zeichen, längere enden mit „…“ –
+  Tooltip, Mail-Betreff und Dateinamen behalten den vollen Namen.
+- **Grobe Rundung der gesparten Tankkosten:** Beträge, die mit 1 beginnen, werden auf zwei Stellen gerundet
+  (18.900 → 19.000 statt 20.000, 1.234 → 1.200); sonst wie bisher (3.580 → 3.500, 349.246 → 350.000).
+
+### Behoben
+
+- Auf dem Handy brach der „Menü“-Knopf neben einer Installationsbezeichnung zweizeilig um.
+
+### Beim Update beachten
+
+- nichts.
+
 ## v1.25.0 – 07.12.2026
 
 ### Neu
