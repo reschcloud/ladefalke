@@ -95,7 +95,7 @@ def test_operator_alles_ausser_verwaltung(rollen, db):
     seite = operator.get("/").text
     assert 'href="/benutzer"' not in seite and 'class="nur-lesen"' not in seite and 'class="als-admin"' not in seite
     admin_seite = rollen["admin"].get("/einstellungen").text
-    assert 'href="/benutzer"' in admin_seite and '<body hx-boost="true" class="als-admin menue-links">' in admin_seite  # rote Leiste
+    assert 'href="/benutzer"' in admin_seite and '<body hx-boost="true" class="als-admin menue-links">' in admin_seite  # Klasse für nur-Admin-Bereiche
     assert "einstellungen-nur-lesen" not in admin_seite and 'disabled title="Nur für Admins' not in admin_seite
 
 

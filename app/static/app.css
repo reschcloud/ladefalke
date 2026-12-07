@@ -645,9 +645,6 @@ body.nur-lesen article[data-schreiben] { border-style: dashed; }
 .marker.rolle-operator { background: var(--ok-flaeche); }
 .marker.rolle-viewer { background: #6b7079; }
 .marker[class*="rolle-"] { color: #fff; }  /* feste Grundfarben: im Dunkelmodus sonst dunkel auf dunkel */
-/* Als Admin angemeldet: dünne rote Leiste am oberen Fensterrand (unter der Statusleiste von Mobilgeräten) */
-body.als-admin::before { content: ""; position: fixed; z-index: 1000; left: 0; right: 0;
-  top: env(safe-area-inset-top, 0px); height: 3px; background: var(--gefahr-flaeche); pointer-events: none; }
 /* Einstellungen für Nicht-Admins: nur lesen */
 
 fieldset.einstellungen-felder { margin: 0; padding: 0; border: 0; }
@@ -677,7 +674,7 @@ body > main > h1.klebt, body > main > .kopf.klebt {
 
 /* ---------------------------------------------------------------- Menüleiste: klebt oben, Inhalt dahinter unscharf */
 /* Die Leiste ist so breit wie der Inhalt; ::before legt eine fensterbreite, halbtransparente, weichzeichnende Fläche
-   dahinter. z-index unter der Vollbild-Karte (1000) und der Admin-Leiste. Etwas schmaler als Picos Standard. */
+   dahinter. z-index unter der Vollbild-Karte (1000). Etwas schmaler als Picos Standard. */
 body > header.container { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 900; }
 body > header.container::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%;
   width: 100vw; transform: translateX(-50%);

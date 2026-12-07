@@ -108,7 +108,7 @@ Benutzer:innen legt ein Admin unter „Benutzer:innen“ (Menü rechts) an:
 
 | Rolle | Darf |
 |---|---|
-| Admin | alles, auch Einstellungen ändern und Benutzerverwaltung (rote Leiste oben im Fenster) |
+| Admin | alles, auch Einstellungen ändern und Benutzerverwaltung |
 | Operator | alles außer Einstellungen und MSP ändern sowie Benutzerverwaltung |
 | Viewer | nur lesen (inkl. Exporte und Originaldokumente) |
 
