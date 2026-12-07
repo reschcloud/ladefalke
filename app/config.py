@@ -28,6 +28,9 @@ class Einstellungen(BaseSettings):
     # Quelltext dieser Installation (EUPL-1.2, Art. 5: auch wer die App anderen über das Netz bereitstellt, nennt
     # den Ort des Quelltexts) – wer eine veränderte Version betreibt, trägt hier die Adresse des eigenen Quelltexts ein
     quelltext_url: str = "https://github.com/reschcloud/ladefalke"
+    # Bezeichnung dieser Installation (z. B. Firmenname): unter dem Logo (App, Anmeldung, PDF-Reports), im Browser-Tab,
+    # im Betreff der Mails und in Dateinamen der Downloads; leer = wie bisher („resch.cloud“ unter dem Logo)
+    installation_name: str = ""
 
 
 @lru_cache

@@ -28,6 +28,7 @@ from fastapi import HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.formatierung import datei_praefix
 from app.config import einstellungen
 from sqlalchemy import and_, func, select
 
@@ -114,7 +115,7 @@ def zuordnungen(db: Session, stichtag) -> bytes:
 
 
 def zuordnungen_dateiname(stichtag) -> str:
-    return f"ladefalke-zuordnungen-{stichtag:%Y-%m-%d}.pdf"
+    return f"{datei_praefix()}-zuordnungen-{stichtag:%Y-%m-%d}.pdf"
 
 
 def als_jpg(pdf: bytes, seite: int, breite_px: int = 3840) -> bytes:
@@ -212,7 +213,7 @@ def _kurz(text: str) -> str:
 
 
 def dateiname(z: Zeitraum, art: str, name: str | None = None) -> str:
-    teile = ["ladefalke", art] + ([_kurz(name)] if name else []) + [_kurz(z.label)]
+    teile = [datei_praefix(), art] + ([_kurz(name)] if name else []) + [_kurz(z.label)]
     return "-".join(teile) + ".pdf"
 
 

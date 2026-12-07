@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titel %}Der elektrische Fuhrpark im Blick{% endblock %} · Ladefalke</title>
+  <title>{% block titel %}Der elektrische Fuhrpark im Blick{% endblock %}{% if installation() %} · {{ installation() }}{% endif %} · Ladefalke</title>
   <link rel="stylesheet" href="/static/pico.min.css?v={{ static_version }}">
   <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
   <link rel="icon" href="/static/favicon.svg?v={{ static_version }}" type="image/svg+xml">
@@ -896,7 +896,7 @@
   {% if ich %}
   <header class="container">
     <nav>
-      <ul><li><a href="/" class="marke" title="Ladefalke – Der elektrische Fuhrpark im Blick">{{ m.falke() }}<span class="marke-text"><strong>Ladefalke</strong><small>resch.cloud</small></span></a></li>
+      <ul><li><a href="/" class="marke" title="Ladefalke – Der elektrische Fuhrpark im Blick">{{ m.falke() }}<span class="marke-text"><strong>Ladefalke</strong><small{% if installation() %} title="{{ installation() }}"{% endif %}>{{ installation() or "resch.cloud" }}</small></span></a></li>
         <li class="menue-knopf-eintrag"><button type="button" class="menue-knopf outline secondary" aria-expanded="false"
           aria-controls="hauptmenue" onclick="const h = this.closest('header'); this.setAttribute('aria-expanded', String(h.classList.toggle('menue-offen')))">{{ icon("menue") }}Menü</button></li></ul>
       <ul id="hauptmenue">

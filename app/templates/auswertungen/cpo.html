@@ -42,7 +42,7 @@
 <div class="kacheln">
   <div class="kachel"><span class="kachel-zahl">{{ icon("vorgaenge") }}{{ s.anzahl }}</span><span>Ladevorgänge</span>
     {%- set pro_tag = a.zeitraum.pro_tag(s.anzahl) %}
-    {% if pro_tag is not none %}<small class="pro-tag" title="Ø Ladevorgänge je Tag über {{ a.zeitraum.tage_bisher }} Tage">Ø {{ pro_tag | zahl(1) }} pro Tag</small>{% endif %}
+    {% if pro_tag is not none %}<small class="pro-tag" title="Ø Ladevorgänge je Tag über {{ a.zeitraum.tage_bisher }} Tage">Ø {{ pro_tag | schnitt }} pro Tag</small>{% endif %}
     {% if d.code %}<small>{{ vorgaenge_link() }} alle anzeigen</small>{% endif %}</div>
   <div class="kachel"><span class="kachel-zahl">{{ b.geschaetzt_hinweis(s) }}{{ s.kwh | zahl(0) }}</span><span>kWh</span></div>
   <div class="kachel"><span class="kachel-zahl">{{ s.kosten | geld(0) }}</span><span>Kosten</span></div>

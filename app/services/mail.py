@@ -96,12 +96,25 @@ def senden(db: Session, an: str | list[str], betreff: str, text: str,
     """Nachricht senden; `anhaenge`: (Dateiname, Inhalt, MIME-Typ wie „application/pdf“). Schreibt einen
     Protokolleintrag (gesendet bzw. fehlgeschlagen); speichern muss der Aufrufer."""
     empfaenger = [an] if isinstance(an, str) else list(an)
+    betreff = mit_installation(betreff)
     try:
         _senden(db, empfaenger, betreff, text, anhaenge)
     except MailFehler as e:
         _protokollieren(db, empfaenger, betreff, anhaenge, str(e))
         raise
     _protokollieren(db, empfaenger, betreff, anhaenge, None)
+
+
+def mit_installation(betreff: str) -> str:
+    """Installationsbezeichnung (.env) in den Betreff: „Ladefalke – …“ wird „Ladefalke (Muster GmbH) – …“, sonst
+    angehängt („Dein Ladereport Q3 2026 (Muster GmbH)“); ohne Bezeichnung unverändert."""
+    from app.formatierung import installation
+    name = installation()
+    if not name or f"({name})" in betreff:
+        return betreff
+    if betreff.startswith("Ladefalke "):
+        return f"Ladefalke ({name}){betreff[len('Ladefalke'):]}"
+    return f"{betreff} ({name})"
 
 
 def _groesse(n: int) -> str:
@@ -124,7 +137,11 @@ def _senden(db: Session, empfaenger: list[str], betreff: str, text: str, anhaeng
     if fehlt := k.fehlt:
         raise MailFehler(fehlt)
     nachricht = EmailMessage()
-    nachricht["From"] = formataddr((k.absender_name, k.absender)) if k.absender_name else k.absender
+    from app.formatierung import installation
+    absender_name = k.absender_name  # Standard „Ladefalke“ bzw. leer: mit Installationsbezeichnung ergänzt
+    if installation() and absender_name in ("", "Ladefalke"):
+        absender_name = f"Ladefalke ({installation()})"
+    nachricht["From"] = formataddr((absender_name, k.absender)) if absender_name else k.absender
     nachricht["To"] = ", ".join(empfaenger)
     if k.antwort_an:
         nachricht["Reply-To"] = k.antwort_an

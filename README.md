@@ -97,6 +97,10 @@ location / {
 Das Sitzungs-Cookie wird nur über HTTPS gesendet (`COOKIE_SECURE=true`); nur für einen reinen HTTP-Testbetrieb
 ohne Proxy auf `false` setzen.
 
+**Installationsbezeichnung:** `INSTALLATION_NAME` in `.env` (z. B. `INSTALLATION_NAME=Muster GmbH`) erscheint
+unter dem Logo (App, Anmeldung, PDF-Reports), im Browser-Tab, im Mail-Betreff und in den Dateinamen der Downloads;
+nach dem Ändern `docker compose up -d`.
+
 ## Benutzer:innen und Rollen
 
 Konten verwaltet die App selbst (Passwörter als scrypt-Hash); in `.env` steht kein Admin-Passwort. Weitere

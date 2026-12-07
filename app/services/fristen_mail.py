@@ -14,7 +14,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.formatierung import datum, spanne
+from app.formatierung import datei_praefix, datum, spanne
 from app.models import Benutzer, FristMeldung
 from app.services import app_einstellungen, fristen, mail, reports
 from app.services.fristen import Frist
@@ -97,7 +97,7 @@ def senden(db: Session, jetzt: datetime) -> list[str]:
         betreff, text = mail_text(b, neu, len(alle), _gruss(db))
         try:
             mail.senden(db, b.email, betreff, text,
-                        [(f"ladefalke-offene-aufgaben-{stand.von:%Y-%m-%d}.pdf", pdf, "application/pdf")])
+                        [(f"{datei_praefix()}-offene-aufgaben-{stand.von:%Y-%m-%d}.pdf", pdf, "application/pdf")])
         except mail.MailFehler as fehler:
             _protokoll(db, "fristen", stand, b.name, b.email, False, str(fehler), "automatisch", None, benutzer_id=b.id)
             continue  # nächster Versuch bei der nächsten Prüfung

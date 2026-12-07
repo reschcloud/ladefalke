@@ -1014,7 +1014,8 @@ main .einstellung-gruppe .tabelle { border: 0; box-shadow: none; padding: 0; bac
 label.haken.klein { font-size: var(--schrift-m); margin-top: .35rem; }
 /* Marke: „Ladefalke“ mit „resch.cloud“ klein darunter */
 nav .marke .marke-text { display: inline-flex; flex-direction: column; line-height: 1.05; }
-nav .marke .marke-text small { font-size: .62rem; font-weight: 400; color: var(--pico-muted-color); letter-spacing: .03em; }
+nav .marke .marke-text small { font-size: .62rem; font-weight: 400; color: var(--pico-muted-color); letter-spacing: .03em;
+  max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  /* lange Installationsbezeichnung */
 hgroup.login-titel > p.login-herkunft { font-size: .68rem; letter-spacing: .05em; margin-top: .35rem; opacity: .85; }
 /* Reports-Seite */
 .report-karte { margin-bottom: 1.5rem; }

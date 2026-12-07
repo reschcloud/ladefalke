@@ -26,7 +26,8 @@ templates.env.filters.update(
     zahl=formatierung.zahl,
     anzahl=formatierung.anzahl,  # {{ n | anzahl("Ladevorgang") }} → „1 Ladevorgang“ / „3 Ladevorgänge“
     geld=formatierung.geld,
-    geld_grob=formatierung.geld_grob,  # Schätzwerte (Tankkosten gespart): 3.580 → „3.500 €“
+    geld_grob=formatierung.geld_grob,
+    schnitt=formatierung.schnitt,  # Ø pro Tag: 0,03 statt 0,0  # Schätzwerte (Tankkosten gespart): 3.580 → „3.500 €“
     monat=formatierung.monat,
     dauer=formatierung.dauer,
     vor_tagen=formatierung.vor_tagen,
@@ -47,6 +48,7 @@ templates.env.globals["release_seite"] = aktualisierung.release_seite  # GitHub-
 templates.env.globals["server_warnung"] = hostinfo.zu_hoch  # Last/Speicherplatz über der Grenze (roter Punkt)
 templates.env.globals["server_grenze"] = hostinfo.GRENZE
 templates.env.globals["quelltext_url"] = lambda: einstellungen().quelltext_url  # Footer (EUPL-1.2, Art. 5)
+templates.env.globals["installation"] = formatierung.installation  # Bezeichnung aus .env (INSTALLATION_NAME)
 
 
 def datumzeit_lokal(wert, sekunden: bool = False) -> str:

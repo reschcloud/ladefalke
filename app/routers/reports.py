@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.formatierung import datei_praefix
 from app.db import get_db
 from app.models import Benutzer, Fahrer
 from app.routers.auswertungen import zeitraum_navigation
@@ -120,7 +121,7 @@ def zuordnungen(stichtag: str = "", db: Session = Depends(get_db)):
 @router.get("/offene-aufgaben.pdf")
 def offene_aufgaben(db: Session = Depends(get_db)):
     from app.config import heute
-    return reports.antwort(reports.offene_aufgaben(db), f"ladefalke-offene-aufgaben-{heute():%Y-%m-%d}.pdf")
+    return reports.antwort(reports.offene_aufgaben(db), f"{datei_praefix()}-offene-aufgaben-{heute():%Y-%m-%d}.pdf")
 
 
 @router.get("/fahrer/{fahrer_id}.pdf")

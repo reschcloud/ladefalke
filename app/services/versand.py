@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import jetzt_lokal as _jetzt
-from app.formatierung import geld, zahl
+from app.formatierung import datei_praefix, geld, zahl
 from app.models import Benutzer, Fahrer, ReportVersand
 from app.services import app_einstellungen, mail, reports
 from app.services.auswertung import Zeitraum, auswerten, vormonat, zeitraum_mit
@@ -125,7 +125,7 @@ def _inhalt(db: Session, art: str, z) -> tuple[str, list[tuple[str, bytes, str]]
         zahlen = aufgaben_zahlen(offen.fuer_report(db))
         satz = ("Offen sind: " + ", ".join(zahlen) + ".") if zahlen else "Derzeit ist nichts offen."
         return (f"Ladefalke – Offene Aufgaben ({z.label})",
-                [(f"ladefalke-offene-aufgaben-{z.von:%Y-%m-%d}.pdf", reports.offene_aufgaben(db), "application/pdf")], satz)
+                [(f"{datei_praefix()}-offene-aufgaben-{z.von:%Y-%m-%d}.pdf", reports.offene_aufgaben(db), "application/pdf")], satz)
     erzeugen = {"zusammenfassung": reports.zusammenfassung, "karten_cpo": reports.karten_cpo,
                 "flottenbilanz": reports.flottenbilanz}[art]
     name = {"karten_cpo": "karten-cpo"}.get(art, art)
@@ -314,7 +314,7 @@ def aufgaben_senden(db: Session, benutzer_ids: list[int], ausgeloest: str = "man
         betreff, text = aufgaben_text(b, stand, zahlen, gruss)
         try:
             mail.senden(db, b.email, betreff, text,
-                        [(f"ladefalke-offene-aufgaben-{stand.von:%Y-%m-%d}.pdf", pdf, "application/pdf")])
+                        [(f"{datei_praefix()}-offene-aufgaben-{stand.von:%Y-%m-%d}.pdf", pdf, "application/pdf")])
         except mail.MailFehler as e:
             ergebnis.fehler.append((b.name, str(e)))
             _protokoll(db, "aufgaben", stand, b.name, b.email, False, str(e), ausgeloest, von, benutzer_id=b.id)

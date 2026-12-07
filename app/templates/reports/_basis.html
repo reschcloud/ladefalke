@@ -129,7 +129,7 @@
 <body>
 <div class="kopf">
   <img src="ladefalke.svg" alt="">
-  <span class="marke">Ladefalke<small>resch.cloud</small></span>
+  <span class="marke">Ladefalke<small>{{ installation() or "resch.cloud" }}</small></span>
   <span>{% block kopf %}{% endblock %}</span>
   <span class="rechts">{% block kopf_rechts %}{{ z.von | datum }} – {{ z.bis | datum }}{% endblock %}</span>
 </div>
@@ -157,7 +157,7 @@
 {% set sn = schnitt %}
 <div class="kacheln{{ ' drei' if drei }}">
   <div class="kachel"><span class="zahl">{{ icon("vorgaenge") }}{{ s.anzahl }}</span><span class="text">Ladevorgänge</span>
-    {%- set pt = z.pro_tag(s.anzahl) %}{% if pt is not none %}<span class="vgl">Ø {{ pt | zahl(1) }} pro Tag</span>{% endif %}
+    {%- set pt = z.pro_tag(s.anzahl) %}{% if pt is not none %}<span class="vgl">Ø {{ pt | schnitt }} pro Tag</span>{% endif %}
     {% if sn %}<span class="vgl">Ø {{ sn.anzahl | zahl(1) }} {{ sn.text }}</span>{% endif %}
     {% if v %}{{ abweichung(v.anzahl, v.basis) }}{% endif %}</div>
   <div class="kachel"><span class="zahl">{{ s.kwh | zahl(0) }}</span><span class="text">kWh{% if s.kwh_geschaetzt %} (≈ {{ s.anteil_geschaetzt | prozent }} geschätzt){% endif %}</span>

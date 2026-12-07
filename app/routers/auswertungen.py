@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.formatierung import datei_praefix, installation
 from app.db import get_db
 from app.services import app_einstellungen, diagramme, kennzahlen
 from app.config import heute
@@ -187,8 +188,9 @@ def tabelle(a: Auswertung, name: str, cpo: str = "") -> Tabelle:
 def datei_antwort(t: Tabelle, format_: str) -> Response:
     if format_ not in MEDIENTYPEN:
         raise HTTPException(404, "Unbekanntes Format")
+    praefix = f"{datei_praefix()}-" if installation() else ""  # mit Installationsbezeichnung, sonst wie bisher
     return Response(inhalt(t, format_), media_type=MEDIENTYPEN[format_],
-                    headers={"Content-Disposition": f'attachment; filename="{t.name}.{format_}"'})
+                    headers={"Content-Disposition": f'attachment; filename="{praefix}{t.name}.{format_}"'})
 
 
 @router.get("/export/{name}.{format_}")

@@ -85,6 +85,28 @@ def prozent(anteil: Decimal | None, stellen: int = 0) -> str:
     return f"{zahl(Decimal(anteil) * 100, stellen)} %" if anteil is not None else "–"
 
 
+def schnitt(wert: Decimal | None) -> str:
+    """Kleiner Durchschnitt (Ø Ladevorgänge pro Tag): eine Nachkommastelle, unter 0,1 zwei (0,03 statt 0,0)."""
+    if wert is None:
+        return ""
+    return zahl(wert, 2 if 0 < abs(wert) < Decimal("0.1") else 1)
+
+
+def installation() -> str:
+    """Bezeichnung der Installation aus `.env` (INSTALLATION_NAME), leer = keine."""
+    from app.config import einstellungen
+    return einstellungen().installation_name.strip()
+
+
+def datei_praefix() -> str:
+    """Anfang von Dateinamen der Downloads: „ladefalke“, mit Installationsbezeichnung „ladefalke-muster-gmbh“."""
+    import re
+    import unicodedata
+    name = unicodedata.normalize("NFKD", installation().replace("ß", "ss")).encode("ascii", "ignore").decode()
+    name = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return f"ladefalke-{name}" if name else "ladefalke"
+
+
 def grob(wert: Decimal | None) -> Decimal | None:
     """Grob gerundet für Schätzwerte: auf das nächste Vielfache des halben führenden Zehners (mindestens 1),
     z. B. 90,95 → 90, 3.580 → 3.500, 14.600 → 15.000, 349.246 → 350.000; das Vorzeichen bleibt."""
