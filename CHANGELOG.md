@@ -4,6 +4,33 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.28.0 – 09.12.2026
+
+### Neu
+
+- **`setup.sh` mit Befehlen:** `./setup.sh update [X.Y.Z]`, `./setup.sh rollback`, `./setup.sh status`,
+  `./setup.sh backup` und `./setup.sh help`. Vor jedem Update legt das Skript eine Sicherung an (App-Sicherung plus
+  `.env` und `compose.yaml` in `backups/`); wird die neue Version nicht bereit, bietet es an, auf die vorige Version
+  samt Daten zurückzugehen. Es bietet nur Releases an, deren Image schon veröffentlicht ist. Die bisherigen Aufrufe
+  (`sh setup.sh --update`, `--ja`, `--ohne-start`) funktionieren weiter.
+- **Update-Prüfung abschaltbar per `.env`:** `LADEFALKE_UPDATE_CHECK=false` schaltet das tägliche Nachsehen nach neuen
+  Versionen ab, unabhängig von der Einstellung unter Einstellungen → System („Jetzt nachsehen“ geht weiterhin).
+- **Release-Notes je Version** unter `docs/release-notes/`; `CHANGELOG.md` wird daraus erzeugt.
+- **Lizenzangaben:** `THIRD_PARTY_NOTICES.md` nennt alle mitgelieferten Fremdbestandteile (Bibliotheken, Icons,
+  Kartendaten) mit Lizenz; die Lizenztexte liegen unter `LICENSES/`.
+
+### Geändert
+
+- README neu gegliedert: Schnellstart, Update, Funktionen, Konfiguration, Betrieb, Entwicklung.
+- Hinweise in der Oberfläche nennen `./setup.sh update` statt `sh setup.sh`.
+
+### Beim Update beachten
+
+- Nichts – das Update mit dem bisherigen `sh setup.sh` erneuert das Skript selbst.
+- Danach einmal `chmod +x setup.sh` im Installationsordner, damit `./setup.sh …` geht (sonst `sh setup.sh …`).
+- `./setup.sh rollback` braucht die Sicherung, die das neue Skript vor einem Update anlegt – es steht also erst ab dem
+  nächsten Update zur Verfügung.
+
 ## v1.27.0 – 09.12.2026
 
 ### Neu
