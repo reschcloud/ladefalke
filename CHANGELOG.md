@@ -4,6 +4,18 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.28.1 – 09.12.2026
+
+### Behoben
+
+- Beim selbst gebauten Image (Entwicklungs-Checkout, `docker compose up -d --build`) bleiben Sicherungen aus
+  `backups/`, Zwischenstände von Updates (`*.before-update`), Datenbank-Dumps sowie Schlüssel- und Zertifikatsdateien
+  jetzt sicher außen vor. Die veröffentlichten Images waren davon nicht betroffen.
+
+### Beim Update beachten
+
+- Nichts.
+
 ## v1.28.0 – 09.12.2026
 
 ### Neu
