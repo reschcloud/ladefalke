@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Vorsteuerabzug je Unternehmen statt je Fahrzeug (ADR 0025): Spalte fahrzeug.vorsteuer_prozent entfällt, die
 Einstellung „vorsteuer_standard“ heißt jetzt „vorsteuer_prozent“ und gilt für alle Posten
 

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Einstellungen: Stichtag, Topliste, Plausibilität, Vorgaben der kWh-Schätzung, Strompreis-Vorbelegung, Reports,
 E-Mail, Protokoll und Syslog, Backup."""
 import re

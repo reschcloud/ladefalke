@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Heatmap im Dashboard: öffentliche Ladevorgänge je verortetem Ladeort (Raumbezug Phase 4)."""
 from datetime import datetime
 from decimal import Decimal

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Zeitleiste der Zuordnungen Fahrer:in ↔ Fahrzeug (Gantt-Ansicht), in beide Richtungen:
 
 - nach="fahrzeug": je Fahrzeug eine Zeile, die Fahrer:innen als Balken;

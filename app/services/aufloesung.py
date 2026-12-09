@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Fahrzeugauflösung je Ladevorgang (SPEC Abschnitt 5).
 
 Karte → Fahrzeug direkt oder Karte → Fahrer:in → Fahrzeug, jeweils gültig am Stichtag.

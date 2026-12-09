@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Geokodierung der Ladeorte mit dem lokalen Postleitzahlen-Verzeichnis (Raumbezug Phase 3)."""
 from datetime import datetime
 from decimal import Decimal

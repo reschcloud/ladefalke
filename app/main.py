@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladefalke – Der elektrische Fuhrpark im Blick (Ladekosten-Auswertung) – FastAPI-Anwendung."""
 import asyncio
 import logging

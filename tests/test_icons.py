@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Symbole (Material Design Icons): jedes verwendete Icon hat Pfad-Daten, Ausgabe für Screenreader."""
 from app.icons import SYMBOLE, icon
 from app.icons_mdi import PFADE

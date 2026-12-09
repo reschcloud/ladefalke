@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Versandart „server“: Mail an die Admins, wenn Last oder Speicherplatz des Servers zu hoch sind (services/hostinfo.py)
 
 Revision ID: 0043

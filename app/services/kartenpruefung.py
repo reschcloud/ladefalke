@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladekarten je Fahrzeug prüfen (Hinweis beim Fahrzeug, Aufgabe, Report „Offene Aufgaben“).
 
 Zwei Arten von Befunden je aktivem Fahrzeug:

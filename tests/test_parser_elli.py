@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser Elli / Cupra Charging: anonymisierter Textauszug + echte Beispiel-PDF aus samples/ (falls vorhanden)."""
 from datetime import date, datetime
 from decimal import Decimal

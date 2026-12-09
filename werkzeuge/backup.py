@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Backup per Kommando: Sicherung erstellen oder wiederherstellen (auch zum Umziehen auf einen anderen Server).
 
     docker compose exec app python -m werkzeuge.backup erstellen

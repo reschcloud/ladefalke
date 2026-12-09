@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Einmalige Korrektur der DCS-Zeiten aus Rechnungen ohne „(UTC)“ im Spaltenkopf (werkzeuge/dcs_zeiten_korrigieren)."""
 from datetime import datetime
 from decimal import Decimal

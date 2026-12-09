@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Installationsbezeichnung aus .env (INSTALLATION_NAME): unter dem Logo, im Browser-Tab, in PDF-Reports, im
 Mail-Betreff und in Dateinamen; ohne Angabe wie bisher."""
 from decimal import Decimal

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Reports: alle PDF-Reports an einem Ort – Zusammenfassung, Karten und Preise je CPO und Fahrer:innen-Reports für einen Zeitraum, zum
 Herunterladen (alle Rollen) und Versenden per Mail (Admin und Operator; services/versand.py)."""
 from urllib.parse import urlencode

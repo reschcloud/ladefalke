@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladeorte: gleiche Adresse → ein Ladeort mit PLZ/Ort (Koordinaten folgen in Phase 3); Bestand zugeordnet
 
 Revision ID: 0011

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Versandart „sparmassnahmen“: Report „Sparmaßnahmen“ (Top 10, services/sparpotenzial.py) per Mail
 
 Revision ID: 0044

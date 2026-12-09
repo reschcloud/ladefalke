@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladekarten je Fahrzeug: nur innerhalb des Leasings zuordnen, Anzahl der Fahrzeugkarten prüfen (Hinweis, Aufgabe,
 Zeitleiste der Fahrzeugseite, Report), Einstellungen."""
 from datetime import date

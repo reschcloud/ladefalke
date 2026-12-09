@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Autobahn-Vignette und Streckenmaut FLEX (Österreich) sowie schaltbare Fristen-Features je Installation."""
 from datetime import date, timedelta
 

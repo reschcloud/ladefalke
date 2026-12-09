@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """CPO (Betreiber der Ladestation) je Ladevorgang: aus der EVSE-ID der Rechnung oder als Vorgabe des MSP.
 
 Die Vorgabe (`Msp.cpo_standard`) gilt für Vorgänge, deren Datei keinen CPO liefert (z. B. has.to.be-CSV der eigenen

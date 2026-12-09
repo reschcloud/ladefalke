@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Auswertungen: Zeiträume, Summen, Topliste, Rechenkern mit Datenbank, Export, Oberfläche."""
 import io
 from datetime import date, datetime

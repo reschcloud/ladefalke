@@ -13,7 +13,7 @@ SPEC.md beschreibt, *wie* die App sich verhält. Die Begründungen standen bishe
 
 Grundsätzliche Entscheidungen – solche mit echten Alternativen oder einem nicht offensichtlichen Grund – stehen als
 Architecture Decision Records in `docs/adr/`, eine Datei je Entscheidung, fortlaufend nummeriert (Vorlage:
-[vorlage.md](vorlage.md), Übersicht: [README.md](README.md)).
+[template.md](template.md), Übersicht: [README.md](README.md)).
 
 - SPEC.md beschreibt den aktuellen Stand und verweist auf das ADR („siehe ADR 0010“).
 - Ein angenommenes ADR wird inhaltlich nicht mehr geändert. Ändert sich die Entscheidung, entsteht ein neues ADR; das

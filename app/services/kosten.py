@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Tatsächliche Kosten (SPEC Abschnitt 6 „Kosten und Umsatzsteuer“).
 
 Tatsächliche Kosten = netto + USt. × (1 − Abzug). Abzug = Vorsteuerabzug des Unternehmens in Prozent (Einstellungen,

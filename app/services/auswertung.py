@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Auswertungen (SPEC Abschnitt 6) für einen beliebigen Zeitraum – rein lesend.
 
 - Ladevorgänge zählen über den Stichtag (Einstellung: Ladeende oder Ladebeginn) zum Zeitraum;

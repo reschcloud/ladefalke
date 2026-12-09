@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Betrieb: Versionsanzeige aus Git-Tags, Healthcheck /gesund."""
 from app import version as v
 

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Stichtag Ladeende/Ladebeginn (Einstellung) gilt in der ganzen App: Zuordnung, Person, Filter, Zeitraum."""
 import re
 from datetime import date, datetime

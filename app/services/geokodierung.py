@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Geokodierung der Ladeorte ohne externe Dienste (Raumbezug Phase 3).
 
 Grundlage: GeoNames-Postleitzahlen (download.geonames.org/export/zip/allCountries.zip, CC-BY 4.0) in der Tabelle

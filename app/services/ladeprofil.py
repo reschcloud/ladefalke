@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Tatsächliches Ladeprofil je Fahrzeug aus den Daten, getrennt nach AC und DC, über den gesamten Datenzeitraum.
 
 - Nur Vorgänge mit AC/DC-Angabe (Rechnung oder manuell korrigiert), gemessenen kWh (nicht geschätzt),

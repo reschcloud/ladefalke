@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Report-Versand: Abo der Zusammenfassung je Benutzer:in und Versandprotokoll
 
 Revision ID: 0021

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Fristen: Leasing-Ende je Fahrzeug, Führerscheinkontrolle je Fahrer:in, Info unter „Aufgaben“."""
 from datetime import date, timedelta
 

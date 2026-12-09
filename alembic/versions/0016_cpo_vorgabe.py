@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """CPO-Vorgabe je MSP (auch ohne öffentliche Kennung, z. B. eigene Ladestationen); Herkunft des CPO je Ladevorgang
 
 Revision ID: 0016

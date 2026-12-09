@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Spritpreise mit „gültig ab“; Schalter für CO₂e-Einsparung und gesparte Tankkosten
 
 Revision ID: 0032

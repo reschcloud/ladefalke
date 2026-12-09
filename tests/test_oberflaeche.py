@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Klarheit der Oberfläche: Einstellungen in Gruppen mit Standardwerten, Fristen in Listen, Detailkorrekturen."""
 from datetime import date, datetime, timedelta
 from decimal import Decimal

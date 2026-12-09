@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Import zurückstellen: nicht lesbare Rechnungen auf die Merkliste der Import-Seite (später von Hand erfassen)."""
 from pathlib import Path
 

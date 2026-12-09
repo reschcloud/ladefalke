@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Einstellungen → System → Server (services/hostinfo.py): Last und Speicherplatz, roter Punkt bei „Einstellungen“
 (nur Admins) und Mail an die Admins ab 75 % – beim Überschreiten und als Entwarnung, Warnung höchstens alle 24 h."""
 from datetime import datetime, timedelta

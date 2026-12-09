@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Report „Zuordnungen am Stichtag“; Abos für Karten und Preise je CPO, Flottenbilanz und Zuordnungen am Stichtag
 
 Revision ID: 0028

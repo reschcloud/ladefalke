@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """CPO-Liste für AC/DC: Betreiber, die immer nur AC oder nur DC anbieten (z. B. Ionity = DC)
 
 Revision ID: 0037

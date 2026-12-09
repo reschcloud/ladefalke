@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Warnungen beim Fahrzeug: Fahrer:innen, Vignette oder Streckenmaut FLEX außerhalb des Leasingzeitraums.
 
 Nur für Fahrzeuge mit Leasingdaten; Ladekarten prüft services/kartenpruefung.py (dort zusätzlich als Aufgabe).

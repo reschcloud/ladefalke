@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Postleitzahlen-Verzeichnis (GeoNames) für die Geokodierung der Ladeorte; Daten per Befehl (README)
 
 Revision ID: 0012

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Dashboard-Diagramme: €/kWh und Ladekosten je Fahrer:in, kWh aller Ladungen je MSP und je CPO.
 
 - €/kWh je Fahrer:in (Rohwert Kosten ÷ kWh): im Monat waagrechte Balken für die Personen mit eigener Farbe und

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Tabellen-Export als CSV (`;`, Dezimalkomma, UTF-8 mit BOM für Excel) und XLSX (echte Zahlenformate)."""
 import csv
 import io

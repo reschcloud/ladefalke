@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Vollständigkeit der Daten je Monat (Dashboard).
 
 Fehlt (Lücke):

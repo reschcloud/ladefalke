@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladevorgang.stromart (AC/DC laut Rechnung), aus den Rohdaten nachgetragen
 
 Revision ID: 0007

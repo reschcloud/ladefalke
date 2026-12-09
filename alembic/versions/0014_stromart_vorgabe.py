@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """AC/DC-Vorgabe je MSP; Herkunft der Stromart je Ladevorgang (rechnung | vorgabe | manuell) statt stromart_manuell
 
 Revision ID: 0014

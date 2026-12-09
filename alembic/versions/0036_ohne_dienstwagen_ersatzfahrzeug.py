@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Zeiträume „ohne Dienstwagen“ je Fahrer:in (mit Grund); Fahrzeuge als Ersatz-/Mietfahrzeug kennzeichnen
 
 Revision ID: 0036

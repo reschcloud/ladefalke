@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Auswertungen pro Fahrzeug, MSP, gesamt; Topliste; Export als CSV/XLSX."""
 from urllib.parse import quote, urlencode
 

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Report-Versand: Fahrer:innen-Reports und Zusammenfassung per Mail, Protokoll, Abo, automatischer Versand, Rechte."""
 from datetime import datetime
 

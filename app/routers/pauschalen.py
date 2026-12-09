@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Pauschalen: Wallboxen mit monatlichem Fixbetrag (z. B. eSolution Home), manuell erfasst, Beträge netto.
 
 Optional mit PDF-Rechnung (auch nachträglich, ersetzbar, entfernbar): wird nur abgelegt wie die Import-Dateien,

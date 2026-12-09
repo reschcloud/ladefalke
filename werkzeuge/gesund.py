@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Healthcheck im Container (compose.yaml): fragt /gesund der laufenden App ab – Exit-Code 0 = gesund.
 
 HTTPS mit selbstsigniertem Zertifikat (TLS=an, Standard) bzw. HTTP hinter einem Reverse Proxy (TLS=aus).

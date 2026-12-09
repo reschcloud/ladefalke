@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Sparpotenzial als Maßnahmen (ADR 0029): Karte wählen, ausgeben, umhängen, zuweisen, kündigen – Verfügbarkeit am
 Ladetag, keine Doppelzählung; Web-Ansicht, CPO-Detailseite, Export und PDF-Report. Alle Werte erfunden."""
 from datetime import date, datetime

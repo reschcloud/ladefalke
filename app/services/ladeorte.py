@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladeorte: gleiche Adresse → ein Ladeort, mit PLZ und Ort für die Geokodierung (Raumbezug Phase 2).
 
 Die Rechnungen liefern den Standort als Text in unterschiedlicher Reihenfolge, z. B.

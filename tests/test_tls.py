@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """HTTPS ohne Reverse Proxy: selbstsigniertes Zertifikat wird einmal erzeugt und danach wiederverwendet."""
 import ipaddress
 import ssl

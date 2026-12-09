@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Flottenbilanz (Marketing-Report): 16:9, zwei Seiten ohne Kopf- und Fußzeile. Seite 1 nur Flottenzahlen (keine
 Personen-, Fahrzeug- und Kartendaten, keine Kostensummen), Seite 2 die drei günstigsten Öffentlich-Lader:innen mit
 Namen (ohne Kennzeichen); ohne TLP-Kennzeichnung."""

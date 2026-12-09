@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Konfiguration aus Umgebungsvariablen bzw. `.env`."""
 from datetime import date, datetime
 from functools import lru_cache
@@ -31,6 +33,9 @@ class Einstellungen(BaseSettings):
     # Bezeichnung dieser Installation (z. B. Firmenname): neben dem Logo (App, Anmeldung, PDF-Reports; Anzeige höchstens
     # 30 Zeichen), im Browser-Tab, im Betreff der Mails und in Dateinamen der Downloads; leer = keine
     installation_name: str = ""
+    # Täglich auf GitHub nach neuen Releases sehen (zusätzlich zur Einstellung in der Oberfläche); false = nie
+    # automatisch, nur „Jetzt nachsehen“ (reschcloud-Standard, Abschnitt 4)
+    ladefalke_update_check: bool = True
 
 
 @lru_cache

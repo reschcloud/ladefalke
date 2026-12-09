@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """PDF-Reports: Zusammenfassung und Fahrer:innen-Report (nur eigene Daten), Download-Routen."""
 import io
 

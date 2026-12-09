@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ansicht „Aufgaben“: Ladevorgänge ohne Fahrzeug, Gebühren ohne Ladekarte, unplausible AC/DC-Angaben,
 Ladeorte ohne Koordinaten (SPEC 5)."""
 from fastapi import APIRouter, Depends, Form, HTTPException, Request

@@ -1,3 +1,7 @@
+{#
+SPDX-FileCopyrightText: 2026 Michael Resch
+SPDX-License-Identifier: EUPL-1.2
+-#}
 {% extends "base.html" %}
 {% import "_makros.html" as m %}
 {% block titel %}Einstellungen{% endblock %}
@@ -564,10 +568,8 @@
     <p class="meldung meldung-warnung">{{ icon("warnung") }} In <code>.env</code> steht noch <code>ADMIN_PASSWORD</code>.
       Es wird nicht mehr gebraucht – Konten verwaltet die App selbst – und sollte nicht im Klartext herumliegen:
       die Zeilen <code>ADMIN_USER</code> und <code>ADMIN_PASSWORD</code> aus <code>.env</code> löschen und die App neu
-      starten (<code>docker compose up -d</code>). Oder im Installationsordner zuerst das aktuelle Skript holen –
-      <code>curl -fsSL https://raw.githubusercontent.com/reschcloud/ladefalke/main/setup.sh -o setup.sh</code> – und
-      dann <code>sh setup.sh</code> aufrufen; es entfernt die Zeilen selbst (ältere Fassungen von <code>setup.sh</code>
-      können das noch nicht).
+      starten (<code>docker compose up -d</code>). Oder beim nächsten Update mit <code>./setup.sh update</code>
+      im Installationsordner – das Skript entfernt die Zeilen dann selbst.
       Für den Notfall gibt es <code>docker compose exec app python -m werkzeuge.admin</code>.</p>
     {% endif %}
     <h3>Version</h3>
@@ -580,9 +582,10 @@
     {% if sy.verfuegbar %}
     <p class="gruppe-text"><small>So wird aktualisiert – auf dem Server im Installationsordner (dort liegen
       <code>compose.yaml</code> und <code>.env</code>):</small></p>
-    <pre class="befehl"><code>sh setup.sh</code></pre>
-    <p class="gruppe-text"><small>Das Skript zeigt, was beim Update zu beachten ist, fragt nach und startet die App neu;
-      vor Datenbank-Änderungen legt die App selbst eine Sicherung an. Fehlt <code>setup.sh</code>:
+    <pre class="befehl"><code>./setup.sh update</code></pre>
+    <p class="gruppe-text"><small>Das Skript zeigt, was beim Update zu beachten ist, fragt nach, legt eine Sicherung an
+      und startet die App neu; klappt der Start nicht, bietet es an, auf die vorige Version zurückzugehen. Fehlt
+      <code>setup.sh</code>:
       <code>curl -fsSL https://raw.githubusercontent.com/reschcloud/ladefalke/main/setup.sh | sh</code></small></p>
     {% endif %}
     <label class="haken"><input type="checkbox" name="update_pruefen" {% if werte.get("update_pruefen") %}checked{% endif %}

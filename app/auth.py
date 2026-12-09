@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Anmeldung und Rechte (SPEC Abschnitt 8): Benutzer mit Rolle aus der Datenbank (services/benutzer.py).
 
 Die Sitzung speichert nur die Benutzer-ID; Rolle und Aktiv-Status werden bei jeder Anfrage frisch gelesen.

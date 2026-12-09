@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Erster Admin ohne Passwort in .env: „Ersten Admin anlegen“ im Browser, Notfall-Zugang per Kommando
 (werkzeuge/admin.py → benutzer.admin_setzen) und Hinweis, wenn ADMIN_PASSWORD noch in .env steht."""
 import pytest

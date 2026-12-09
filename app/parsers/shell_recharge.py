@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: Shell Recharge (Shell EV Charging Solutions B.V., PDF-Rechnung).
 
 Seite 1: Rechnungsnummer, Rechnungsdatum („5-4-2025“), Summe netto („Zwischensumme EUR (netto)“).

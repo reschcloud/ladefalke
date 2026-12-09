@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: Wien Energie – Servicerechnung E-Mobilität (PDF), SPEC 4.2.
 
 Aufbau: Seite 1 Übersicht je Vertrag (Bruttobeträge), danach „Rechnungsbetrag“ und

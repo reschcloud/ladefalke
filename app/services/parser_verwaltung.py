@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Verwaltung der Parser über die MSP: welche Parser aktiv sind, MSP für neue Parser anlegen, fehlende melden.
 
 - Installiert = jedes Modul in app/parsers/ mit einer Parser-Klasse (app.parsers.PARSER, beim Start gefunden).

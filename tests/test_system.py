@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Einstellungen → System: Geodaten selbst laden (services/geodaten.py) und Hinweis auf neue Releases
 (services/aktualisierung.py). Ohne Netz: Download und GitHub-Abfrage werden ersetzt; Geodaten erfunden
 (tests/fixtures/geonames_beispiel.txt)."""
@@ -150,7 +152,7 @@ def test_hinweis_in_der_oberflaeche(angemeldet, monkeypatch):
     release = "https://github.com/reschcloud/ladefalke/releases/tag/v1.7.0"
     assert f'href="{release}"' in angemeldet.get("/").text  # Hinweis im Footer führt direkt zur Release-Seite
     seite = angemeldet.get("/einstellungen").text
-    assert 'id="system"' in seite and "sh setup.sh" in seite and f'href="{release}"' in seite
+    assert 'id="system"' in seite and "./setup.sh update" in seite and f'href="{release}"' in seite
     monkeypatch.setattr(aktualisierung, "abfragen", lambda: "1.6.1")
     assert "neuesten Stand" in angemeldet.post("/einstellungen/update/pruefen", follow_redirects=True).text
     assert "Update auf" not in angemeldet.get("/").text
@@ -171,3 +173,17 @@ def test_automatische_pruefung_einmal_taeglich(db, monkeypatch):
     aktualisierung.automatisch_pruefen()
     assert aufrufe == []
 
+
+
+def test_automatische_pruefung_per_env_aus(db, monkeypatch):
+    from app.config import einstellungen
+    aufrufe = []
+    monkeypatch.setattr(aktualisierung, "laufende", lambda: "1.6.1")
+    monkeypatch.setattr(aktualisierung, "status", lambda _db: {})
+    monkeypatch.setattr(aktualisierung, "pruefen", lambda _db: aufrufe.append(1))
+    monkeypatch.setattr(einstellungen(), "ladefalke_update_check", False)
+    aktualisierung.automatisch_pruefen()
+    assert aufrufe == []
+    monkeypatch.setattr(einstellungen(), "ladefalke_update_check", True)
+    aktualisierung.automatisch_pruefen()
+    assert aufrufe == [1]

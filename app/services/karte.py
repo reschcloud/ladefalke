@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Kartendaten (Raumbezug Phase 4): Ladevorgänge je Ladeort.
 
 - Dashboard: reine Heatmap der öffentlichen Ladevorgänge im Zeitraum (`berechnen`); zeitliche Zuordnung wie in den

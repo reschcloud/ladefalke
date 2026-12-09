@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Alle Beispieldateien in samples/ (nicht im Git, echte Personendaten) gegen alle Parser.
 
 Jede neue Rechnung, die in samples/ abgelegt wird, ist damit ohne eigenen Test geprüft: genau ein Parser erkennt sie

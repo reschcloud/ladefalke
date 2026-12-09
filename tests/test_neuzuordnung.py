@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Nachträgliche Neuzuordnung, „Nicht zugeordnet“, manuelle Zuweisung, Neuschätzung je Fahrzeug."""
 from datetime import date, datetime, timedelta
 from decimal import Decimal

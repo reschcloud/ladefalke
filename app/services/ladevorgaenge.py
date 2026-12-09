@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Abfragen rund um gespeicherte Ladevorgänge (Detailseiten von Ladekarte, Fahrzeug und Fahrer:in)."""
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload

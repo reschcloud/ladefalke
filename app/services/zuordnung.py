@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Zeitlich versionierte Zuordnungen (SPEC Abschnitt 5).
 
 Perioden sind Datumsbereiche mit inklusivem Ende; `gueltig_bis = None` bedeutet offen.

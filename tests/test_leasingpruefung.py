@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Warnungen beim Fahrzeug: Fahrer:innen, Vignette, Streckenmaut FLEX außerhalb des Leasings."""
 from datetime import date
 

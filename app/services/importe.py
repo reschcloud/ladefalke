@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Import-Ablauf (SPEC Abschnitt 4): Hochladen → Vorschau → Bestätigen; Löschen macht alles rückgängig.
 
 Die Vorschau wird bei jedem Aufruf neu aus der gespeicherten Datei berechnet (Parser sind

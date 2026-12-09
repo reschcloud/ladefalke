@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladevorgänge: filterbare Liste und Detailseite; bearbeitbar ist nur das Fahrzeug."""
 import json
 import re

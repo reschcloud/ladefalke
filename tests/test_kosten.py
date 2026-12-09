@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Tatsächliche Kosten (services/kosten.py): netto + nicht abziehbare USt.; Vorsteuerabzug des Unternehmens nur für
 inländische USt., ausländische zählt voll; USt. ohne Rechnungsangabe aus der Steuersatz-Tabelle geschätzt."""
 from datetime import date, datetime

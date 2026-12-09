@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """PDF-Reports (WeasyPrint: HTML/CSS → PDF) mit denselben Berechnungen wie Dashboard und Auswertungen.
 
 - Zusammenfassung eines Zeitraums (Monat, Quartal, Halbjahr, Jahr; auch „Alles“): Kennzahlen mit Vergleich zum

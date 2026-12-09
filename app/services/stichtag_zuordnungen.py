@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Report „Zuordnungen am Stichtag“: wer an einem Tag welche Ladekarten und welches Fahrzeug hatte.
 
 - Je aktive Fahrer:in eine Zeile (auch ohne Karte): Fahrzeug(e) am Stichtag und alle Karten – persönliche und die des

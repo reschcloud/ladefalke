@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladevorgang: Stromart manuell korrigiert, aus Ladeprofil ausgenommen
 
 Revision ID: 0008

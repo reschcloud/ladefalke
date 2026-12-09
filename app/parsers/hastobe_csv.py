@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: has.to.be-CSV der eigenen Wallboxen (Ladesoftware has.to.be, privat), SPEC 4.1.
 
 UTF-8 (ggf. mit BOM), `;`-getrennt, Dezimalkomma. MeterTotal in Wh.

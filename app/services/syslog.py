@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Weiterleitung an einen Syslog-Server (rsyslog): Einträge des Änderungsprotokolls und Meldungen der App.
 
 - Transport UDP, TCP oder TCP mit TLS (RFC 5425); Format RFC 5424 (mit strukturierten Daten) oder RFC 3164.

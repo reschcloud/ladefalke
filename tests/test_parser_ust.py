@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """USt. aus den Rechnungen (Parser): Satz, Land und Betrag je Posten; Reverse Charge („RC“) bei DCS; ausländische
 USt. (DCS, EnBW, Elli) statt sie zu verwerfen. Testdaten erfunden (tests/fixtures)."""
 from collections import Counter

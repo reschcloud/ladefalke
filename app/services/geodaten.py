@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Geodaten automatisch aktuell halten: GeoNames-Postleitzahlen (CC-BY 4.0) für die Verortung der Ladeorte.
 
 Der Taktgeber der App prüft minütlich, ob ein Abgleich fällig ist (Einstellung „geodaten_auto“, Standard an):

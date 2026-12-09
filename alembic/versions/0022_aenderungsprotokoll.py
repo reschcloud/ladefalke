@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Änderungsprotokoll: wer hat was wann geändert (services/protokoll.py)
 
 Revision ID: 0022

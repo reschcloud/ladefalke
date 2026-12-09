@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Backup: Erstellen (Inhalt, Manifest, Verschlüsselung), Liste, Aufräumen, Zeitplan, Wiederherstellen, Rechte."""
 import json
 import os

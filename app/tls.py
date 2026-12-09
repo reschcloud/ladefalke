@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """HTTPS ohne Reverse Proxy: selbstsigniertes Zertifikat, beim ersten Start erzeugt.
 
 Liegen in TLS_DIR (Standard /data/tls, im Compose ./data/tls) schon `cert.pem` und `key.pem`, werden sie verwendet –

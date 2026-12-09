@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Zuordnungs-Abschnitte der Detailseiten: Mini-Zeitleiste und chronologische Tabelle mit Lücken."""
 from datetime import date
 

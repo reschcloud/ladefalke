@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Mini-Zeitleiste und chronologische Tabelle für die Zuordnungs-Abschnitte der Detailseiten.
 
 Zeigt die Zuordnungen eines Objekts (Fahrer:innen eines Fahrzeugs, Fahrzeuge einer Person, Ziele einer Ladekarte,

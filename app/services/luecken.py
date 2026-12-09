@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Lücken in der Fahrer:innen-Zuordnung je Fahrzeug (Hinweis unter „Aufgaben“).
 
 Geprüft wird je aktivem Fahrzeug der Zeitraum ab Leasingbeginn (ohne Leasingbeginn: ab der ersten Zuordnung) bis

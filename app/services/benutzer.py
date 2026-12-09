@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Benutzer und Rollen.
 
 Rollen: admin (alles), operator (alles außer Einstellungen, MSP/Parser ändern und Benutzerverwaltung), viewer (nur lesen).

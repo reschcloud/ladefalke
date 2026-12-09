@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Kartendetails aus Natural Earth (Public Domain): Straßen, Flüsse, Seen und schattiertes Relief – einmalig erzeugt,
 Ergebnis liegt im Repo (app/static/geo/details.json, app/static/geo/relief.jpg).
 

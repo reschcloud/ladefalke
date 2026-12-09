@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Einmalige Korrektur: DCS-Ladevorgänge aus Rechnungen im neueren Format (Spalte „Datum/Uhrzeit“ ohne „(UTC)“).
 
 Bis zur Parser-Korrektur wurden auch diese Uhrzeiten als UTC gelesen und nach Wiener Zeit umgerechnet – die Vorgänge

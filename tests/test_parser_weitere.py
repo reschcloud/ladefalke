@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser DCS, LINZ AG, Salzburg AG, EnBW: anonymisierte Textauszüge + echte Beispiel-PDFs (falls vorhanden)."""
 import re
 from datetime import date, datetime, time, timedelta

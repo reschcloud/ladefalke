@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
 // Karten (Leaflet, alles lokal, keine Kartenkacheln), zwei Modi über data-modus:
 // - „statisch“ (Dashboard): reine Heatmap (Leaflet.heat) der öffentlichen Ladungen, ohne jede Bedienung;
 //   Daten [lat, lon, anzahl] je Ladeort.

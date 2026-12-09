@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Benachrichtigung per Mail bei Fristen (Leasing-Ende, Führerscheinkontrolle, Vignette, Streckenmaut FLEX).
 
 Wer unter „Mein Konto“ „Bei Fristen benachrichtigen“ gewählt hat, bekommt eine Mail, sobald eine Frist in die

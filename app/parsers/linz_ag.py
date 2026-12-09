@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: LINZ AG Strommobil (PDF).
 
 Positionen „Ladevorgang AC 22“ mit Standort, Start, Dauer in Minuten und Kartennummer, darunter

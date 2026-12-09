@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """EVSE-ID normieren, Land bestimmen (Phase 1 Raumbezug)."""
 from datetime import datetime
 from decimal import Decimal

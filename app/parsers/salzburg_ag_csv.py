@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: Salzburg AG (CSV-Export „Stromladen_Beleg_<Nr>.csv“) – Teil des Salzburg-AG-Parsers (Schlüssel
 „salzburg_ag“, siehe salzburg_ag.py).
 

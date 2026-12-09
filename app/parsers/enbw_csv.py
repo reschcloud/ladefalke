@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: EnBW mobility+ (CSV-Export einer Rechnung) – Teil des EnBW-Parsers (Schlüssel „enbw“, siehe enbw.py).
 
 Eine Zeile je Position, Spalte „Positionstyp“:

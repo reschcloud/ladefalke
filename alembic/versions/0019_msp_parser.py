@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """MSP: Parser aktiv/deaktiviert und Abrechnung je Ladekarte (bisher fest im Code)
 
 Revision ID: 0019

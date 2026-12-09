@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 # Feste Versionen der Python-Abhängigkeiten neu erzeugen (requirements-lock.txt, requirements-dev-lock.txt) – aus
 # requirements.txt bzw. requirements-dev.txt, in einem frischen python:3.12-slim (wie das Image). Danach Tests laufen
 # lassen und die beiden Lock-Dateien committen. Aufruf im Projektverzeichnis:  sh werkzeuge/abhaengigkeiten_sperren.sh

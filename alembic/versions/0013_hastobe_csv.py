@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Importer „Standort-CSV“ heißt nach der Ladesoftware has.to.be: parser_key standort_csv → hastobe_csv
 
 Revision ID: 0013

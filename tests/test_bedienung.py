@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Texte und Bedienung: Mehrzahl, Rückfragen, gesperrte Aktionen für Nicht-Admins, Filter zurücksetzen, Hilfe-„?“."""
 from app.formatierung import anzahl, wurde
 from tests.test_benutzer import rollen  # noqa: F401  (Fixture)

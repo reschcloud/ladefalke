@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Änderbare Einstellungen (Seite „Einstellungen“). Nicht gesetzte Werte haben Standardwerte."""
 from dataclasses import dataclass
 from decimal import Decimal

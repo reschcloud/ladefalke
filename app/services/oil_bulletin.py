@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Spritpreise aus dem EU Weekly Oil Bulletin (Europäische Kommission, Generaldirektion Energie).
 
 Die Historien-Datei (XLSX, ab 2005) enthält im Blatt „Prices with taxes“ je Montag die Verbraucherpreise inklusive

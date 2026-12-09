@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """CPO-Vorgabe je MSP: auch ohne öffentliche Kennung, beim Import und nachträglich; Rechnungswerte bleiben."""
 from datetime import datetime
 from decimal import Decimal

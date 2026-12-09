@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Report „Zuordnungen am Stichtag“: Inhalt (persönliche und Fahrzeugkarten, Pool, Spalten je MSP, Abschnitte),
 PDF quer, Versand mit Stichtag, Zeitpläne mit Monatsletztem, Abos und automatischer Versand an Abonnent:innen."""
 from datetime import date, datetime

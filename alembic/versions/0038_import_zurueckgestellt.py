@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Import zurückstellen: nicht lesbare Rechnungen auf eine Merkliste (später z. B. als Pauschale erfassen)
 
 Revision ID: 0038

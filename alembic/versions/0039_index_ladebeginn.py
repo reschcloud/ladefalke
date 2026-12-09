@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Index auf ladevorgang.start: Stichtag ist fest der Ladebeginn (ADR 0008), alle Zeitraumfilter laufen darüber
 
 Revision ID: 0039

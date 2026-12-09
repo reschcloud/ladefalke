@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: DCS / BMW Charging (Digital Charging Solutions), PDF.
 
 Eine PDF enthält je Land eine Teilrechnung (eigene Rechnungsnummer, Seitenmarke

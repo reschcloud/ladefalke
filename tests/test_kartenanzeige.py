@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Anzeigename der Ladekarten: Person bzw. Kennzeichen (Person) statt Kennung, Hauptzuordnung nach Vorgängen,
 weitere als „+n“, Eindeutigkeit, Sicht einer Person, Gäste, ohne Zuordnung, je Ladevorgang am Ladetag."""
 from datetime import date, datetime

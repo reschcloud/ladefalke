@@ -9,3 +9,11 @@ __pycache__/
 # Version und Build-Datum entstehen beim Image-Build
 /VERSION
 /BUILD_DATUM
+
+# setup.sh in a checkout: backups and temporary files of updates; local compose additions
+/backups/
+compose.override.yaml
+*.before-update
+setup.sh.new
+compose.yaml.new
+.env.example.new

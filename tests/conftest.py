@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Testumgebung: eigene Datenbank `<name>_test` im db-Container, jeder Test in einer Transaktion."""
 import os
 import tempfile

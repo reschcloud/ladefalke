@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Backup: Sicherung von Daten, Einstellungen und Benutzer:innen samt Originaldateien – auch zum Umziehen.
 
 Eine Sicherung ist eine Datei `ladefalke-backup-JJJJ-MM-TT_HHMMSS[-auto|-update].tar.gz` (verschlüsselt: `….tar.gz.enc`) in

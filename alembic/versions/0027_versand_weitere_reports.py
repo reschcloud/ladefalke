@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Versandprotokoll: auch „Karten und Preise je CPO“ und „Flottenbilanz“ (Versanddialog auf der Reports-Seite)
 
 Revision ID: 0027

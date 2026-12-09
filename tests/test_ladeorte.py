@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladeorte: Adresse → PLZ/Ort, gleiche Adresse → ein Ladeort (Raumbezug Phase 2)."""
 from datetime import datetime
 from decimal import Decimal

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Sparpotenzial als Maßnahmen (SPEC Abschnitt 6, ADR 0029) – rein lesend, auf Basis einer Auswertung mit Personen.
 
 Grundlage sind die öffentlichen Ladungen des Zeitraums (ohne Gastkarten), zusammengefasst zu Posten: dieselbe Person

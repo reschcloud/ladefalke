@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Fahrer:in „ohne Dienstwagen“ (Ladungen mit der persönlichen Karte ohne Fahrzeug sind begründet) und
 Ersatz-/Mietfahrzeuge (zugeordnet und ausgewertet, aber nicht wie Dienstwagen geprüft). Erfundene Daten."""
 from datetime import date, datetime

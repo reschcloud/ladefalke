@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Fahrzeug: manuelle Schätzwerte entfernt – Grundlage der kWh-Schätzung kommt aus den Ladedaten
 
 Revision ID: 0009

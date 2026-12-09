@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser Shell Recharge: anonymisiertes Fixture (Wortpositionen wie im echten PDF, erfundene Werte) und – falls
 vorhanden – die echten Beispielrechnungen aus samples/ (nur Summen und Anzahlen geprüft)."""
 import json

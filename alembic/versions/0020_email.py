@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """E-Mail-Adressen bei Fahrer:innen und Benutzer:innen (für den Mail-Versand)
 
 Revision ID: 0020

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Stammdaten: MSP, Ladekarten, Fahrer:innen, Fahrzeuge, Zuordnungen
 
 Revision ID: 0001

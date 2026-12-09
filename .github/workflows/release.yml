@@ -1,34 +1,36 @@
-# Release: bei jedem Tag „v*“ (README „Betrieb → Release erstellen“) erst die Tests, dann das Produktiv-Image bauen
-# und als ghcr.io/<owner>/ladefalke veröffentlichen – Tags z. B. 1.0.1, 1.0, 1 und latest; ein Image-Index für amd64
-# und arm64 (z. B. Raspberry Pi 4/5, ARM-Server), arm64 per QEMU-Emulation gebaut. Danach ein GitHub-Release mit dem
-# Abschnitt der Version aus CHANGELOG.md als Release-Notes.
+# Release on tag vX.Y.Z (scripts/release.sh): checks → production image ghcr.io/<owner>/ladefalke (tags e.g. 1.0.1,
+# 1.0, 1 and latest; one image index for amd64 and arm64, arm64 built with QEMU) → GitHub release with
+# docs/release-notes/vX.Y.Z.md plus the update instructions (.github/release-update.md). The GitHub release comes
+# last: the app's update check and setup.sh must never see a release whose image does not exist yet.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
   contents: read
 
 jobs:
-  tests:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  notes:
+    name: Release notes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Testumgebung (.env aus der Vorlage, Image mit Testwerkzeugen)
+      - name: docs/release-notes/<tag>.md exists with "Beim Update beachten", CHANGELOG.md is current
         run: |
-          cp .env.example .env
-          echo "COMPOSE_FILE=compose.yaml:compose.dev.yaml" >> .env
-          mkdir -p samples data
-      - name: Tests
-        run: docker compose run --rm --build app pytest -q -p no:warnings
-      - name: Aufräumen
-        if: always()
-        run: docker compose down -v
+          notes="docs/release-notes/${GITHUB_REF_NAME}.md"
+          test -f "$notes" || { echo "::error::$notes is missing"; exit 1; }
+          grep -Eq '^## (Upgrade notes|Beim Update beachten)' "$notes" \
+            || { echo "::error::$notes has no '## Beim Update beachten'"; exit 1; }
+          sh scripts/changelog.sh && git diff --exit-code CHANGELOG.md \
+            || { echo "::error::CHANGELOG.md is not generated from docs/release-notes (scripts/changelog.sh)"; exit 1; }
 
   image:
-    needs: tests
+    needs: [checks, notes]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -74,21 +76,15 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - name: Release-Notes aus CHANGELOG.md
+      - name: Release notes with update instructions
         run: |
-          # Abschnitt „## vX.Y.Z – Datum“ bis zum nächsten „## “, ohne die Überschrift
-          awk -v kopf="## ${GITHUB_REF_NAME} " 'index($0, kopf) == 1 {an = 1; next} an && /^## / {exit} an' \
-            CHANGELOG.md > notizen.md
-          if ! grep -q '[^[:space:]]' notizen.md; then
-            echo "::error::Kein Abschnitt „## ${GITHUB_REF_NAME} …“ in CHANGELOG.md"; exit 1
-          fi
-          # Update-Anleitung (.github/release-update.md) mit Version, Repository und Owner anhängen
+          # notes without their title line, then .github/release-update.md with version, repository and owner
+          tail -n +2 "docs/release-notes/${GITHUB_REF_NAME}.md" > notizen.md
           sed -e "s|{{VERSION}}|${GITHUB_REF_NAME#v}|g" -e "s|{{REPO}}|${GITHUB_REPOSITORY}|g" \
             -e "s|{{OWNER}}|${GITHUB_REPOSITORY_OWNER}|g" .github/release-update.md >> notizen.md
-      - name: GitHub-Release anlegen
+      - name: Create GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          datum=$(grep -m1 "^## ${GITHUB_REF_NAME} " CHANGELOG.md | sed 's/^## [^ ]* – //')
-          gh release create "${GITHUB_REF_NAME}" --verify-tag --latest \
-            --title "Ladefalke ${GITHUB_REF_NAME} (${datum})" --notes-file notizen.md
+          title=$(head -n 1 "docs/release-notes/${GITHUB_REF_NAME}.md" | sed 's/^# Ladefalke \([0-9.]*\) – \(.*\)$/Ladefalke v\1 (\2)/')
+          gh release create "${GITHUB_REF_NAME}" --verify-tag --latest --title "$title" --notes-file notizen.md

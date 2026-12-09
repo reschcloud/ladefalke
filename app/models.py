@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Datenmodell (SPEC Abschnitt 3).
 
 Überlappungsfreiheit der Zuordnungsperioden wird zusätzlich per

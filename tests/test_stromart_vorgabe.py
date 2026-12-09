@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """AC/DC-Vorgabe je MSP: beim Import, nachträglich beim MSP, je Import und unter „Aufgaben“."""
 from datetime import datetime
 from decimal import Decimal

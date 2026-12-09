@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Geheimnisse in der Datenbank (z. B. Passwort des Mailservers) verschlüsselt ablegen.
 
 Schlüssel aus SECRET_KEY (.env) abgeleitet; Fernet (AES-128-CBC + HMAC). Mit anderem SECRET_KEY (z. B. nach einem

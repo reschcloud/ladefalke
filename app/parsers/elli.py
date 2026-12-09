@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: Elli / Cupra Charging – „Übersicht über die Ladevorgänge“ (PDF, keine Rechnung).
 
 - Text über PDFium: pdfplumber verliert bei diesem PDF alle Texte in normaler Schrift.

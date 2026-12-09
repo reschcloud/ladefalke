@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Seiten-Cache für rechenintensive Seiten (Dashboard, Auswertungen, Reports-Übersicht).
 
 Eine fertig gerenderte Seite wird je Benutzer:in und Adresse gemerkt und bis zur nächsten Datenänderung wieder

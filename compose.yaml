@@ -21,8 +21,9 @@ services:
       retries: 10
 
   app:
-    # Fertiges Image der Release-Pipeline (Version in .env: LADEFALKE_VERSION, z. B. 1.0.1); selbst bauen statt laden:
-    # docker compose up -d --build (README „Betrieb“)
+    # Fertiges Image der Release-Pipeline (Version in .env: LADEFALKE_VERSION, setzt setup.sh); selbst bauen statt
+    # laden: docker compose up -d --build (README „Entwicklung“). Eigene Änderungen an dieser Datei gehen beim Update
+    # verloren – dafür compose.override.yaml anlegen (wird automatisch mitgelesen).
     image: ghcr.io/reschcloud/ladefalke:${LADEFALKE_VERSION:-latest}
     build: .
     restart: unless-stopped

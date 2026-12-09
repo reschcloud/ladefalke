@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Versand der PDF-Reports per Mail (Seite „Reports“ und automatisch im Folgemonat), mit Versandprotokoll.
 
 - Fahrer:innen-Report an die Person selbst (E-Mail-Adresse bei der Fahrer:in), nur wenn sie im Zeitraum Ladungen hat.

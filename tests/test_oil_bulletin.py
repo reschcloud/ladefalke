@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Spritpreise aus dem EU Weekly Oil Bulletin: Monatsmittel je Land und Kraftstoff, Übernahme als Spritpreise (ab dem
 1. des Monats), Download auf Knopfdruck bzw. wöchentlich, Hochladen der Datei. Testdatei mit erfundenen Werten."""
 import io

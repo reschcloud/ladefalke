@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """kWh-Schätzung für Zeittarife ohne Energieangabe (z. B. Wien Energie).
 
 geschätzte kWh = Standzeit × Leistung, höchstens die Obergrenze je Vorgang – getrennt nach AC und DC.

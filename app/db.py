@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Datenbankverbindung und Session-Dependency."""
 from collections.abc import Iterator
 

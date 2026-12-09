@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Anzeigename einer Ladekarte: wer sie im Zeitraum (bzw. am Ladetag) hatte, statt der langen Kennung.
 
 - Person, der die Karte zugeordnet war; bei Fahrzeugkarten das Kennzeichen mit der Person, die das Fahrzeug in

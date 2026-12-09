@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Pauschale: optionale Anzahl der Ladevorgänge im Monat (fließt in die Gesamt-Anzahl ein)
 
 Revision ID: 0041

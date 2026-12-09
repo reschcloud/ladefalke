@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Import-Ablauf: Hochladen, Vorschau, Bestätigen, Duplikate, Fahrzeugauflösung, Löschen."""
 import hashlib
 from datetime import date, datetime, timezone

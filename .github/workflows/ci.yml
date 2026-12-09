@@ -1,0 +1,62 @@
+# CI: tests, licensing, shell scripts and a security check of the pinned dependencies – on pushes to main, on every
+# pull request (Dependabot too), weekly (newly known vulnerabilities in unchanged dependencies) and from release.yml.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"  # Mondays 05:17 UTC
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test environment (.env from the template, image with test tools)
+        run: |
+          cp .env.example .env
+          echo "COMPOSE_FILE=compose.yaml:compose.dev.yaml" >> .env
+          mkdir -p samples data
+      - name: Tests
+        run: docker compose run --rm --build app pytest -q -p no:warnings
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
+
+  licensing:
+    if: github.event_name != 'schedule'
+    name: REUSE / licensing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: fsfe/reuse-action@v5
+
+  shell:
+    if: github.event_name != 'schedule'
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        run: shellcheck -s sh -S warning $(git ls-files '*.sh')
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Known vulnerabilities in the pinned versions (pip-audit)
+        run: |
+          pip install --quiet pip-audit
+          pip-audit --strict --disable-pip --no-deps -r requirements-lock.txt
+          pip-audit --strict --disable-pip --no-deps -r requirements-dev-lock.txt

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Benutzer mit Rollen (admin, operator, viewer) und eigenem Theme; das globale Theme entfällt
 
 Revision ID: 0018

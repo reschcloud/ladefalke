@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Benachrichtigung bei Fristen: Abo unter „Mein Konto“, Meldung bei Hinweisfrist und bei Ablauf (je Stufe einmal),
 betroffene Fahrzeuge/Personen im Text, Report „Offene Aufgaben“ im Anhang, Versandprotokoll."""
 from datetime import date, datetime, timedelta

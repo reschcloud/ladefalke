@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Zeiträume „ohne Fahrer:in“ je Fahrzeug; aneinandergrenzende Zuordnungen zusammenfassen
 
 Revision ID: 0029

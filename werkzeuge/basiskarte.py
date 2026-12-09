@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Basiskarte für die Heatmap aus Natural Earth (Public Domain) erzeugen – einmalig, Ergebnis liegt im Repo.
 
 Quelle: https://github.com/nvkelso/natural-earth-vector (geojson/ne_50m_admin_0_countries.geojson,

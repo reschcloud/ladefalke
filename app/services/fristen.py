@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Fristen für die Aufgaben: Leasing, Führerscheinkontrolle, Autobahn-Vignette und Streckenmaut FLEX (Österreich).
 
 - Leasing: aktive Fahrzeuge, deren Leasing-Ende innerhalb der Vorwarnzeit liegt oder schon vorbei ist.

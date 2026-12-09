@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Sektion „Letzte Ladevorgänge“ auf den Detailseiten von Ladekarte, Fahrzeug, Fahrer:in und MSP."""
 from datetime import date, datetime, timedelta
 from decimal import Decimal

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: EnBW mobility+ (PDF oder CSV-Export; CSV siehe enbw_csv.py).
 
 Eine Rechnung je Land und Monat. „Ihre Einzelladevorgänge im Detail“ liefert je Vorgang

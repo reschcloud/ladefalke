@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Benutzerverwaltung (nur Admin): anlegen, Rolle und Status ändern, Passwort zurücksetzen, löschen.
 
 Gelöscht werden können nur deaktivierte Benutzer (erst deaktivieren, dann löschen) und nie das eigene Konto. Der

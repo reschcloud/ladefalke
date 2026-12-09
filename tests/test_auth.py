@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 def test_ohne_login_weiterleitung(client):
     antwort = client.get("/stammdaten/fahrzeuge", follow_redirects=False)
     assert antwort.status_code == 303

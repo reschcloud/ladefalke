@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Automatische Neuschätzung geschätzter kWh.
 
 Die Schätzgrundlage (services/ladeprofil.py) hängt von allen gemessenen Vorgängen und den Plausibilitäts-

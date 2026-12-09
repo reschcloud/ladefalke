@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """AC/DC ohne Angabe der Rechnung automatisch: CPO-Liste vor Ø-Leistung vor Vorgabe des MSP (services/stromart.py)."""
 from datetime import datetime, timedelta
 from decimal import Decimal

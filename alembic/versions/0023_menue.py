@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Lage der Menüleiste je Benutzer:in (links – Standard – oder oben)
 
 Revision ID: 0023

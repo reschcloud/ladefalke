@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Tatsächliche Kosten: USt. je Ladevorgang und Gebühr, Steuersätze je Land, Vorsteuerabzug je Fahrzeug
 
 Revision ID: 0031

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Sparpotenzial (eigener Menüpunkt): Maßnahmen mit Einsparpotenzial über alle CPO (ADR 0029,
 services/sparpotenzial.py) mit Export als CSV/XLSX."""
 from fastapi import APIRouter, Depends, HTTPException, Request

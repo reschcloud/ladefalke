@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Übersicht und Bearbeitung aller Zuordnungsperioden."""
 from urllib.parse import urlencode
 

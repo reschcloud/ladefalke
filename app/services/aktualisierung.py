@@ -1,7 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Hinweis auf neue Releases: einmal täglich die Versions-Tags (vX.Y.Z) auf GitHub abfragen (Einstellung
 „update_pruefen“, Standard an; es werden keine Daten gesendet). Ist ein neueres Release als das laufende da, zeigt
 die Oberfläche neben der Version „Update verfügbar“ und unter Einstellungen → System, wie man aktualisiert
-(`sh setup.sh` im Installationsordner). Selbst gebaute Stände ohne Release-Version bekommen keinen Hinweis.
+(`./setup.sh update` im Installationsordner). Selbst gebaute Stände ohne Release-Version bekommen keinen Hinweis.
 
 Als Release zählt ein Tag erst, wenn die Release-Pipeline das Image auf ghcr.io veröffentlicht hat (direkt nach
 dem Taggen laufen noch die Tests) – sonst gäbe es den Hinweis, bevor `setup.sh` das Image laden kann.
@@ -140,8 +142,11 @@ def beim_start() -> None:
 
 def automatisch_pruefen() -> None:
     """Vom Taktgeber minütlich aufgerufen: einmal täglich nachsehen (wenn eingeschaltet)."""
+    from app.config import einstellungen
     from app.db import SessionLocal
     from app.services import app_einstellungen
+    if not einstellungen().ladefalke_update_check:  # LADEFALKE_UPDATE_CHECK=false in .env
+        return
     with SessionLocal() as db:
         if not app_einstellungen.laden(db).update_pruefen or not laufende():
             return

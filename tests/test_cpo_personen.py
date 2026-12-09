@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Pro CPO nach Fahrer:in und Ladekarte: nur öffentliche Ladungen, Person beim Laden, Kartenvergleich; Seite und Vorschau."""
 from datetime import date, datetime
 from decimal import Decimal

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Hinweise für die Listen (Spalte „Hinweise“): alles, was beim Fahrzeug bzw. bei der Person zu klären ist.
 
 Fahrer:innen (`fuer_fahrer`): Führerscheinkontrolle (nur mit Feature) überfällig (rot), bald fällig (gelb), fehlt

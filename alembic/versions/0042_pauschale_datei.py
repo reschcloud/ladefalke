@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Pauschale: optionale PDF-Rechnung (nur abgelegt, nicht gelesen) – Originalname und Ablagename im Upload-Verzeichnis
 
 Revision ID: 0042

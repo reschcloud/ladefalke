@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Seiten-Cache (services/seitencache.py): rechenintensive Seiten werden je Benutzer:in und Adresse gemerkt und bei
 jeder gespeicherten Änderung ungültig; Seiten mit Meldungen nie aus dem Cache."""
 from app.services import seitencache

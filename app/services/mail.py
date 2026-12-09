@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Mail-Versand über SMTP – Zugangsdaten aus den Einstellungen (Gruppe „E-Mail“, nur Admin).
 
 Das Passwort liegt verschlüsselt in der Datenbank (services/geheim.py). `senden` verschickt eine Nachricht mit

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser unabhängig vom Kern: automatisch gefunden, über den MSP deaktivierbar, MSP für neue Parser, fehlende Parser."""
 import re
 from pathlib import Path

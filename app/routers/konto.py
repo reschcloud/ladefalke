@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Mein Konto: eigenes Passwort und Theme – für alle Rollen (auch Viewer); eigene E-Mail nur Admin und Operator."""
 from fastapi import APIRouter, HTTPException, Depends, Form, Request
 from sqlalchemy.orm import Session

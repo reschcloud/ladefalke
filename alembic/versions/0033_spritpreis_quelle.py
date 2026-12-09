@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Spritpreis: Quelle (manuell bzw. EU Weekly Oil Bulletin)
 
 Revision ID: 0033

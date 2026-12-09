@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Kurzinfo zum Server, auf dem der Container läuft (Einstellungen → System): Last und Speicherplatz – mit Warnung.
 
 Die Last aus /proc/loadavg ist auch im Container die des ganzen Hosts; als Prozent zählt der Ø der letzten

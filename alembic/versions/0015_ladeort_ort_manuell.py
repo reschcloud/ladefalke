@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladeort: manuell eingetragener Ortsname (statt PLZ) und Zustand „verzichtet“ (bewusst ohne Verortung)
 
 Revision ID: 0015

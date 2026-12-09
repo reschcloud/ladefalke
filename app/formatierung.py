@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Deutsche Darstellung und Eingabe von Datum und Zahlen (TT.MM.JJJJ, Dezimalkomma)."""
 import re
 from datetime import date, datetime

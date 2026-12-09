@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Admin-Zugang per Kommando – für die Erstinstallation und den Notfall (kein Admin mehr, Passwort vergessen).
 
     docker compose exec app python -m werkzeuge.admin [benutzername]

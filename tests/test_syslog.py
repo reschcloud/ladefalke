@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Syslog: Format (RFC 5424/3164), Rahmen, Versand über UDP/TCP/TLS an einen lokalen Empfänger, nach dem Commit,
 App-Meldungen, Einstellungen und Testmeldung."""
 import logging

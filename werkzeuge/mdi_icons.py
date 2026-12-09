@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Erzeugt app/icons_mdi.py aus dem npm-Paket @mdi/svg (Material Design Icons, Pictogrammers).
 
 Nur die Icons, die app/icons.py verwendet, werden übernommen (Pfad-Daten, viewBox 0 0 24 24).

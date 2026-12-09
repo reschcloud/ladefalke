@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser: Salzburg AG (PDF oder CSV-Export „Stromladen_Beleg“; CSV siehe salzburg_ag_csv.py).
 
 Ein Dokument kann mehrere Länderrechnungen enthalten (je „Dokument-Nr.“), davor ggf. ein

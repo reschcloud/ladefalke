@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """AC/DC-Angabe je Ladevorgang: Herkunft, automatische Bestimmung und Vorgabe je MSP.
 
 Herkunft (`Ladevorgang.stromart_quelle`) in der Reihenfolge des Vorrangs:

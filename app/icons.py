@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Symbole der Oberfläche und der PDF-Reports: Material Design Icons (Apache 2.0, app/static/mdi/LICENSE).
 
 Im Template: {{ icon("auto") }} bzw. das Makro m.symbol(name, titel). Die Farbe kommt aus app.css (.symbol-<name>);

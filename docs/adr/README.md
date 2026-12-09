@@ -3,7 +3,7 @@
 Grundsätzliche Entscheidungen mit Begründung und verworfenen Alternativen – eine Datei je Entscheidung (siehe
 [0001](0001-adrs-einfuehren.md)). Wie die App sich verhält, beschreibt [SPEC.md](../../SPEC.md); hier steht, *warum*.
 
-Neue Entscheidung: [vorlage.md](vorlage.md) kopieren, nächste Nummer vergeben, unten eintragen. Angenommene ADRs
+Neue Entscheidung: [template.md](template.md) kopieren (ab 0030 auf Englisch, siehe [0030](0030-reschcloud-standard.md)), nächste Nummer vergeben, unten eintragen. Angenommene ADRs
 nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und das alte auf „ersetzt durch NNNN“ setzen.
 
 | Nr. | Entscheidung | Status | Entschieden |
@@ -37,3 +37,7 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0027](0027-hervorheben-nur-maus-seitenweit.md) | Hervorheben in Diagrammen seitenweit und nur per Maus | angenommen | 03.12.2026 |
 | [0028](0028-schnitt-nur-vollstaendige-monate.md) | Ø pro Monat nur über vollständige Monate | angenommen | 04.12.2026 |
 | [0029](0029-sparpotenzial-als-massnahmen.md) | Sparpotenzial als Maßnahmen je Person statt je CPO | angenommen | 09.12.2026 |
+| [0030](0030-reschcloud-standard.md) | Follow the reschcloud project standard 1.0, with recorded deviations | accepted | 09.12.2026 |
+| [0031](0031-setup-sh-contract.md) | Install, update and roll back with the shared setup.sh | accepted | 09.12.2026 |
+| [0032](0032-update-check.md) | Update check: daily, only releases with an image, switchable in the UI and in .env | accepted | 09.12.2026 |
+| [0033](0033-design-principles.md) | Follow the shared design principles, with Pico.css as the base | accepted | 09.12.2026 |

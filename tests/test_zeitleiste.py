@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Zeitleiste (Gantt) der Fahrzeug-Zuordnungen."""
 from datetime import date
 

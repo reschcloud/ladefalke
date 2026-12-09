@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Strompreis für Importe ohne Kostenangabe beim MSP (statt in den Einstellungen)
 
 Revision ID: 0034

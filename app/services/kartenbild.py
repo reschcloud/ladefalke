@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Statisches Kartenbild mit Heatmap für die PDF-Reports – aus der lokalen Grundkarte, ohne fremde Dienste.
 
 Grundkarte: static/geo/basiskarte.js (Natural Earth: Länder, Bundesländer, Ländernamen, Orte), Web-Mercator wie die

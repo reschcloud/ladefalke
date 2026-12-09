@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Parser für Laderechnungen – je Format ein Modul mit gemeinsamer Schnittstelle (siehe basis.py).
 
 Die Parser werden beim Start automatisch gefunden: jedes Modul in diesem Paket mit einer (nicht abstrakten)

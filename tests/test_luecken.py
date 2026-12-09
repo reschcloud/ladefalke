@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Lücken in der Fahrer:innen-Zuordnung, Reihenfolge auf der Fahrzeugseite, „Gültig ab = Leasingbeginn“."""
 from datetime import date, datetime
 from decimal import Decimal

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Dashboard-Diagramme: Verteilung von kWh und Kosten auf Fahrer:innen."""
 from decimal import Decimal
 

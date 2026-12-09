@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladevorgang: normierte EVSE-ID, Betreiber-ID und Land; Bestand aus Ladepunkt und Rechnungsangaben befüllt
 
 Revision ID: 0010

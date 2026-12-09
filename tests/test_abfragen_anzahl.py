@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Tempo: Die Zahl der SQL-Abfragen wächst nicht mit der Zahl der Ladevorgänge (kein N+1) – Aufgaben, Report
 „Offene Aufgaben“ und die Vollständigkeitsprüfung (Report „Zusammenfassung“) laden die Zuordnungen einmal vor. Dazu
 Menüzahlen, Teil-Antwort der Ladevorgangsliste, Cache-Kopf statischer Dateien und Index auf dem Ladebeginn."""

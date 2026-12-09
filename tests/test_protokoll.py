@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Änderungsprotokoll: angelegt/geändert/gelöscht mit Feldern, Sammeleinträge, sensible Felder, System, Anmeldungen,
 Seite „Protokoll“ und Verlauf (nur Admins), Aufbewahrung."""
 from datetime import datetime, timedelta, timezone

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Leasing-Beginn und -Ende je Fahrzeug, letzte Führerscheinkontrolle je Fahrer:in
 
 Revision ID: 0017

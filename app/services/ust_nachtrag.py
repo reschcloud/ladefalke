@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """USt. für bereits importierte Rechnungen nachtragen (SPEC Abschnitt 6 „Kosten und Umsatzsteuer“, Schritt 3).
 
 Liest die gespeicherten Originaldateien öffentlicher Importe erneut mit ihrem Parser und überträgt Satz, Land und

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """EnBW mobility+ als CSV-Export: Parser, Erkennung und keine Doppelten bei PDF und CSV derselben Rechnung."""
 from datetime import date, datetime
 from decimal import Decimal

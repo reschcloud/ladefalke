@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Import: Importe, Ladevorgänge, Gebühren; Vertragsnummer an Ladekarte
 
 Revision ID: 0003

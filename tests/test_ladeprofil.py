@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Stromart (AC/DC) aus den Rechnungen und tatsächliches Ladeprofil je Fahrzeug."""
 import importlib.util
 from datetime import datetime, timedelta

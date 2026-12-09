@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Salzburg AG als CSV-Export („Stromladen_Beleg_<Nr>.csv“): Parser, Erkennung, keine Doppelten mit dem PDF."""
 from datetime import date, datetime
 from decimal import Decimal

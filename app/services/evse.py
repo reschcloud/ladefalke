@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """EVSE-ID (eMI3) normieren und das Land eines Ladevorgangs bestimmen – ohne Datenbank, ohne externe Dienste.
 
 EVSE-ID: <Land>*<Betreiber>*E<Ladepunkt>, z. B. „AT*MER*E000001*02“. Rechnungen schreiben sie unterschiedlich

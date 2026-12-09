@@ -1,7 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Version der App für die Anzeige (Footer, Reports, Manifest der Sicherungen): Release und Build-Datum.
 
 Release = Inhalt der Datei VERSION (schreibt der Image-Build der Release-Pipeline, siehe .github/workflows), sonst
-der Git-Tag des laufenden Commits (z. B. „v1.2.0“, siehe README „Betrieb“), sonst der kurze Commit-Stand.
+der Git-Tag des laufenden Commits (z. B. „v1.2.0“, siehe README „Entwicklung“), sonst der kurze Commit-Stand.
 Im Image liegen nur .git/HEAD und die Refs samt Tags (siehe .dockerignore), keine Historie; BUILD_DATUM schreibt das
 Dockerfile. Erkannt werden einfache Tags und – über packed-refs – auch annotierte. Fehlt alles (z. B. Start ohne
 Git), heißt die Version „unbekannt“.

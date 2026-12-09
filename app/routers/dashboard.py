@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Dashboard: Vollständigkeit, Kennzahlen, Verteilung auf Fahrer:innen (Standard: Vorauswahl aus Mein Konto, sonst Vormonat), Heatmap."""
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session

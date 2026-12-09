@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Echte Beispieldateien aus samples/ (nicht im Git, echte Personendaten) für Parser-Tests.
 
 Die Tests nennen keine Dateinamen (die enthalten Rechnungs- und Kundennummern), sondern den Anfang der

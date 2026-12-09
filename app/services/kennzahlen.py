@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Kennzahlen über den gesamten Zeitraum für Detailseiten (Fahrzeug, Fahrer:in, Ladekarte) – direkt in der Datenbank summiert,
 ohne die ganze Auswertung zu rechnen. Nur Ladevorgänge (ohne Gebühren und Pauschalen), Beträge netto."""
 from dataclasses import dataclass

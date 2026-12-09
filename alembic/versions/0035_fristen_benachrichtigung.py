@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Benachrichtigung bei Fristen: Abo je Benutzer:in, gesendete Meldungen, Versandart „fristen“
 
 Revision ID: 0035

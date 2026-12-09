@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Offene Punkte für Menüleiste (roter Punkt) und Dashboard."""
 import time
 from dataclasses import dataclass, field

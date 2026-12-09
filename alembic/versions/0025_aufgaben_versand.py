@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Report „Offene Aufgaben“ per Mail: Abo je Benutzer:in und eigene Art im Versandprotokoll
 
 Revision ID: 0025

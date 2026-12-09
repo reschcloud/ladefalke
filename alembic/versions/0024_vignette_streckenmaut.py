@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Fahrzeug: Autobahn-Vignette und Streckenmaut FLEX (Österreich) mit Gültigkeit und Schalter je Fahrzeug
 
 Revision ID: 0024

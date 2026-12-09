@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Änderungsprotokoll: wer hat was wann geändert (Seite „Protokoll“, Verlauf auf Detailseiten, Syslog).
 
 Mitgeschrieben wird zentral beim Speichern (SQLAlchemy-Ereignis `after_flush`), damit keine Änderung durchrutscht

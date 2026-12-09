@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Ladevorgangsliste: Mehrfachauswahl in den Filtern und Person beim Laden."""
 import re
 from datetime import date, datetime, timedelta

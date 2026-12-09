@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Seite „Protokoll“ (nur Admins): Änderungsprotokoll mit Filtern; Verlauf je Objekt kommt aus services/protokoll.py."""
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select

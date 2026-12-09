@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Import von Laderechnungen: Hochladen, Vorschau, Bestätigen, Löschen.
 
 Ablauf in drei Schritten (Schrittanzeige auf Import- und Vorschauseite): ① Dateien hochladen → ② je Datei prüfen und

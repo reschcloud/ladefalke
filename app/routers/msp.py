@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Stammdaten: Mobility Service Provider – mit Verwaltung der Parser (aktiv/deaktiviert, fehlende Parser).
 
 Lesen dürfen alle, ändern nur Admins (auth.admin_fuer_aenderungen). Siehe services/parser_verwaltung.py."""

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 """Klickstrecken aus dem Review vom 16.11.2026: Rücksprünge mit Filter/Anker, Vorbelegung aus Lücken und Aufgaben,
 Pool-Hinweis mit „Bisherige austragen“, Filter aufheben, Status nur über Knöpfe, ungespeicherte Änderungen."""
 from datetime import date, datetime
