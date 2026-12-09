@@ -76,9 +76,10 @@ SPDX-License-Identifier: EUPL-1.2
       <div class="kachel"><span class="zahl">{{ laender }} / {{ cpo_anzahl }}</span><span class="text">Länder / Betreiber (CPO)</span></div>
       <div class="kachel"><span class="zahl">{{ fahrzeuge }}</span><span class="text">Fahrzeuge mit Ladungen</span></div>
       {% if co2e is not none %}
-      {% set t = (co2e / 1000) | zahl(0) ~ " t" if co2e | abs >= 1000 else (co2e | zahl(0)) ~ " kg" %}
+      {% set t = (co2e.kg / 1000) | zahl(0) ~ " t" if co2e.kg | abs >= 1000 else (co2e.kg | zahl(0)) ~ " kg" %}
       <div class="kachel"><span class="zahl{{ lang(t, 9) }}">{{ icon("co2e") }}{{ t }}</span>
-        <span class="text">CO₂e eingespart</span><span class="vgl">geschätzt ggü. Verbrennern</span></div>
+        <span class="text">CO₂e eingespart</span>
+        <span class="vgl">≈ {{ co2e.liter | zahl(0) }} l {{ co2e.kraftstoff }} nicht verbrannt (geschätzt)</span></div>
       {% else %}
       <div class="kachel"><span class="zahl">{{ fahrer }}</span><span class="text">Fahrer:innen mit Ladungen</span></div>
       {% endif %}

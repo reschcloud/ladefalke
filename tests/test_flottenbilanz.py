@@ -85,7 +85,8 @@ def test_co2e_statt_fahrerinnen(angemeldet, db, flotte):
     app_einstellungen.speichern(db, {"feature_co2e": "1", "co2e_strom": "184"})  # 1,184 − 0,184 = 1 kg je kWh
     titel = titel_text()
     assert "Fahrer:innen mit Ladungen" not in titel
-    assert "360 kg" in titel and "CO₂e eingespart" in titel and "geschätzt ggü. Verbrennern" in titel
+    assert "360 kg" in titel and "CO₂e eingespart" in titel
+    assert "≈ 133 l Diesel nicht verbrannt (geschätzt)" in titel  # 360 kWh ÷ 20 × 7,4
 
 
 

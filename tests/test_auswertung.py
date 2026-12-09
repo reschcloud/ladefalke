@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Michael Resch
 # SPDX-License-Identifier: EUPL-1.2
 """Auswertungen: Zeiträume, Summen, Topliste, Rechenkern mit Datenbank, Export, Oberfläche."""
+import dataclasses
 import io
 from datetime import date, datetime
 from decimal import Decimal
@@ -608,9 +609,13 @@ def test_co2e_einsparung(angemeldet, db, daten):
     a = auswerten(db, sep, e)
     assert a.co2e_ersparnis(a.gesamt) == D(245) * D("1.034")  # 145 kWh Ladungen + 100 kWh Pauschale
     assert a.co2e_ersparnis(a.fahrzeug(daten["fz1"].id).summe) == D("103.4")
+    assert a.co2e(a.gesamt).liter == D("90.65") and a.co2e(a.gesamt).kraftstoff == "Diesel"  # 245 kWh ÷ 20 × 7,4
     seite = angemeldet.get(dashboard).text
-    assert "CO₂e eingespart" in seite and "253 kg" in seite
-    assert "103 kg" in angemeldet.get(f"/auswertungen/fahrzeug/{daten['fz1'].id}?art=monat&jahr=2026&nr=9").text
+    assert "CO₂e eingespart" in seite and "253 kg" in seite and "≈ 91 l Diesel nicht verbrannt" in seite
+    seite = angemeldet.get(f"/auswertungen/fahrzeug/{daten['fz1'].id}?art=monat&jahr=2026&nr=9").text
+    assert "103 kg" in seite and "≈ 37 l Diesel nicht verbrannt" in seite
+    benzin = dataclasses.replace(e, sprit_art="euro95")  # Kraftstoff des Vergleichsfahrzeugs (bei den Tankkosten)
+    assert auswerten(db, sep, benzin).co2e(a.gesamt).kraftstoff == "Benzin"
     assert angemeldet.get("/reports/flottenbilanz.pdf?art=monat&jahr=2026&nr=9").status_code == 200
     angemeldet.post("/einstellungen", data=basis | {"co2e_strom": "150"})  # Schalter aus
     assert app_einstellungen.laden(db).co2e_ersparnis_je_kwh is None and "CO₂e" not in angemeldet.get(dashboard).text

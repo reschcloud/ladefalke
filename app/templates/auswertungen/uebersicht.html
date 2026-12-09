@@ -31,7 +31,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 <section id="gesamt">
   <div class="kopf"><h2>Gesamt</h2>{{ export("gesamt") }}</div>
-  {{ b.kennzahlen(a.gesamt, zeitraum=a.zeitraum, schnitt=a.schnitt_je_auto, dc=dc, co2e=a.co2e_ersparnis(a.gesamt), tank=a.tank_rechnung(a.gesamt)) }}
+  {{ b.kennzahlen(a.gesamt, zeitraum=a.zeitraum, schnitt=a.schnitt_je_auto, dc=dc, co2e=a.co2e(a.gesamt), tank=a.tank_rechnung(a.gesamt)) }}
   <div class="tabelle">
   <table>
     <thead><tr><th>Bereich</th><th class="rechts">Ladevorgänge</th><th class="rechts">kWh</th><th class="rechts">Kosten</th><th class="rechts">Ø €/kWh</th></tr></thead>

@@ -66,7 +66,7 @@ SPDX-License-Identifier: EUPL-1.2
 {# zeitraum: für „Ø pro Tag“ unter den Ladevorgängen (Tage bis heute) #}
 {# schnitt: services.auswertung.Schnitt („Ø … pro Monat und Auto“ bzw. „pro Monat“) oder none #}
 {# dc: services.kennzahlen.LadedauerDc (Ø Ladedauer DC) oder none #}
-{# co2e: geschätzte CO₂e-Einsparung in kg (Auswertung.co2e_ersparnis) oder none (aus) #}
+{# co2e: geschätzte CO₂e-Einsparung samt nicht verbranntem Kraftstoff (Auswertung.co2e) oder none (aus) #}
 {# tank: Rechnung hinter der geschätzten Tankkosten-Ersparnis (Auswertung.tank_rechnung) oder none (aus) #}
 {% macro kennzahlen(g, vergleich=none, zeitraum=none, schnitt=none, dc=none, co2e=none, tank=none) %}
 {% set v = vergleich %}
@@ -99,8 +99,9 @@ SPDX-License-Identifier: EUPL-1.2
   <div class="kachel"><span class="kachel-zahl">{{ g.anteil_oeffentlich_kwh | prozent }}</span><span>öffentlich (kWh)</span>
     {% if v %}{{ abweichung(v.oeffentlich_pp, "Ø %s: %s" % (v.basis, v.referenz.anteil_oeffentlich_kwh | prozent), pp=true) }}{% endif %}</div>
   {% if co2e is not none %}
-  <div class="kachel"><span class="kachel-zahl">{{ icon("co2e") }}{{ co2e_text(co2e) }}</span>
-    <span>CO₂e eingespart {{ m.hilfe("Grobe Schätzung gegenüber Verbrennern: Strecke aus den geladenen kWh (Verbrauch E-PKW), dafür die Emissionen eines Verbrenners, abzüglich der Emissionen des geladenen Stroms – Werte laut Einstellungen.") }}</span>
+  <div class="kachel"><span class="kachel-zahl">{{ icon("co2e") }}{{ co2e_text(co2e.kg) }}</span>
+    <span>CO₂e eingespart {{ m.hilfe("Grobe Schätzung gegenüber Verbrennern: Strecke aus den geladenen kWh (Verbrauch E-PKW), dafür die Emissionen eines Verbrenners, abzüglich der Emissionen des geladenen Stroms – Werte laut Einstellungen. Nicht verbrannt: die Liter, die der Verbrenner für dieselbe Strecke gebraucht hätte (Verbrauch Verbrenner).") }}</span>
+    <small class="pro-tag">≈ {{ co2e.liter | zahl(0) }} l {{ co2e.kraftstoff }} nicht verbrannt</small>
     <small class="pro-tag">geschätzt ggü. Verbrenner</small></div>
   {% endif %}
   {% if tank is not none %}

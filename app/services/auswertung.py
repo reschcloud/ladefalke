@@ -167,6 +167,15 @@ class Schnitt:
 
 
 @dataclass
+class Co2eEinsparung:
+    """Grob geschätzte CO₂e-Einsparung gegenüber Verbrennern und der Kraftstoff, den diese für dieselbe Strecke
+    verbrannt hätten (Kachel „CO₂e eingespart“)."""
+    kg: Decimal  # CO₂e
+    liter: Decimal  # nicht verbrannter Kraftstoff
+    kraftstoff: str  # „Diesel“ bzw. „Benzin“ (Kraftstoff des Vergleichsfahrzeugs)
+
+
+@dataclass
 class TankRechnung:
     """Grobe Rechnung hinter „Tankkosten gespart“ für den Tooltip: Strecke aus den kWh, Liter und Tankkosten eines
     Verbrenners dafür, abzüglich der tatsächlichen Kosten."""
@@ -553,6 +562,17 @@ class Auswertung:
         """Geschätzte CO₂e-Einsparung in kg für die kWh der Summe; None, wenn ausgeschaltet."""
         return s.kwh * self.co2e_je_kwh if self.co2e_je_kwh is not None else None
 
+    sprit_art: str = "diesel"  # Kraftstoff des Vergleichsfahrzeugs (Einstellungen): diesel | euro95
+
+    def co2e(self, s: "Summe") -> Co2eEinsparung | None:
+        """CO₂e-Einsparung samt nicht verbranntem Kraftstoff (Liter eines Verbrenners für dieselbe Strecke: kWh ÷
+        Verbrauch E-PKW × Verbrauch Verbrenner); None, wenn ausgeschaltet."""
+        kg = self.co2e_ersparnis(s)
+        if kg is None:
+            return None
+        return Co2eEinsparung(kg, s.kwh / self.verbrauch_e * self.verbrauch_verbrenner,
+                              "Benzin" if self.sprit_art == "euro95" else "Diesel")
+
     tank: bool = False  # gesparte Tankkosten eingeschaltet (Einstellungen) und Spritpreise vorhanden
 
     def tank_ersparnis(self, s: "Summe") -> Decimal | None:
@@ -895,7 +915,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
         vollstaendigkeit=vollstaendigkeit,
         zeitraum=z, fahrzeuge=fahrzeug_zeilen, co2e_je_kwh=einst.co2e_ersparnis_je_kwh,
         tank=sprit is not None, verbrauch_e=einst.co2e_verbrauch_e, verbrauch_verbrenner=einst.co2e_verbrauch_verbrenner,
-        msp=sorted(msp.items(), key=lambda e: e[0].lower()),
+        sprit_art=einst.sprit_art, msp=sorted(msp.items(), key=lambda e: e[0].lower()),
         fahrzeuge_summe=sum((r.summe for r in fahrzeug_zeilen), Summe()),
         nicht_zugeordnet=nicht_zugeordnet, ohne_dienstwagen=ohne_dienstwagen, gaeste=gaeste, gebuehren_nicht_zuordenbar=gebuehren_ohne,
         pauschalen=pauschalen, topliste=topliste, topliste_oeffentlich=topliste_oeffentlich, fahrer=fahrer_zeilen,
