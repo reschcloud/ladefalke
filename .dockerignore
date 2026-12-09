@@ -4,8 +4,17 @@
 !.git/refs
 !.git/packed-refs
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 samples/
 data/
+backups/
+*.before-update
+*.dump
 **/__pycache__
 .pytest_cache
 # Lokale Einstellungen von Claude Code (enthalten lokale Pfade), Werkzeug-Caches

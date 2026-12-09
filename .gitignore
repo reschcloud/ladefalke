@@ -1,6 +1,13 @@
+# Secrets and real personal data – never commit (AGENTS.md)
 samples/
 data/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 __pycache__/
 .pytest_cache/
 *.dump

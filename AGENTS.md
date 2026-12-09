@@ -56,8 +56,10 @@ afterwards. With Podman: `podman compose …`; bind mounts carry `:Z` for SELinu
 - Every parser is its own module under `app/parsers/` with the shared interface
   (`basis.Parser`) and a pytest test against an anonymized fixture in `tests/fixtures/`;
   `tests/test_parser_samples.py` additionally checks real files in `samples/`.
-- **Never commit files from `samples/` or `data/`, and never copy them into output or
-  fixtures** – they contain real personal data. Create anonymized excerpts for fixtures.
+- **Never commit `.env` or other secrets (API keys, tokens, passwords, private keys,
+  certificates), files from `samples/`, `data/` or `backups/`, or real personal data, and
+  never copy them into output or fixtures** – personal data only when explicitly asked to.
+  Create anonymized excerpts for fixtures. A leaked secret is rotated, not just deleted.
 - The browser loads nothing from third parties; the server fetches only public data and
   sends nothing that identifies the installation (ADR 0022). Every fetch can be switched off.
 - `compose.yaml`: never change `name: ladefalke` or the volume `pgdata` – existing

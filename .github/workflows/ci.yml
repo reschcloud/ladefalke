@@ -1,4 +1,4 @@
-# CI: tests, licensing, shell scripts and a security check of the pinned dependencies – on pushes to main, on every
+# CI: tests, licensing, shell scripts, a secret scan and a security check of the pinned dependencies – on pushes to main, on every
 # pull request (Dependabot too), weekly (newly known vulnerabilities in unchanged dependencies) and from release.yml.
 name: CI
 
@@ -47,6 +47,19 @@ jobs:
       - uses: actions/checkout@v7
       - name: shellcheck
         run: shellcheck -s sh -S warning $(git ls-files '*.sh')
+
+  secrets:
+    if: github.event_name != 'schedule'
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # scan the whole history, not only the last commit
+      # gitleaks CLI instead of gitleaks-action: the action needs a paid license for
+      # organization repositories. False positives go into .gitleaksignore.
+      - name: gitleaks
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git --redact -v /repo
 
   security:
     runs-on: ubuntu-latest
