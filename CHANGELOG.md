@@ -4,6 +4,19 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.29.0 – 09.12.2026
+
+### Neu
+
+- **Nicht verbrannter Diesel:** Die Kachel „CO₂e eingespart“ (Dashboard, Auswertungen, Report „Flottenbilanz“) zeigt
+  neben der Einsparung in kg bzw. Tonnen auch, wie viele Liter Diesel ein Verbrenner für dieselbe Strecke verbrannt
+  hätte – gerechnet mit den Verbrauchswerten unter Einstellungen → „Vergleich mit Verbrennern“. Ist als Kraftstoff des
+  Vergleichsfahrzeugs Euro-Super 95 gewählt, steht dort „Benzin“.
+
+### Beim Update beachten
+
+Nichts.
+
 ## v1.28.1 – 09.12.2026
 
 ### Behoben
