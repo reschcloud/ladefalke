@@ -3,6 +3,30 @@
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Betrieb → Release erstellen“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Betrieb → Update“.
 
+## v1.27.0 – 09.12.2026
+
+### Neu
+
+- **Sparpotenzial als eigener Menüpunkt.** Statt des Sparpotenzials je CPO zeigt die Seite „Sparpotenzial“ eine
+  Rangliste der größten Einzelmaßnahmen über alle CPO hinweg: *andere Karte nehmen* (die Person hatte am Ladetag schon
+  eine günstigere Karte), *Karte ausgeben* (abzüglich Grundgebühr), *Karte umhängen* (wenn eine andere Person sie besser
+  nutzen kann – abzüglich der Mehrkosten bei der bisherigen), *freie Karte zuweisen* und *Karte kündigen*. Je Maßnahme
+  Netto-Betrag, Hochrechnung pro Jahr und aufklappbare Rechnung je CPO und Stromart; Umschalter „Regeln für alle“
+  („bei CPO X mit MSP Y laden“); Export als CSV/XLSX. Keine Ladung zählt doppelt, die Beträge lassen sich addieren.
+  Preise kommen aus dem gewählten Zeitraum – bei kurzen Zeiträumen weist die Seite auf die dünne Datenlage hin.
+- **Report „Sparmaßnahmen“.** Die zehn größten Maßnahmen als PDF, je mit Rechnung; zum Herunterladen und per Mail.
+
+### Geändert
+
+- **CPO-Detailseite:** Das Sparpotenzial ist getrennt in „eigene Karte“ und „Karte fehlt“ (brutto, ohne
+  Grundgebühr), auch im Export.
+- **Report „Karten und Preise je CPO“:** Die Tabelle der größten Sparpotenziale entfällt; die Maßnahmen stehen im
+  neuen Report „Sparmaßnahmen“.
+
+### Beim Update beachten
+
+- nichts (die Datenbank-Migration läuft beim Start automatisch).
+
 ## v1.26.0 – 07.12.2026
 
 ### Neu
