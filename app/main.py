@@ -18,7 +18,7 @@ from app.db import get_db
 from app.services import aktualisierung, aufloesung, backup, fristen_mail, geodaten, hostinfo, kosten, neuschaetzung, offen, oil_bulletin, parser_verwaltung, protokoll, syslog, ust_nachtrag, versand  # noqa: F401  (kosten, neuschaetzung, protokoll: Ereignisse beim Speichern)
 from app.routers import (auswertungen, benutzer, dashboard, einstellungen as einstellungen_router, fahrer, fahrzeuge,
                          importe, konto, ladekarten, ladevorgaenge, msp, pauschalen, protokoll as protokoll_router, reports,
-                         zu_klaeren, zuordnungen)
+                         sparpotenzial, zu_klaeren, zuordnungen)
 
 async def taktgeber() -> None:
     """Hintergrund: jede Minute prüfen, ob eine automatische Sicherung, ein Report-Versand, ein Abgleich (Spritpreise,
@@ -98,7 +98,7 @@ app.include_router(auth.router)
 geschuetzt = [Depends(auth.login_erforderlich), Depends(offen.offene_punkte_laden)]
 nur_admin = [Depends(auth.login_erforderlich), Depends(auth.admin_erforderlich), Depends(offen.offene_punkte_laden)]
 # Pauschalen vor den Importen: /import/pauschalen/… darf nicht als /import/{import_id} gelesen werden
-for modul in (dashboard, pauschalen, importe, ladevorgaenge, zu_klaeren, auswertungen, reports, msp, ladekarten, fahrzeuge,
+for modul in (dashboard, pauschalen, importe, ladevorgaenge, zu_klaeren, auswertungen, sparpotenzial, reports, msp, ladekarten, fahrzeuge,
               fahrer, zuordnungen, konto, einstellungen_router):  # Einstellungen: lesen alle, speichern nur Admin
     app.include_router(modul.router, dependencies=geschuetzt)
 app.include_router(benutzer.router, dependencies=nur_admin)  # Benutzerverwaltung nur für Admins

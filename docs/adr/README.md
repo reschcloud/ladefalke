@@ -36,3 +36,4 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0026](0026-zurueck-laedt-neu.md) | „Zurück“ lädt die Seite neu statt aus dem htmx-Zwischenspeicher | angenommen | 02.12.2026 |
 | [0027](0027-hervorheben-nur-maus-seitenweit.md) | Hervorheben in Diagrammen seitenweit und nur per Maus | angenommen | 03.12.2026 |
 | [0028](0028-schnitt-nur-vollstaendige-monate.md) | Ø pro Monat nur über vollständige Monate | angenommen | 04.12.2026 |
+| [0029](0029-sparpotenzial-als-massnahmen.md) | Sparpotenzial als Maßnahmen je Person statt je CPO | angenommen | 09.12.2026 |

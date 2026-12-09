@@ -926,6 +926,7 @@
           </details>
         </li>
         <li><a href="/auswertungen" {% if pfad.startswith("/auswertungen") %}aria-current="page"{% endif %}>Auswertungen</a></li>
+        <li><a href="/sparpotenzial" {% if pfad.startswith("/sparpotenzial") %}aria-current="page"{% endif %}>Sparpotenzial</a></li>
         <li><a href="/reports" {% if pfad.startswith("/reports") %}aria-current="page"{% endif %}>Reports</a></li>
         <li><a href="/einstellungen{{ '#system' if server_zu_hoch }}" {% if pfad.startswith("/einstellungen") %}aria-current="page"{% endif %}>Einstellungen
           {%- if server_zu_hoch %}<span class="punkt" role="status" title="Server: {{ server_zu_hoch | join(' und ') }} über {{ server_grenze }} %"><span

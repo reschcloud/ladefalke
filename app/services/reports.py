@@ -11,6 +11,7 @@
   Heatmap (ohne Personen-, Fahrzeug- und Kartendaten, nur Ø €/kWh), dazu das Siegertreppchen der günstigsten
   Öffentlich-Lader:innen (Namen, keine Kennzeichen); ohne TLP-Kennzeichnung.
 - Zuordnungen am Stichtag (A4 quer): je Fahrer:in Fahrzeug und Ladekarten je MSP.
+- Sparmaßnahmen: die zehn größten Maßnahmen mit Einsparpotenzial (services/sparpotenzial.py) samt Rechnung.
 - Alle mit Heatmap des öffentlichen Ladens (services/kartenbild.py, aus der lokalen Grundkarte).
 Druckvorlagen unter templates/reports/; Kopf- und Fußzeile über @page (Seite x von y).
 """
@@ -132,13 +133,29 @@ def als_jpg(pdf: bytes, seite: int, breite_px: int = 3840) -> bytes:
 
 
 def karten_cpo(db: Session, z: Zeitraum) -> bytes:
-    """Report „Karten und Preise je CPO“: Sparpotenzial gegenüber dem günstigsten MSP je CPO und Stromart."""
+    """Report „Karten und Preise je CPO“: Maßnahmen mit Sparpotenzial (ADR 0029) und je CPO Personen × Karten."""
+    from app.services import sparpotenzial
     from app.services.auswertung import SPAR_MINDEST_KWH
     einst = app_einstellungen.laden(db)
     a = auswerten(db, z, einst, mit_vollstaendigkeit=False)
-    details = sorted(a.cpo_personen.values(), key=lambda d: (d.code is None, -d.summe.kosten))
-    return _pdf("reports/karten_cpo.html", a=a, z=z, details=details, potenziale=a.sparpotenziale(),
+    sp = sparpotenzial.berechnen(db, a)
+    details = sorted(a.cpo_personen.values(), key=lambda d: (-sp.cpo_summe(d.code).summe, d.code is None,
+                                                             -d.summe.kosten))
+    return _pdf("reports/karten_cpo.html", a=a, z=z, details=details, sp=sp,
                 mindest=SPAR_MINDEST_KWH, tlp=einst.report_tlp, MSP_TEXT="MSP")
+
+
+SPAR_TOP = 10  # Report „Sparmaßnahmen“: so viele Maßnahmen
+
+
+def sparmassnahmen(db: Session, z: Zeitraum) -> bytes:
+    """Report „Sparmaßnahmen“: die zehn größten Maßnahmen mit Einsparpotenzial (ADR 0029) samt Rechnung."""
+    from app.services import sparpotenzial
+    from app.services.auswertung import SPAR_MINDEST_KWH
+    einst = app_einstellungen.laden(db)
+    a = auswerten(db, z, einst, mit_vollstaendigkeit=False)
+    return _pdf("reports/sparmassnahmen.html", z=z, sp=sparpotenzial.berechnen(db, a), anzahl=SPAR_TOP,
+                mindest=SPAR_MINDEST_KWH, tlp=einst.report_tlp)
 
 
 def offene_aufgaben(db: Session) -> bytes:

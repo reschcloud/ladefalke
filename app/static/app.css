@@ -891,6 +891,17 @@ html.laedt main { opacity: .5; transition: opacity .3s; }
 .cpo-vorschau .preis { min-width: 6.5rem; text-align: right; }
 .cpo-vorschau .betrag { min-width: 6rem; text-align: right; color: var(--pico-muted-color); }
 .cpo-vorschau .karten { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+/* Sparpotenzial (sparpotenzial.html): Art der Maßnahme als Etikett, aufklappbare Rechnung */
+.spar-art { display: inline-block; padding: 0 .45rem; border-radius: 999px; font-size: var(--schrift-s); white-space: nowrap;
+  color: var(--pico-primary); background: color-mix(in srgb, var(--pico-primary) 10%, transparent); }
+.spar-art.spar-kuendigen { color: var(--warnung-text); background: color-mix(in srgb, var(--warnung) var(--toenung), transparent); }
+.spar-art:is(.spar-neu, .spar-umhaengen, .spar-zuweisen) { color: var(--pico-ins-color);
+  background: color-mix(in srgb, var(--pico-ins-color) 10%, transparent); }
+.spar-detail > td { padding-top: 0; background: color-mix(in srgb, var(--pico-primary) 4%, transparent); }
+.spar-detail p { margin: .4rem 0; }
+table.spar-teile { width: auto; margin: .3rem 0 .4rem; font-size: var(--schrift-s); }
+table.spar-teile :is(th, td) { padding: .15rem .6rem; background: transparent; }
+.spar-rechenweg li { margin-bottom: .3rem; }
 .karten-chip { padding: 0 .45rem; border: 1px solid var(--pico-muted-border-color); border-radius: 1rem; font-size: var(--schrift-s);
   white-space: nowrap; }
 .karten-chip small { color: var(--pico-muted-color); }

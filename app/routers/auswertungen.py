@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.formatierung import datei_praefix, installation
 from app.db import get_db
-from app.services import app_einstellungen, diagramme, kennzahlen
+from app.services import app_einstellungen, diagramme, kennzahlen, sparpotenzial
 from app.config import heute
 from app.models import Fahrer, Fahrzeug
 from app.services.auswertung import (ARTEN, SPAR_MINDEST_KWH, TEILE, Auswertung, CpoDetail, FahrerZeile, Zeitraum, FahrzeugZeile, art_wechseln, auswerten,
@@ -108,7 +108,8 @@ def cpo(request: Request, code: str, art: str = Depends(art_vorgabe), jahr: str 
     schluessel = cpo_schluessel(code)
     detail = a.cpo_personen.get(schluessel) or CpoDetail(schluessel)  # leer: blätterbar statt Fehler
     return render(request, "auswertungen/cpo.html", {
-        "a": a, "d": detail, "code": code, "mindest": SPAR_MINDEST_KWH, **navigation(db, a, f"/auswertungen/cpo/{quote(code, safe='*')}")})
+        "a": a, "d": detail, "code": code, "mindest": SPAR_MINDEST_KWH, "sp": sparpotenzial.berechnen(db, a),
+        **navigation(db, a, f"/auswertungen/cpo/{quote(code, safe='*')}")})
 
 
 # ------------------------------------------------------------------ Export
@@ -125,7 +126,8 @@ def _summen_werte(s) -> list:
             s.kwh_oeffentlich, s.kosten_oeffentlich, s.kwh_privat, s.kosten_privat]
 
 
-def tabelle(a: Auswertung, name: str, cpo: str = "") -> Tabelle:
+def tabelle(a: Auswertung, name: str, cpo: str = "", sp: "sparpotenzial.Sparpotenzial | None" = None) -> Tabelle:
+    """`sp`: Sparpotenzial (für „cpo_personen“, „sparpotenzial“ und „sparregeln“)."""
     suffix = a.zeitraum.label.replace(" ", "_").replace("/", "-").replace(".", "-").replace("–", "bis")
     if name == "fahrzeuge":
         return Tabelle(f"fahrzeuge_{suffix}",
@@ -150,13 +152,35 @@ def tabelle(a: Auswertung, name: str, cpo: str = "") -> Tabelle:
     if name == "cpo_personen":
         d = a.cpo_personen.get(cpo_schluessel(cpo)) or CpoDetail(cpo_schluessel(cpo))
         teil = (cpo or "unbekannt").replace("*", "-").replace("/", "-")
+        zeile = lambda p, k: sp.cpo_zeile(d.code, p.schluessel, k)  # noqa: E731
         return Tabelle(f"cpo_{teil}_personen_{suffix}",
                        [Spalte("Fahrer:in"), Spalte("Ladekarte"), Spalte("Bezeichnung"), Spalte("MSP"),
                         Spalte("Vorgänge", "ganz"), Spalte("kWh", "kwh"), Spalte("Kosten €", "geld"),
-                        Spalte("Ø €/kWh", "preis"), Spalte("Sparpotenzial €", "geld")],
+                        Spalte("Ø €/kWh", "preis"), Spalte("Sparpotenzial eigene Karte €", "geld"),
+                        Spalte("Sparpotenzial fehlende Karte €", "geld")],
                        [[p.name, k.kennung if k else "ohne Karte", (k.bezeichnung or "") if k else "",
-                         k.msp.name if k else "", s.anzahl, s.kwh, s.kosten, s.preis, p.ersparnis_karte(k)]
+                         k.msp.name if k else "", s.anzahl, s.kwh, s.kosten, s.preis, zeile(p, k).wahl,
+                         zeile(p, k).fehlt]
                         for p in d.personen for k, s in p.karten_liste])
+    if name == "sparpotenzial":
+        return Tabelle(f"sparpotenzial_{suffix}",
+                       [Spalte("Rang", "ganz"), Spalte("Maßnahme"), Spalte("Wer"), Spalte("bisher"), Spalte("Ziel-MSP"),
+                        Spalte("Karte"), Spalte("bisher zugeordnet"), Spalte("CPO"), Spalte("Vorgänge", "ganz"),
+                        Spalte("kWh", "kwh"), Spalte("gesparte Ladekosten €", "geld"),
+                        Spalte("Mehrkosten bisherige Nutzer €", "geld"), Spalte("Grundgebühr €", "geld"),
+                        Spalte("netto €", "geld"), Spalte("netto pro Jahr €", "geld"), Spalte("Alternative")],
+                       [[rang, x.titel, x.wer, x.msp_bisher or "", x.msp_ziel or "",
+                         (x.karte.bezeichnung or x.karte.kennung) if x.karte else "", x.inhaber or "",
+                         ", ".join(c or "unbekannt" for c in x.cpos), x.anzahl, x.kwh, x.gewinn, x.verlust,
+                         x.gebuehr, x.netto, sp.pro_jahr(x.netto), x.alternative or ""]
+                        for rang, x in enumerate(sp.massnahmen, start=1)])
+    if name == "sparregeln":
+        return Tabelle(f"sparregeln_{suffix}",
+                       [Spalte("CPO"), Spalte("Stromart"), Spalte("mit MSP"), Spalte("Ø €/kWh", "preis"),
+                        Spalte("statt"), Spalte("Vorgänge", "ganz"), Spalte("kWh", "kwh"),
+                        Spalte("Ersparnis €", "geld"), Spalte("pro Jahr €", "geld"), Spalte("Wer")],
+                       [[r.cpo or "unbekannt", r.stromart_text, r.msp_ziel, r.preis_ziel, ", ".join(sorted(r.msp_bisher)),
+                         r.anzahl, r.kwh, r.gewinn, sp.pro_jahr(r.gewinn), ", ".join(r.wer)] for r in sp.regeln])
     if name == "ladeorte":
         return Tabelle(f"ladeorte_{suffix}",
                        [Spalte("Rang", "ganz"), Spalte("Adresse"), Spalte("PLZ"), Spalte("Ort"), Spalte("Land")]
@@ -197,4 +221,6 @@ def datei_antwort(t: Tabelle, format_: str) -> Response:
 def export(name: str, format_: str, art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "",
            bis: str = "", cpo: str = "", db: Session = Depends(get_db)):
     """`cpo`: für „cpo_personen“ der CPO („-“ = unbekannt)."""
-    return datei_antwort(tabelle(_auswertung(db, art, jahr, nr, von, bis), name, cpo), format_)
+    a = _auswertung(db, art, jahr, nr, von, bis)
+    sp = sparpotenzial.berechnen(db, a) if name == "cpo_personen" else None
+    return datei_antwort(tabelle(a, name, cpo, sp), format_)

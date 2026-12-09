@@ -85,11 +85,21 @@
     <span class="knopfgruppe">{{ mail_knopf("dialog-karten_cpo") }}
     <a href="/reports/karten-cpo.pdf?{{ p }}" role="button" class="outline download-knopf" hx-boost="false"
        title="Karten und Preise je CPO {{ a.zeitraum.label }} als PDF herunterladen">PDF herunterladen ↓</a></span></div>
-  <p>Wer mit welcher Karte bei welchem {{ CPO }} welchen Preis erzielt hat und wo eine andere Karte günstiger gewesen
-    wäre. Im Zeitraum
-    {% if a.ersparnis_gesamt %}<strong>{{ a.ersparnis_gesamt | geld }}</strong> Sparpotenzial{% else %}kein Sparpotenzial{% endif %}
-    (<a href="/auswertungen?{{ p }}#cpo">je {{ CPO }} in den Auswertungen</a>).</p>
+  <p>Wer mit welcher Karte bei welchem {{ CPO }} welchen Preis erzielt hat und wo eine eigene oder eine fehlende Karte
+    günstiger gewesen wäre – je {{ CPO }} (<a href="/auswertungen?{{ p }}#cpo">je {{ CPO }} in den Auswertungen</a>).</p>
   {{ versand_dialog("karten_cpo", "Karten und Preise je CPO " ~ a.zeitraum.label, abo="karten_cpo_abo") }}
+</section>
+
+<section class="abschnitt-karte report-karte" id="sparmassnahmen">
+  <div class="kopf"><h2>Sparmaßnahmen</h2>
+    <span class="knopfgruppe">{{ mail_knopf("dialog-sparmassnahmen") }}
+    <a href="/reports/sparmassnahmen.pdf?{{ p }}" role="button" class="outline download-knopf" hx-boost="false"
+       title="Sparmaßnahmen {{ a.zeitraum.label }} als PDF herunterladen">PDF herunterladen ↓</a></span></div>
+  <p>Die zehn größten Maßnahmen zum Sparen – Karte wählen, ausgeben, umhängen, kündigen – je mit Rechnung. Im Zeitraum
+    {% if sp.gesamt > 0 %}<strong>{{ sp.gesamt | geld }}</strong> Sparpotenzial netto in {{ sp.massnahmen | length }}
+    {{ "Maßnahme" if sp.massnahmen | length == 1 else "Maßnahmen" }}{% else %}kein Sparpotenzial{% endif %}
+    (<a href="/sparpotenzial?{{ p }}">alle auf der Seite Sparpotenzial</a>).</p>
+  {{ versand_dialog("sparmassnahmen", "Sparmaßnahmen " ~ a.zeitraum.label) }}
 </section>
 
 <section class="abschnitt-karte report-karte" id="flottenbilanz">
@@ -210,7 +220,7 @@
     {% for e in protokoll %}
       <tr><td>{{ e.gesendet_am.strftime("%d.%m.%Y %H:%M") }} <small>{{ e.ausgeloest }}</small></td>
         <td>{{ {"fahrer": "Ladereport", "zusammenfassung": "Zusammenfassung", "aufgaben": "Offene Aufgaben",
-                "karten_cpo": "Karten und Preise je CPO", "flottenbilanz": "Flottenbilanz",
+                "karten_cpo": "Karten und Preise je CPO", "sparmassnahmen": "Sparmaßnahmen", "flottenbilanz": "Flottenbilanz",
                 "zuordnungen": "Zuordnungen", "fristen": "Fristen-Benachrichtigung", "server": "Server-Warnung"}.get(e.art, e.art) }} {{ e.zeitraum_label }}</td>
         <td>{{ e.empfaenger_name }} <small>{{ e.an }}</small></td>
         <td>{% if e.erfolg %}<span class="ok-text">{{ icon("ok") }} gesendet</span>{% else %}<span class="fehler-text" title="{{ e.fehler }}">{{ icon("warnung") }} {{ e.fehler | truncate(70) }}</span>{% endif %}</td></tr>

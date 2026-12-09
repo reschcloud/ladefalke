@@ -106,7 +106,7 @@ def test_versanddialoge(angemeldet, db, daten, mailbereit):
     daten["anna"].email = "anna@example.com"
     db.flush()
     seite = angemeldet.get(f"/reports?{SEP}").text
-    for report in ("zusammenfassung", "karten_cpo", "flottenbilanz", "aufgaben", "fahrer"):
+    for report in ("zusammenfassung", "karten_cpo", "sparmassnahmen", "flottenbilanz", "aufgaben", "fahrer"):
         assert f'data-dialog="dialog-{report}"' in seite and f'<dialog id="dialog-{report}"' in seite
     fahrer = seite.split('<dialog id="dialog-fahrer"')[1].split("</dialog>")[0]
     assert 'name="adressen"' not in fahrer and 'name="kopie"' in fahrer
@@ -201,9 +201,9 @@ def test_aufgaben_einstellungen(angemeldet, db):
 
 def test_dialog_hinweis_und_knopf(angemeldet, db):
     seite = angemeldet.get(f"/reports?{SEP}").text
-    assert seite.count("Einmaliger Versand, je Adresse eine eigene Mail") == 5  # alle außer Fahrer:innen
-    assert seite.count("ändert kein Abo") == 5  # alle haben ein Abo
-    assert seite.count(">Per Mail senden …</button>") == 5  # Fahrer:innen-Knopf fehlt ohne Ladungen im Zeitraum
+    assert seite.count("Einmaliger Versand, je Adresse eine eigene Mail") == 6  # alle außer Fahrer:innen
+    assert seite.count("ändert kein Abo") == 5  # alle außer den Sparmaßnahmen haben ein Abo
+    assert seite.count(">Per Mail senden …</button>") == 6  # Fahrer:innen-Knopf fehlt ohne Ladungen im Zeitraum
 
 
 def test_freie_adressen_und_bilder(rollen, db, daten, mailbereit, schein):  # noqa: F811
@@ -226,6 +226,13 @@ def test_freie_adressen_und_bilder(rollen, db, daten, mailbereit, schein):  # no
     namen = [a.get_filename() for a in nachricht.iter_attachments()]
     assert namen == ["ladefalke-flottenbilanz-09-2026.pdf", "ladefalke-flottenbilanz-09-2026-seite-1.jpg",
                      "ladefalke-flottenbilanz-09-2026-seite-2.jpg"]
+    # Sparmaßnahmen: einmaliger Versand ohne Abo
+    schein.gesendet.clear()
+    admin.post(f"/reports/sparmassnahmen/senden?{SEP}", data={"adressen": "chef@example.org"})
+    [(_, nachricht)] = schein.gesendet
+    assert nachricht["Subject"] == "Ladefalke – Sparmaßnahmen 09/2026"
+    assert "anbei die Sparmaßnahmen 09/2026." in nachricht.get_body(("plain",)).get_content()
+    assert [a.get_filename() for a in nachricht.iter_attachments()] == ["ladefalke-sparmassnahmen-09-2026.pdf"]
     assert admin.post(f"/reports/fahrer/senden?{SEP}", data={}).status_code == 200  # ohne Auswahl: Hinweis
     assert admin.post(f"/reports/unbekannt/senden?{SEP}", data={"adressen": "a@b.example"}).status_code == 404
 

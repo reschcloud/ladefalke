@@ -41,10 +41,12 @@ def seite(request: Request, art: str = Depends(art_vorgabe), jahr: str = "", nr:
     zuletzt = versand.zuletzt(db, z)
     # Versanddialog: letzter Versand je Report und Benutzer:in (offene Aufgaben unabhängig vom Zeitraum)
     zuletzt_je = {r: {bid: v for (art, bid), v in zuletzt.items() if art == r}
-                  for r in ("zusammenfassung", "karten_cpo", "flottenbilanz")}
+                  for r in ("zusammenfassung", "karten_cpo", "sparmassnahmen", "flottenbilanz")}
     zuletzt_je["aufgaben"] = versand.zuletzt_aufgaben(db)
     zuletzt_je["zuordnungen"] = versand.zuletzt_aufgaben(db, "zuordnungen")
+    from app.services import sparpotenzial
     return render(request, "reports.html", {"a": a, "personen": personen, "hervor": hervor, "ohne": ohne,
+                                            "sp": sparpotenzial.berechnen(db, a),
                                             "tlp": tlp, "tlp_bedeutung": TLP[tlp][0] if tlp else "",
                                             "mail_fehlt": mail.konfiguration(db).fehlt, "zuletzt": zuletzt,
                                             "zuletzt_je": zuletzt_je, "zuletzt_adressen": versand.zuletzt_adressen(db),
@@ -84,6 +86,13 @@ def karten_cpo(art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", vo
                db: Session = Depends(get_db)):
     z = _zeitraum(db, art, jahr, nr, von, bis)
     return reports.antwort(reports.karten_cpo(db, z), reports.dateiname(z, "karten-cpo"))
+
+
+@router.get("/sparmassnahmen.pdf")
+def sparmassnahmen(art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "", bis: str = "",
+                   db: Session = Depends(get_db)):
+    z = _zeitraum(db, art, jahr, nr, von, bis)
+    return reports.antwort(reports.sparmassnahmen(db, z), reports.dateiname(z, "sparmassnahmen"))
 
 
 @router.get("/flottenbilanz.pdf")
@@ -181,7 +190,7 @@ async def fahrer_senden(request: Request, art: str = Depends(art_vorgabe), jahr:
 @router.post("/{report}/senden")
 async def report_senden(request: Request, report: str, art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "",
                         bis: str = "", db: Session = Depends(get_db)):
-    """Versanddialog: Report (zusammenfassung, karten_cpo, flottenbilanz, aufgaben, zuordnungen) einmalig an ausgewählte
+    """Versanddialog: Report (zusammenfassung, karten_cpo, sparmassnahmen, flottenbilanz, aufgaben, zuordnungen) einmalig an ausgewählte
     Benutzer:innen und frei eingegebene Adressen."""
     if report not in versand.TITEL or report == "fahrer":
         raise HTTPException(404, "Unbekannter Report")

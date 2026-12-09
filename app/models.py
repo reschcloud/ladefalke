@@ -481,7 +481,7 @@ class ReportVersand(Base):
     __tablename__ = "report_versand"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    art: Mapped[str] = mapped_column(String(20))  # fahrer | zusammenfassung | aufgaben | karten_cpo | flottenbilanz | zuordnungen | fristen | server
+    art: Mapped[str] = mapped_column(String(20))  # fahrer | zusammenfassung | aufgaben | karten_cpo | sparmassnahmen | flottenbilanz | zuordnungen | fristen | server
     zeitraum_art: Mapped[str] = mapped_column(String(10))
     zeitraum_von: Mapped[date] = mapped_column(Date)
     zeitraum_bis: Mapped[date] = mapped_column(Date)

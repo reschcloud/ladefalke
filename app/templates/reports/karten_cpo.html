@@ -1,7 +1,7 @@
 {% extends "reports/_basis.html" %}
 {% import "reports/_basis.html" as r with context %}
-{# Report „Karten und Preise je CPO“: wer mit welcher Karte bei welchem CPO welchen Preis erzielt hat und wo eine
-   andere Karte Geld gespart hätte (services/auswertung.py: CpoPosten, Maßstab = günstigster MSP je Stromart). #}
+{# Report „Karten und Preise je CPO“: je CPO, wer mit welcher Karte welchen Preis erzielt hat und was eine eigene bzw.
+   fehlende Karte gespart hätte (services/sparpotenzial.py, ADR 0029); die Maßnahmen stehen im Report „Sparmaßnahmen“. #}
 {% block titel %}Ladefalke – Karten und Preise je CPO {{ z.label }}{% endblock %}
 {% block kopf %}Karten und Preise je CPO {{ z.label }}{% endblock %}
 {% block inhalt %}
@@ -18,54 +18,48 @@
   Grundgebühren) · Ladevorgänge nach Ladebeginn</p>
 
 {% set oeff_kosten = details | sum(attribute="summe.kosten") %}
-{% set mit_potenzial = details | selectattr("ersparnis") | list %}
+{% set mit_potenzial = [] %}{% for d in details if sp.cpo_summe(d.code).summe > 0 %}{% set _ = mit_potenzial.append(d) %}{% endfor %}
+{% macro anzahl(n) %}{{ n }} {{ "Maßnahme" if n == 1 else "Maßnahmen" }}{% endmacro %}
+{% macro pro_jahr(betrag) %}{% set j = sp.pro_jahr(betrag) %}{{ "≈ " ~ (j | geld(0)) if j is not none else "–" }}{% endmacro %}
 <div class="kacheln">
-  <div class="kachel"><span class="zahl">{{ a.ersparnis_gesamt | geld(0) }}</span><span class="text">Sparpotenzial im Zeitraum</span>
-    <span class="vgl">{% if oeff_kosten %}{{ (a.ersparnis_gesamt / oeff_kosten) | prozent(1) }} der öffentlichen Ladekosten{% endif %}</span></div>
-  <div class="kachel"><span class="zahl">{{ oeff_kosten | geld(0) }}</span><span class="text">öffentliche Ladekosten</span>
-    <span class="vgl">bei {{ details | length }} CPO</span></div>
-  <div class="kachel"><span class="zahl">{{ mit_potenzial | length }}</span><span class="text">CPO mit Sparpotenzial</span>
-    <span class="vgl">{{ potenziale | length }} Posten (Person · Karte · Stromart)</span></div>
+  <div class="kachel"><span class="zahl">{{ sp.gesamt | geld(0) }}</span><span class="text">Sparpotenzial netto im Zeitraum</span>
+    <span class="vgl">{{ pro_jahr(sp.gesamt) }} pro Jahr{% if sp.anteil is not none %} · {{ sp.anteil | prozent(1) }} der öffentlichen Ladekosten{% endif %}</span></div>
+  <div class="kachel"><span class="zahl">{{ sp.wahl | geld(0) }}</span><span class="text">durch Kartenwahl</span>
+    <span class="vgl">{{ anzahl(sp.anzahl("wahl")) }}, kostet nichts</span></div>
+  <div class="kachel"><span class="zahl">{{ (sp.karten + sp.kuendigen) | geld(0) }}</span><span class="text">durch Karten ausgeben, umhängen, kündigen</span>
+    <span class="vgl">{{ anzahl(sp.anzahl("neu", "umhaengen", "zuweisen", "kuendigen")) }}</span></div>
 </div>
-<p class="klein">So wird gerechnet: Bei jedem CPO ist je Stromart (AC, DC, ohne Angabe) der {{ MSP_TEXT }} mit dem niedrigsten
-  Ø €/kWh der Maßstab – aber nur, wenn über ihn dort mindestens {{ mindest | zahl(0) }} kWh dieser Stromart geladen wurden.
-  Sparpotenzial = Kosten − kWh × Ø €/kWh des Maßstabs, wenn eine andere Karte teurer war. Es ist eine Schätzung: Tarife
-  können sich im Zeitraum geändert haben, und nicht jede Karte ist für jede Person verfügbar.</p>
+<p class="klein">So wird gerechnet: Preise je CPO, Stromart und {{ MSP_TEXT }} sind die Ø €/kWh aller öffentlichen Ladungen
+  im Zeitraum (als Vergleich nur ab {{ mindest | zahl(0) }} kWh). Verfügbar sind am Ladetag die genutzte Karte, die
+  persönlichen Karten der Person und die Karten des Fahrzeugs. <strong>Karte wählen</strong> spart bis zur günstigsten
+  verfügbaren Karte; <strong>Karte ausgeben</strong> (abzüglich Grundgebühr), <strong>umhängen</strong> (abzüglich der
+  Mehrkosten bei den bisherigen Nutzern) oder <strong>freie Karte zuweisen</strong> darüber hinaus;
+  <strong>Kündigen</strong> spart die Gebühren abzüglich der Mehrkosten ohne die Karte. Größte Maßnahme zuerst, danach
+  neu gerechnet – keine Ladung zählt doppelt. Hochrechnung: Zeitraum mit {{ sp.monate | zahl(1) }} Monaten aufs Jahr.
+  {% if sp.kurz %}<strong>Kurzer Zeitraum: Die Vergleichspreise beruhen auf wenigen Ladungen, die Zahlen sind grob.</strong>{% endif %}</p>
 
-<h2>Größte Sparpotenziale</h2>
-{% if potenziale %}
-<table>
-  <thead><tr><th>Fahrer:in</th><th>CPO</th><th>Karte</th><th>Art</th><th class="r">kWh</th><th class="r">€/kWh</th>
-    <th>günstigster</th><th class="r">€/kWh</th><th class="r">Sparpotenzial</th></tr></thead>
-  <tbody>
-  {% for d, p, x in potenziale[:20] %}
-    <tr><td>{{ p.name }}</td><td>{{ d.code or "unbekannt" }}</td><td>{{ karte(x.karte, p.fahrer.id if p.fahrer else none) }}</td>
-      <td>{{ STROMART_TEXT[x.stromart] }}</td><td class="r">{{ x.summe.kwh | zahl(0) }}</td>
-      <td class="r">{{ x.summe.preis | zahl(2) }}</td><td>{{ x.massstab[0] }}</td><td class="r">{{ x.massstab[1] | zahl(2) }}</td>
-      <td class="r"><strong>{{ x.ersparnis | geld }}</strong></td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% if potenziale | length > 20 %}<p class="klein">… und {{ potenziale | length - 20 }} weitere Posten (siehe je CPO).</p>{% endif %}
-{% else %}
-<p>Im Zeitraum kein Sparpotenzial: Bei keinem CPO war eine Karte teurer als der günstigste {{ MSP_TEXT }} mit genügend Daten.</p>
-{% endif %}
+<p class="klein">Die größten Maßnahmen zum Sparen (Karte wählen, ausgeben, umhängen, kündigen) stehen im Report
+  „Sparmaßnahmen“ und in der App unter „Sparpotenzial“.</p>
 
 {# Seitenumbruch: Ein CPO-Block bleibt zusammen, solange er auf eine Seite passt. Lange Blöcke (viele Personen/Karten)
    stehen untereinander (MSP je Stromart zuerst) und dürfen umbrechen – zweispaltig (Flex) verteilt WeasyPrint nicht
    sauber über Seiten. Die Überschrift „CPO mit Sparpotenzial“ steht im ersten Block, damit sie nie allein bleibt. #}
 {% macro personen_tabelle(d) %}
       <table>
-        <thead><tr><th>Fahrer:in / Karte</th><th class="r">kWh</th><th class="r">Kosten</th><th class="r">€/kWh</th><th class="r">Sparpot.</th></tr></thead>
+        <thead><tr><th>Fahrer:in / Karte</th><th class="r">kWh</th><th class="r">Kosten</th><th class="r">€/kWh</th>
+          <th class="r">eig. Karte</th><th class="r">Karte fehlt</th></tr></thead>
         <tbody>
         {% for p in d.personen %}
           <tr class="person"><td><strong>{{ p.name }}</strong></td><td class="r">{{ p.summe.kwh | zahl(0) }}</td>
             <td class="r">{{ p.summe.kosten | geld }}</td><td class="r">{{ p.summe.preis | zahl(2) if p.summe.preis is not none else "–" }}</td>
-            <td class="r">{% if p.ersparnis %}<strong class="warnung">{{ p.ersparnis | geld }}</strong>{% endif %}</td></tr>
+            {% set z = sp.cpo_person(d.code, p.schluessel) %}
+            <td class="r">{% if z.wahl %}<strong class="warnung">{{ z.wahl | geld }}</strong>{% endif %}</td>
+            <td class="r">{% if z.fehlt %}<strong>{{ z.fehlt | geld }}</strong>{% endif %}</td></tr>
           {% for k, ks in p.karten_liste %}
           <tr><td class="eingerueckt">{{ karte(k, p.fahrer.id if p.fahrer else none) }}</td><td class="r">{{ ks.kwh | zahl(0) }}</td>
             <td class="r">{{ ks.kosten | geld }}</td><td class="r">{{ ks.preis | zahl(2) if ks.preis is not none else "–" }}</td>
-            <td class="r">{% set e = p.ersparnis_karte(k) %}{{ e | geld if e else "" }}</td></tr>
+            {% set z = sp.cpo_zeile(d.code, p.schluessel, k) %}
+            <td class="r">{{ z.wahl | geld if z.wahl else "" }}</td><td class="r">{{ z.fehlt | geld if z.fehlt else "" }}</td></tr>
           {% endfor %}
         {% endfor %}
         </tbody>
@@ -84,13 +78,14 @@
         </tbody>
       </table>
 {% endmacro %}
-{% for d in mit_potenzial | sort(attribute="ersparnis", reverse=true) %}
+{% for d in mit_potenzial %}
 {% set zeilen = d.personen | length + (d.personen | map(attribute="karten_liste") | map("length") | sum) %}
 {% set lang = zeilen > LANGER_BLOCK %}
 <div class="cpo-block{{ ' lang' if lang }}">
   {% if loop.first %}<h2>CPO mit Sparpotenzial</h2>{% endif %}
   <h3>{{ cpo_name(d.code) }} <span class="klein">· {{ d.summe.anzahl }} Ladungen, {{ d.summe.kwh | zahl(0) }} kWh,
-    {{ d.summe.kosten | geld }}{% if d.ersparnis %} · Sparpotenzial <strong class="warnung">{{ d.ersparnis | geld }}</strong>{% endif %}</span></h3>
+    {{ d.summe.kosten | geld }}{% set z = sp.cpo_summe(d.code) %} · Sparpotenzial eigene Karte
+    <strong class="warnung">{{ z.wahl | geld }}</strong>, fehlende Karte <strong>{{ z.fehlt | geld }}</strong> (brutto)</span></h3>
   {% if lang %}
   <div class="cpo-untereinander">{{ msp_tabelle(d) }}{{ personen_tabelle(d) }}</div>
   {% else %}
@@ -102,7 +97,7 @@
 </div>
 {% endfor %}
 
-{% set uebrige = details | rejectattr("ersparnis") | list %}
+{% set uebrige = [] %}{% for d in details if not sp.cpo_summe(d.code).summe > 0 %}{% set _ = uebrige.append(d) %}{% endfor %}
 {% if uebrige %}
 <h2>{{ "Weitere CPO" if mit_potenzial else "Alle CPO" }}</h2>
 <table>
@@ -116,7 +111,7 @@
   {% endfor %}
   </tbody>
 </table>
-<p class="klein">Ohne Sparpotenzial: nur ein {{ MSP_TEXT }} genutzt, der günstigste selbst, oder kein Vergleich mit genügend Daten.</p>
+<p class="klein">Ohne Sparpotenzial: keine günstigere Karte (eigene oder fehlende) oder kein Vergleich mit genügend Daten.</p>
 {% elif not details %}
 <p>Keine öffentlichen Ladungen im Zeitraum.</p>
 {% endif %}

@@ -1,0 +1,98 @@
+{% extends "reports/_basis.html" %}
+{% import "reports/_basis.html" as r with context %}
+{# Report „Sparmaßnahmen“: die zehn größten Maßnahmen mit Einsparpotenzial im Zeitraum, je Maßnahme mit Rechnung
+   (services/sparpotenzial.py, ADR 0029). sp: Sparpotenzial; anzahl: wie viele Maßnahmen gezeigt werden. #}
+{% block titel %}Ladefalke – Sparmaßnahmen {{ z.label }}{% endblock %}
+{% block kopf %}Sparmaßnahmen {{ z.label }}{% endblock %}
+{% block seite %}
+  .massnahme { break-inside: avoid; margin: 0 0 4mm; padding: 2.5mm 3mm; border: .5pt solid #cdd5df; border-radius: 2mm; }
+  .massnahme-kopf { display: flex; align-items: baseline; gap: 3mm; }
+  .massnahme-kopf .nr { font-size: 12pt; font-weight: 700; color: var(--blau); min-width: 6mm; }
+  .massnahme-kopf .was { flex: 1; font-size: 10pt; }
+  .massnahme-kopf .betrag { text-align: right; white-space: nowrap; }
+  .massnahme-kopf .betrag strong { font-size: 12pt; }
+  .art { display: inline-block; padding: 0 1.5mm; border-radius: 1mm; font-size: 7.5pt; color: var(--blau); background: #e8f1f8;
+         margin-right: 1.5mm; }
+  .art.kuendigen { color: #9a6a00; background: #fbf1dc; }
+  .art.neu, .art.umhaengen, .art.zuweisen { color: #1a7f5a; background: #e3f4ec; }
+  .massnahme table { margin: 1.5mm 0 1mm; font-size: 8pt; }
+  .massnahme p { margin: 1mm 0 0; }
+{% endblock %}
+{% block inhalt %}
+{% macro pro_jahr(betrag) %}{% set j = sp.pro_jahr(betrag) %}{{ "≈ " ~ (j | geld(0)) if j is not none else "–" }}{% endmacro %}
+{% macro anzahl_text(n) %}{{ n }} {{ "Maßnahme" if n == 1 else "Maßnahmen" }}{% endmacro %}
+{% macro cpo_text(c) %}{{ c or "unbekannt" }}{% endmacro %}
+{% macro karte_text(k) %}<strong>{{ k.msp.name }}</strong>-Karte <span class="klein">{{ k.kennung }}</span>{% endmacro %}
+{% set top = sp.massnahmen[:anzahl] %}
+{% set summe_top = top | sum(attribute="netto") %}
+{% set n = top | length if top else anzahl %}
+<h1>Sparmaßnahmen {{ z.label }}</h1>
+<p class="untertitel">{{ z.von | datum }} – {{ z.bis | datum }} · die {{ n }} größten Maßnahmen · nur öffentliche
+  Ladungen · Kosten netto plus nicht abziehbare USt.</p>
+
+<div class="kacheln">
+  <div class="kachel"><span class="zahl">{{ sp.gesamt | geld(0) }}</span><span class="text">Sparpotenzial netto im Zeitraum</span>
+    <span class="vgl">{{ pro_jahr(sp.gesamt) }} pro Jahr{% if sp.anteil is not none %} · {{ sp.anteil | prozent(1) }} der öffentlichen Ladekosten{% endif %}</span></div>
+  <div class="kachel"><span class="zahl">{{ summe_top | geld(0) }}</span><span class="text">davon die Top {{ top | length }}</span>
+    <span class="vgl">{{ pro_jahr(summe_top) }} pro Jahr{% if sp.gesamt > 0 %} · {{ (summe_top / sp.gesamt) | prozent(0) }} des Potenzials{% endif %}</span></div>
+  <div class="kachel"><span class="zahl">{{ sp.massnahmen | length }}</span><span class="text">Maßnahmen insgesamt</span>
+    <span class="vgl">{{ sp.anzahl("wahl") }} Kartenwahl · {{ sp.anzahl("neu", "umhaengen", "zuweisen") }} weitere Karten · {{ sp.anzahl("kuendigen") }} Kündigen</span></div>
+</div>
+<p class="klein">Preise aus {{ sp.ladungen }} öffentlichen Ladungen im Zeitraum ({{ sp.monate | zahl(1) }} Monate); „pro Jahr“ rechnet
+  den Zeitraum hoch und setzt gleichbleibendes Ladeverhalten voraus.
+  {% if sp.kurz %}<strong>Kurzer Zeitraum: Die Vergleichspreise beruhen auf wenigen Ladungen, die Zahlen sind grob – für
+  Entscheidungen über Karten besser ein Halbjahr oder Jahr wählen.</strong>{% endif %}</p>
+
+<h2>{{ "Die größte Maßnahme" if n == 1 else "Die " ~ n ~ " größten Maßnahmen" }}</h2>
+{% for x in top %}
+<div class="massnahme">
+  <div class="massnahme-kopf">
+    <span class="nr">{{ loop.index }}</span>
+    <span class="was"><span class="art {{ x.art }}">{{ x.titel }}</span>
+      {%- if x.art == "wahl" %} <strong>{{ x.wer }}</strong> lädt bei {{ x.cpos | map("default", "unbekannt", true) | join(", ") }}
+        mit <strong>{{ x.msp_ziel }}</strong> statt {{ x.msp_bisher }}
+      {%- elif x.art == "neu" %} <strong>{{ x.wer }}</strong> bekommt eine Karte von <strong>{{ x.msp_ziel }}</strong>
+      {%- elif x.art == "umhaengen" %} {{ karte_text(x.karte) }} von {{ x.inhaber }} an <strong>{{ x.wer }}</strong>
+      {%- elif x.art == "zuweisen" %} {{ karte_text(x.karte) }} (derzeit frei) an <strong>{{ x.wer }}</strong>
+      {%- else %} {{ karte_text(x.karte) }} von {{ x.wer }} kündigen{% endif %}</span>
+    <span class="betrag"><strong>{{ x.netto | geld }}</strong><br><span class="klein">{{ pro_jahr(x.netto) }} pro Jahr</span></span>
+  </div>
+  {% if x.teile %}
+  <table>
+    <thead><tr><th>CPO</th><th>Stromart</th><th class="r">Vorgänge</th><th class="r">kWh</th><th class="r">bisher €/kWh</th>
+      <th class="r">{{ x.msp_ziel }} €/kWh</th><th class="r">Ersparnis</th></tr></thead>
+    <tbody>
+    {% for t in x.teile[:6] %}
+      <tr><td>{{ cpo_text(t.cpo) }}</td><td>{{ t.stromart_text }}</td><td class="r">{{ t.anzahl }}</td><td class="r">{{ t.kwh | zahl(0) }}</td>
+        <td class="r">{{ t.preis | zahl(2) }}</td><td class="r">{{ t.preis_ziel | zahl(2) }}</td><td class="r">{{ t.betrag | geld }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if x.teile | length > 6 %}<p class="klein">… und {{ x.teile | length - 6 }} weitere CPO/Stromarten mit zusammen
+    {{ x.teile[6:] | sum(attribute="betrag") | geld }}.</p>{% endif %}
+  {% endif %}
+  <p class="klein">
+    {%- if x.art == "wahl" %}Die Karte war am Ladetag schon verfügbar (persönlich oder im Fahrzeug) – die Maßnahme kostet nichts.
+    {%- elif x.art == "neu" %}Gesparte Ladekosten {{ x.gewinn | geld }} − Grundgebühr {{ x.gebuehr | geld if x.gebuehr is not none else "unbekannt (keine Gebühren dieses MSP importiert – Ersparnis brutto)" }}.
+    {%- elif x.art == "kuendigen" %}Gebühren der Karte im Zeitraum {{ x.gebuehr | geld }}{% if x.verlust %} − Mehrkosten ohne sie {{ x.verlust | geld }}{% else %}; ohne sie entstehen keine Mehrkosten{% endif %}.
+    {%- else %}Gesparte Ladekosten {{ x.gewinn | geld }}{% if x.verlust %} − Mehrkosten bei den bisherigen Nutzern {{ x.verlust | geld }}{% else %}; die Karte wurde bisher nicht gebraucht, es entstehen keine Mehrkosten{% endif %}.{% endif %}
+    {%- if x.verlust_teile %} Mehrkosten: {% for t in x.verlust_teile[:4] %}{{ t.wer }} bei {{ cpo_text(t.cpo) }} {{ t.betrag | geld }}{{ ", " if not loop.last }}{% endfor %}{% if x.verlust_teile | length > 4 %} …{% endif %}.{% endif %}
+    {%- if x.alternative %} Alternative: {{ x.alternative }}.{% endif %}</p>
+</div>
+{% else %}
+<p>Im Zeitraum keine Maßnahme mit Einsparung – oder zu wenige Daten für einen Preisvergleich.</p>
+{% endfor %}
+{% if sp.massnahmen | length > anzahl %}<p class="klein">Weitere {{ anzahl_text(sp.massnahmen | length - anzahl) }} mit
+  zusammen {{ (sp.gesamt - summe_top) | geld }} in der App unter „Sparpotenzial“.</p>{% endif %}
+
+<h2>So wird gerechnet</h2>
+<p class="klein">Preise je CPO, Stromart und MSP sind die Ø €/kWh aller öffentlichen Ladungen im Zeitraum (als Vergleich
+  nur ab {{ mindest | zahl(0) }} kWh); die eigene Karte zählt mit den tatsächlichen Kosten. Verfügbar sind am Ladetag die
+  genutzte Karte, die persönlichen Karten der Person und die Karten des Fahrzeugs. <strong>Andere Karte nehmen</strong>
+  spart bis zur günstigsten verfügbaren Karte; <strong>Karte ausgeben</strong> (abzüglich Grundgebühr: Ø je Karte und
+  Monat des MSP in den 12 Monaten vor Zeitraumende), <strong>umhängen</strong> (abzüglich der Mehrkosten bei den
+  bisherigen Nutzern) oder <strong>freie Karte zuweisen</strong> darüber hinaus; <strong>Kündigen</strong> spart die
+  Gebühren abzüglich der Mehrkosten ohne die Karte. Größte Maßnahme zuerst, danach neu gerechnet – keine Ladung zählt
+  doppelt, die Beträge lassen sich addieren. Karten bekommen nur Personen{% if sp.ohne_person %}; {{ sp.ohne_person | geld }}
+  Potenzial bei Ladungen ohne eindeutige Person ist nicht enthalten{% endif %}.</p>
+{% endblock %}

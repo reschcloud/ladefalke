@@ -395,27 +395,26 @@ class KartenZeile:
     zugeordnet: str = "–"  # Zuordnung am Ende des Zeitraums (bzw. heute)
 
 
-# Sparpotenzial je CPO: Maßstab ist der günstigste MSP je Stromart, wenn er dort mindestens so viele kWh hat
+# Sparpotenzial (services/sparpotenzial.py, ADR 0029): ein MSP taugt bei einem CPO und einer Stromart nur mit
+# mindestens so vielen kWh als Preisvergleich
 SPAR_MINDEST_KWH = Decimal(20)
 STROMARTEN_VERGLEICH = {"AC": "AC", "DC": "DC", None: "ohne Angabe"}
 
 
 @dataclass
-class CpoPosten:
-    """Öffentliche Ladungen einer Person mit einer Karte (bzw. einem MSP) und Stromart bei einem CPO."""
+class Rohladung:
+    """Öffentliche Ladung mit kWh für das Sparpotenzial (services/sparpotenzial.py) – ohne Gastkarten."""
+    tag: date  # Stichtag (Ladebeginn)
+    art: str  # „person“, „pool“ (Person nicht eindeutig) oder „ohne“ (Person nicht ermittelbar)
+    fahrer: Fahrer | None
+    fahrzeug: Fahrzeug | None
     karte: Ladekarte | None
     msp: str
-    stromart: str | None  # AC | DC | None (unbekannt)
-    summe: Summe = field(default_factory=Summe)
-    massstab: tuple[str, Decimal] | None = None  # günstigster MSP dieser Stromart beim CPO: (Name, Ø €/kWh)
-
-    @property
-    def ersparnis(self) -> Decimal:
-        """Was der günstigste MSP für dieselben kWh weniger gekostet hätte (0, wenn diese Karte selbst der Maßstab ist
-        oder nicht teurer war)."""
-        if self.massstab is None or self.msp == self.massstab[0] or not self.summe.kwh:
-            return Decimal(0)
-        return max(Decimal(0), (self.summe.kosten - self.summe.kwh * self.massstab[1]).quantize(Decimal("0.01")))
+    msp_id: int
+    cpo: str | None
+    stromart: str | None  # AC | DC | None
+    kwh: Decimal
+    kosten: Decimal
 
 
 @dataclass
@@ -426,28 +425,15 @@ class CpoPerson:
     fahrer: Fahrer | None = None
     summe: Summe = field(default_factory=Summe)
     karten: dict[int | None, tuple[Ladekarte | None, Summe]] = field(default_factory=dict)
-    posten: dict[tuple, CpoPosten] = field(default_factory=dict)  # (Karte, MSP, Stromart) → Posten
-
-    def buchen(self, karte: Ladekarte | None, werte: tuple, msp: str = "", stromart: str | None = None) -> None:
-        self.summe.vorgang(*werte)
-        self.karten.setdefault(karte.id if karte else None, (karte, Summe()))[1].vorgang(*werte)
-        stromart = stromart if stromart in ("AC", "DC") else None
-        self.posten.setdefault((karte.id if karte else None, msp, stromart),
-                               CpoPosten(karte, msp, stromart)).summe.vorgang(*werte)
 
     @property
-    def ersparnis(self) -> Decimal:
-        return sum((p.ersparnis for p in self.posten.values()), Decimal(0))
+    def schluessel(self) -> int | str:
+        """Wie im Sparpotenzial (services/sparpotenzial.py): Personen-ID, sonst die Art der Sammelzeile."""
+        return self.fahrer.id if self.fahrer else self.art
 
-    def ersparnis_karte(self, karte: Ladekarte | None) -> Decimal:
-        kid = karte.id if karte else None
-        return sum((p.ersparnis for (k, _, _), p in self.posten.items() if k == kid), Decimal(0))
-
-    def posten_karte(self, karte: Ladekarte | None) -> list[CpoPosten]:
-        """Posten einer Karte je Stromart (AC, DC, ohne Angabe)."""
-        kid = karte.id if karte else None
-        return sorted((p for (k, _, _), p in self.posten.items() if k == kid),
-                      key=lambda p: list(STROMARTEN_VERGLEICH).index(p.stromart))
+    def buchen(self, karte: Ladekarte | None, werte: tuple) -> None:
+        self.summe.vorgang(*werte)
+        self.karten.setdefault(karte.id if karte else None, (karte, Summe()))[1].vorgang(*werte)
 
     @property
     def karten_liste(self) -> list[tuple[Ladekarte | None, Summe]]:
@@ -466,18 +452,16 @@ class CpoDetail:
     msp_stromart: dict[str | None, list[tuple[str, Summe]]] = field(default_factory=dict)
     massstab: dict[str | None, tuple[str, Decimal]] = field(default_factory=dict)
 
-    @property
-    def ersparnis(self) -> Decimal:
-        return sum((p.ersparnis for p in self.personen), Decimal(0))
-
     def massstab_berechnen(self) -> None:
         for art, liste in self.msp_stromart.items():
             kandidaten = [(name, s.preis) for name, s in liste if s.preis is not None and s.kwh >= SPAR_MINDEST_KWH]
             if kandidaten:
                 self.massstab[art] = min(kandidaten, key=lambda e: e[1])
-        for person in self.personen:
-            for posten in person.posten.values():
-                posten.massstab = self.massstab.get(posten.stromart)
+
+    def preise(self, stromart: str | None) -> dict[str, Decimal]:
+        """MSP → Ø €/kWh dieser Stromart, nur mit Mindestmenge (Preisvergleich fürs Sparpotenzial)."""
+        return {name: s.preis for name, s in self.msp_stromart.get(stromart, ())
+                if s.preis is not None and s.kwh >= SPAR_MINDEST_KWH}
 
     @property
     def summe(self) -> Summe:
@@ -546,6 +530,7 @@ class Auswertung:
     # nur öffentliche Ladevorgänge mit Ladeort, häufigste zuerst (wie die Liste neben der Karte im Dashboard)
     ladeorte: list[tuple[Ladeort, Summe]] = field(default_factory=list)
     cpo_personen: dict[str | None, CpoDetail] = field(default_factory=dict)  # nur öffentlich, siehe Moduldoku
+    oeffentliche_ladungen: list[Rohladung] = field(default_factory=list)  # nur mit Personen, fürs Sparpotenzial
     karten_anzeige: dict = field(default_factory=dict)  # Karten-ID → kartenanzeige.Anzeige (nur mit Personen)
     # Ladevorgänge ohne Fahrzeug von Personen „ohne Dienstwagen“ (begründet, keine Aufgabe); nicht in nicht_zugeordnet
     ohne_dienstwagen: Summe = field(default_factory=Summe)
@@ -581,16 +566,6 @@ class Auswertung:
         if not self.tank:
             return None
         return TankRechnung(s.kwh, self.verbrauch_e, self.verbrauch_verbrenner, s.sprit, s.kosten)
-
-    def sparpotenziale(self) -> list[tuple[CpoDetail, CpoPerson, CpoPosten]]:
-        """Alle Posten mit Ersparnis über alle CPO, größte zuerst."""
-        liste = [(d, p, x) for d in self.cpo_personen.values() for p in d.personen for x in p.posten.values()
-                 if x.ersparnis > 0]
-        return sorted(liste, key=lambda e: (-e[2].ersparnis, e[1].name.lower()))
-
-    @property
-    def ersparnis_gesamt(self) -> Decimal:
-        return sum((d.ersparnis for d in self.cpo_personen.values()), Decimal(0))
 
     def karte(self, karte):
         """Anzeige (Person/Fahrzeug + MSP) einer Karte im Zeitraum, None ohne Karte."""
@@ -718,6 +693,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
     cpo_gruppen: dict[str | None, dict] = defaultdict(dict)  # CPO → Schlüssel → CpoPerson
     cpo_msp: dict[str | None, dict[str, Summe]] = defaultdict(lambda: defaultdict(Summe))
     cpo_msp_art: dict[str | None, dict] = defaultdict(lambda: defaultdict(lambda: defaultdict(Summe)))
+    rohladungen: list[Rohladung] = []
     SAMMEL = {"pool": "Poolfahrzeug (Person nicht eindeutig)", "ohne": "ohne Fahrer:in", "gaeste": "Gäste"}
     # Monatsteile: nur bei ganzen Monaten (sonst zählte ein angeschnittener Monat anders als seine eigene Auswertung)
     ganze_monate = mit_personen and z.von.day == 1 and (z.bis + timedelta(days=1)).day == 1
@@ -731,9 +707,13 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
         schl = fahrer.id if fahrer else art
         gruppe = cpo_gruppen[v.betreiber_id].setdefault(
             schl, CpoPerson(fahrer.name if fahrer else SAMMEL[art], art, fahrer))
-        gruppe.buchen(v.ladekarte, werte, v.msp.name, v.stromart)
+        gruppe.buchen(v.ladekarte, werte)
+        stromart = v.stromart if v.stromart in ("AC", "DC") else None
         cpo_msp[v.betreiber_id][v.msp.name].vorgang(*werte)
-        cpo_msp_art[v.betreiber_id][v.stromart if v.stromart in ("AC", "DC") else None][v.msp.name].vorgang(*werte)
+        cpo_msp_art[v.betreiber_id][stromart][v.msp.name].vorgang(*werte)
+        if art != "gaeste" and v.kwh > 0:
+            rohladungen.append(Rohladung(stichtag(v.start), art, fahrer, v.fahrzeug, v.ladekarte, v.msp.name,
+                                         v.msp_id, v.betreiber_id, stromart, v.kwh, werte[1]))
 
     def karten_zeile(karte: Ladekarte) -> KartenZeile:
         return karten_nutzung.setdefault(karte.id, KartenZeile(karte))
@@ -921,7 +901,7 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
         laender=sorted(laender.items(), key=lambda e: (-e[1].kwh, e[0] or "~")),
         cpo=sorted(cpo.items(), key=lambda e: (e[0] is None, -e[1].kwh, e[0] or "")),
         ladeorte=sorted(ladeorte.values(), key=lambda e: (-e[1].anzahl, -e[1].kwh, e[0].adresse)),
-        cpo_personen=cpo_details,
+        cpo_personen=cpo_details, oeffentliche_ladungen=rohladungen,
         karten_anzeige=karten_anzeige,
         monatsteile={m: Monatsteil(zeitraum_mit(m, "monat"),
                                    sorted(m_personen[m].values(), key=lambda r: r.fahrer.name.lower()),
