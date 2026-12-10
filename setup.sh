@@ -37,7 +37,7 @@ SERVICE="app"            # compose service of the app (healthcheck required)
 DATA_DIRS="data/uploads data/backups data/tls data/geo"
 KEEP_BACKUPS=5           # automatic pre-update backups to keep (the app's own backups stay)
 WAIT_SECONDS=600         # how long to wait for "healthy" (a backup and migrations run first)
-FALLBACK_VERSION="1.29.1"  # only if GitHub cannot be asked (rate limit); scripts/release.sh keeps it current
+FALLBACK_VERSION="1.30.0"  # only if GitHub cannot be asked (rate limit); scripts/release.sh keeps it current
 
 # Compatibility: setup.sh up to v1.27.0 renews itself only with a script that defines this.
 skript_erneuern() { renew_self "$@"; }
