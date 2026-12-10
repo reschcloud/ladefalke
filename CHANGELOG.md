@@ -4,6 +4,18 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.29.1 – 10.12.2026
+
+### Geändert
+
+- Die Liter nicht verbrannten Kraftstoffs unter „CO₂e eingespart“ sind jetzt grob gerundet wie die gesparten
+  Tankkosten (z. B. „≈ 130 l“ statt „≈ 133 l“) – es ist eine Schätzung.
+- Aktualisierte Abhängigkeiten (u. a. FastAPI, SQLAlchemy, Uvicorn).
+
+### Beim Update beachten
+
+Nichts.
+
 ## v1.29.0 – 09.12.2026
 
 ### Neu
