@@ -352,4 +352,8 @@ kWh-Schätzung: ADR 0010, Dubletten: ADR 0009, Topliste: ADR 0013). Hier bleiben
 
 Noch nicht beauftragt – erst nach Rückfrage umsetzen.
 
-- (derzeit keine)
+- **Generischer Import (CSV, ODS, XLSX)** – zurückgestellt am 10.12.2026. Entwurf: eigener Parser `generisch` mit
+  festem Spaltenformat und Vorlage zum Herunterladen (Pflicht: Karte, Start, Ende oder Dauer, kWh; optional Kosten
+  netto, ID, Ladepunkt, Standort, AC/DC, USt.-Satz, Kartenbezeichnung, Rechnungsnummer/-datum); ODS ohne neue
+  Abhängigkeit (zipfile + XML); kein eigener MSP, sondern Pflichtauswahl des MSP in der Vorschau. Offene Fragen: festes
+  Format oder Spaltenzuordnung je MSP, MSP als Spalte, Gebühren, Bruttobeträge.
