@@ -122,6 +122,23 @@ SPDX-License-Identifier: EUPL-1.2
                     zusatz="Seite 2 nennt die drei günstigsten Öffentlich-Lader:innen mit Namen.") }}
 </section>
 
+{% if nachweise_an %}
+<section class="abschnitt-karte report-karte" id="nachweise">
+  <div class="kopf"><h2>Führerschein und Fuhrparkrichtlinie</h2>
+    <span class="knopfgruppe">{{ mail_knopf("dialog-nachweise") }}
+    <a href="/reports/nachweise.csv?{{ p }}" role="button" class="outline download-knopf" hx-boost="false"
+       title="Nachweise {{ a.zeitraum.label }} als CSV herunterladen">CSV ↓</a>
+    <a href="/reports/nachweise.xlsx?{{ p }}" role="button" class="outline download-knopf" hx-boost="false"
+       title="Nachweise {{ a.zeitraum.label }} als Excel-Datei herunterladen">XLSX ↓</a>
+    <a href="/reports/nachweise.pdf?{{ p }}" role="button" class="outline download-knopf" hx-boost="false"
+       title="Führerschein und Fuhrparkrichtlinie {{ a.zeitraum.label }} als PDF herunterladen">PDF herunterladen ↓</a></span></div>
+  <p>Wann wer kontrolliert wurde bzw. die Fuhrparkrichtlinie zur Kenntnis genommen hat: {{ nachweise_titel }} im
+    Zeitraum mit Datum, Fassung und wer sie erfasst hat, dazu der Stand heute je Fahrer:in und die Fassungen der
+    Richtlinie. CSV/XLSX: eine Zeile je Nachweis.</p>
+  {{ versand_dialog("nachweise", "Führerschein und Fuhrparkrichtlinie " ~ a.zeitraum.label) }}
+</section>
+{% endif %}
+
 <section class="abschnitt-karte report-karte" id="zuordnungen">
   <div class="kopf"><h2>Zuordnungen am Stichtag</h2>
     <span class="knopfgruppe">{{ mail_knopf("dialog-zuordnungen") }}
@@ -225,7 +242,7 @@ SPDX-License-Identifier: EUPL-1.2
       <tr><td>{{ e.gesendet_am.strftime("%d.%m.%Y %H:%M") }} <small>{{ e.ausgeloest }}</small></td>
         <td>{{ {"fahrer": "Ladereport", "zusammenfassung": "Zusammenfassung", "aufgaben": "Offene Aufgaben",
                 "karten_cpo": "Karten und Preise je CPO", "sparmassnahmen": "Sparmaßnahmen", "flottenbilanz": "Flottenbilanz",
-                "zuordnungen": "Zuordnungen", "fristen": "Fristen-Benachrichtigung", "server": "Server-Warnung"}.get(e.art, e.art) }} {{ e.zeitraum_label }}</td>
+                "zuordnungen": "Zuordnungen", "nachweise": "Führerschein und Fuhrparkrichtlinie", "fristen": "Fristen-Benachrichtigung", "server": "Server-Warnung"}.get(e.art, e.art) }} {{ e.zeitraum_label }}</td>
         <td>{{ e.empfaenger_name }} <small>{{ e.an }}</small></td>
         <td>{% if e.erfolg %}<span class="ok-text">{{ icon("ok") }} gesendet</span>{% else %}<span class="fehler-text" title="{{ e.fehler }}">{{ icon("warnung") }} {{ e.fehler | truncate(70) }}</span>{% endif %}</td></tr>
     {% endfor %}

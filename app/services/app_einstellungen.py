@@ -54,6 +54,9 @@ STANDARD = {
     "fuehrerschein_vorwarnung_tage": "30",
     # Features je Installation (Einstellungen → Fristen): leer = aus. Aus = keine Felder, Hinweise oder Aufgaben.
     "feature_fuehrerschein": "",
+    "richtlinie_intervall_monate": "6",  # 0 = nur bei neuer Fassung bzw. nach Zurücksetzen
+    "richtlinie_vorwarnung_tage": "30",
+    "feature_richtlinie": "",
     "feature_vignette": "",
     "feature_streckenmaut": "",
     "vignette_vorwarnung_tage": "30",
@@ -171,6 +174,9 @@ class AppEinstellungen:
     fuehrerschein_intervall_monate: int = 6
     fuehrerschein_vorwarnung_tage: int = 30
     feature_fuehrerschein: bool = False  # Führerscheinkontrolle überwachen
+    richtlinie_intervall_monate: int = 6  # Kenntnisnahme der Fuhrparkrichtlinie wiederholen; 0 = nur bei neuer Fassung
+    richtlinie_vorwarnung_tage: int = 30  # Hinweis vorher; nach dem Zurücksetzen auch die Frist zum Bestätigen
+    feature_richtlinie: bool = False  # Kenntnisnahme der Fuhrparkrichtlinie überwachen
     feature_vignette: bool = False  # Autobahn-Vignette (AT) je Fahrzeug
     feature_streckenmaut: bool = False  # Streckenmaut FLEX (AT) je Fahrzeug
     vignette_vorwarnung_tage: int = 30
@@ -268,6 +274,9 @@ def aus_werten(werte: dict[str, str]) -> AppEinstellungen:
         leasing_vorwarnung_tage=int(werte["leasing_vorwarnung_tage"]),
         fuehrerschein_intervall_monate=int(werte["fuehrerschein_intervall_monate"]),
         fuehrerschein_vorwarnung_tage=int(werte["fuehrerschein_vorwarnung_tage"]),
+        richtlinie_intervall_monate=int(werte["richtlinie_intervall_monate"] or 0),
+        richtlinie_vorwarnung_tage=int(werte["richtlinie_vorwarnung_tage"] or 30),
+        feature_richtlinie=bool(werte["feature_richtlinie"]),
         feature_fuehrerschein=bool(werte["feature_fuehrerschein"]), feature_vignette=bool(werte["feature_vignette"]),
         feature_streckenmaut=bool(werte["feature_streckenmaut"]),
         vignette_vorwarnung_tage=int(werte["vignette_vorwarnung_tage"] or 30),

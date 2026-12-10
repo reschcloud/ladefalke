@@ -5,6 +5,9 @@
 - Leasing: aktive Fahrzeuge, deren Leasing-Ende innerhalb der Vorwarnzeit liegt oder schon vorbei ist.
 - Führerscheinkontrolle (nur mit Feature): aktive Fahrer:innen; nächste Kontrolle = letzte + Intervall (Monate).
   Gemeldet, sobald sie innerhalb der Vorwarnzeit liegt oder überfällig ist; ohne eingetragene Kontrolle als fällig.
+- Fuhrparkrichtlinie (nur mit Feature): wie die Führerscheinkontrolle (nächste Kenntnisnahme = letzte + Intervall;
+  Intervall 0 = nur bei neuer Fassung). Nach dem Zurücksetzen gilt eine frühere Kenntnisnahme nicht mehr: fällig
+  ist sie dann am Tag des Zurücksetzens + Vorwarnzeit (gleich gelb, danach rot); wer nie bestätigt hat: „fehlt“.
 - Vignette und Streckenmaut FLEX (nur mit Feature, je Fahrzeug nur, wenn dort „nötig“): gemeldet, wenn ein Datum
   fehlt, heute nicht im Gültigkeitszeitraum liegt (noch nicht gültig oder abgelaufen) oder das Ende in die
   Vorwarnzeit fällt.
@@ -36,7 +39,7 @@ def leasing_ende_vorschlag(beginn: date, monate: int) -> date:
 
 @dataclass(frozen=True)
 class Frist:
-    art: str  # "leasing" | "fuehrerschein" | "vignette" | "streckenmaut"
+    art: str  # "leasing" | "fuehrerschein" | "richtlinie" | "vignette" | "streckenmaut"
     name: str  # Kennzeichen bzw. Name
     link: str
     faellig: date | None  # Ende (Leasing, Vignette, Maut) bzw. nächste Kontrolle; None = kein Datum eingetragen
@@ -77,6 +80,14 @@ def ermitteln(db: Session, e: AppEinstellungen, tag: date | None = None) -> list
             naechste = naechste_kontrolle(f, e)
             if naechste is None or naechste <= grenze_fs:
                 fristen.append(Frist("fuehrerschein", f.name, f"/stammdaten/fahrer/{f.id}", naechste, tag))
+    if e.feature_richtlinie:
+        from app.services.nachweise import letzter_reset
+        reset = letzter_reset(db)
+        grenze_rl = tag + timedelta(days=e.richtlinie_vorwarnung_tage)
+        for f in db.scalars(select(Fahrer).where(Fahrer.aktiv)):
+            naechste = naechste_kenntnisnahme(f, e, reset)
+            if naechste is None or naechste <= grenze_rl:
+                fristen.append(Frist("richtlinie", f.name, f"/stammdaten/fahrer/{f.id}#nachweise", naechste, tag))
     for art in MAUT:
         if not maut_aktiv(e, art):
             continue
@@ -125,3 +136,18 @@ def einstufen(faellig: date | None, vorwarnung_tage: int, tag: date | None = Non
 def naechste_kontrolle(f: Fahrer, e: AppEinstellungen) -> date | None:
     """Nächste Führerscheinkontrolle (letzte + Intervall); None ohne eingetragene Kontrolle."""
     return plus_monate(f.fuehrerschein_kontrolle, e.fuehrerschein_intervall_monate) if f.fuehrerschein_kontrolle else None
+
+
+NIE = date.max  # Kenntnisnahme gilt bis zur nächsten neuen Fassung (Intervall 0)
+
+
+def naechste_kenntnisnahme(f: Fahrer, e: AppEinstellungen, reset: date | None) -> date | None:
+    """Nächste Kenntnisnahme der Fuhrparkrichtlinie: letzte + Intervall (NIE bei Intervall 0); nach dem Zurücksetzen
+    (`reset`: Tag des letzten) zählt nur eine Kenntnisnahme ab diesem Tag – sonst fällig am Tag des Zurücksetzens +
+    Vorwarnzeit. None: noch nie bestätigt."""
+    letzte = f.richtlinie_kenntnisnahme
+    if letzte is None:
+        return None
+    if reset is not None and letzte < reset:
+        return reset + timedelta(days=e.richtlinie_vorwarnung_tage)
+    return plus_monate(letzte, e.richtlinie_intervall_monate) if e.richtlinie_intervall_monate else NIE

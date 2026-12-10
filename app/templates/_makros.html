@@ -61,7 +61,7 @@ SPDX-License-Identifier: EUPL-1.2
 {% endmacro %}
 
 {# Stammdaten: Löschen nur ohne Daten; sonst Deaktivieren bzw. Wieder aktivieren (basis: URL des Eintrags) #}
-{% macro entfernen_knopf(basis, bezeichnung, aktiv, referenziert) %}
+{% macro entfernen_knopf(basis, bezeichnung, aktiv, referenziert, grund="Zuordnungen oder Ladevorgänge") %}
 {# Status nur über diese Knöpfe (kein Haken „aktiv“ im Formular, siehe aktiv_feld) #}
 <div class="entfernen-zeile">
 {% if not aktiv %}
@@ -74,7 +74,7 @@ SPDX-License-Identifier: EUPL-1.2
   {{ loeschen_knopf(basis ~ "/loeschen", "%s endgültig löschen?" % bezeichnung) }}
 {% elif aktiv %}
   {{ loeschen_knopf(basis ~ "/loeschen", "%s deaktivieren? Daten und Zuordnungen bleiben in allen Auswertungen erhalten; unter „Inaktive“ bleibt der Eintrag sichtbar." % bezeichnung, "Deaktivieren") }}
-  <small class="hinweis-knopf">Löschen ist nicht möglich, weil Zuordnungen oder Ladevorgänge daran hängen.</small>
+  <small class="hinweis-knopf">Löschen ist nicht möglich, weil {{ grund }} daran hängen.</small>
 {% endif %}
 </div>
 {% endmacro %}

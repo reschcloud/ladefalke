@@ -13,12 +13,12 @@ from sqlalchemy.orm import Session
 
 from app import auth
 from app.db import get_db
-from app.formatierung import anzahl as anzahl_text, datum, decimal_lesen, email_lesen, zahl
+from app.formatierung import anzahl as anzahl_text, datum, datum_lesen, decimal_lesen, email_lesen, zahl
 from app.config import einstellungen as konfiguration
 from sqlalchemy import func, select
 
-from app.models import CpoStromart, Ladevorgang, Spritpreis, Steuersatz
-from app.services import protokoll, stromart
+from app.models import CpoStromart, Ladevorgang, RichtlinieFassung, RichtlinieKenntnisnahme, Spritpreis, Steuersatz
+from app.services import nachweise, protokoll, stromart
 from app.services import aktualisierung, app_einstellungen, benutzer as benutzer_dienst, backup, geheim, geodaten, hostinfo, kosten, mail, oil_bulletin, syslog
 from app.services.evse import LAENDER
 from app.services.app_einstellungen import AUFGABEN_INTERVALLE, BACKUP_ZEITPLAENE, STANDARD, TLP, WOCHENTAGE
@@ -27,8 +27,9 @@ from app.web import meldung, render, weiter
 router = APIRouter(prefix="/einstellungen")
 GANZZAHLEN = ("leasing_dauer_monate", "leasing_vorwarnung_tage", "fuehrerschein_intervall_monate",
               "fuehrerschein_vorwarnung_tage", "backup_behalten", "protokoll_aufbewahrung_jahre",
-              "vignette_vorwarnung_tage", "streckenmaut_vorwarnung_tage", "karten_min", "karten_max")
-FEATURES = ("feature_fuehrerschein", "feature_vignette", "feature_streckenmaut", "feature_kartenpruefung", "feature_co2e",
+              "vignette_vorwarnung_tage", "streckenmaut_vorwarnung_tage", "karten_min", "karten_max",
+              "richtlinie_intervall_monate", "richtlinie_vorwarnung_tage")
+FEATURES = ("feature_fuehrerschein", "feature_richtlinie", "feature_vignette", "feature_streckenmaut", "feature_kartenpruefung", "feature_co2e",
             "feature_tank", "oil_bulletin_auto", "geodaten_auto", "update_pruefen")
 
 
@@ -88,6 +89,7 @@ def _formular(request: Request, werte: dict, fehler: dict | None = None, status_
                                                   "steuersaetze": db.scalars(select(Steuersatz).order_by(
                                                       Steuersatz.land, Steuersatz.gueltig_ab)).all() if db else [],
                                                   "cpo_liste": _cpo_liste(db) if db else {},
+                                                  "richtlinie": _richtlinie(db) if db else {"fassungen": []},
                                                   "backup": {"liste": backup.liste(), "status": backup.status(),
                                                              "passwort": bool(konfiguration().backup_passwort),
                                                              "zeitplaene": BACKUP_ZEITPLAENE, "wochentage": WOCHENTAGE},
@@ -142,6 +144,8 @@ def speichern(request: Request, topliste_m: str = Form(""),
               schaetzung_dc_kw: str = Form("90"), schaetzung_obergrenze_kwh: str = Form("50"),
               leasing_dauer_monate: str = Form("36"), leasing_vorwarnung_tage: str = Form("90"),
               fuehrerschein_intervall_monate: str = Form("6"), fuehrerschein_vorwarnung_tage: str = Form("30"),
+              feature_richtlinie: str = Form(""), richtlinie_intervall_monate: str = Form("6"),
+              richtlinie_vorwarnung_tage: str = Form("30"),
               backup_zeitplan: str = Form("aus"), backup_wochentag: str = Form("6"), backup_uhrzeit: str = Form("02:00"),
               backup_behalten: str = Form("7"), mail_server: str = Form(""), mail_port: str = Form("587"),
               mail_verbindung: str = Form("starttls"), mail_benutzer: str = Form(""), mail_passwort: str = Form(""),
@@ -180,6 +184,8 @@ def speichern(request: Request, topliste_m: str = Form(""),
              "leasing_vorwarnung_tage": leasing_vorwarnung_tage,
              "fuehrerschein_intervall_monate": fuehrerschein_intervall_monate,
              "fuehrerschein_vorwarnung_tage": fuehrerschein_vorwarnung_tage, "backup_zeitplan": backup_zeitplan,
+             "feature_richtlinie": bool(feature_richtlinie), "richtlinie_intervall_monate": richtlinie_intervall_monate,
+             "richtlinie_vorwarnung_tage": richtlinie_vorwarnung_tage,
              "backup_wochentag": backup_wochentag, "backup_uhrzeit": backup_uhrzeit, "backup_behalten": backup_behalten,
              "mail_server": mail_server.strip(), "mail_port": mail_port.strip(), "mail_verbindung": mail_verbindung,
              "mail_benutzer": mail_benutzer.strip(), "mail_absender": mail_absender.strip(),
@@ -554,6 +560,86 @@ def stromart_neu_bestimmen(request: Request, db: Session = Depends(get_db)):
     db.commit()
     meldung(request, f"AC/DC von {anzahl_text(n, 'Ladevorgang', dativ=True)} neu bestimmt." if n else "AC/DC geprüft – keine Änderungen.")
     return weiter("/einstellungen#cpo-stromart")
+
+
+# ------------------------------------------------------------------ Fuhrparkrichtlinie (Fassungen, Zurücksetzen)
+
+def _richtlinie(db: Session) -> dict:
+    anzahl = dict(db.execute(select(RichtlinieKenntnisnahme.fassung_id, func.count())
+                             .where(RichtlinieKenntnisnahme.fassung_id.is_not(None))
+                             .group_by(RichtlinieKenntnisnahme.fassung_id)).all())
+    return {"fassungen": nachweise.fassungen(db), "aktuell": nachweise.aktuelle_fassung(db),
+            "resets": nachweise.resets(db), "anzahl": anzahl}
+
+
+def _fassung(db: Session, fassung_id: int) -> RichtlinieFassung:
+    fassung = db.get(RichtlinieFassung, fassung_id)
+    if fassung is None:
+        raise HTTPException(404, "Fassung nicht gefunden")
+    return fassung
+
+
+@router.get("/richtlinie/{fassung_id}/datei")
+def richtlinie_datei(fassung_id: int, db: Session = Depends(get_db)):
+    """PDF einer Fassung im Browser öffnen (alle Rollen)."""
+    from app.services.importe import upload_verzeichnis
+    fassung = _fassung(db, fassung_id)
+    pfad = upload_verzeichnis() / fassung.datei_pfad
+    if not pfad.exists():
+        raise HTTPException(404, "Datei nicht mehr vorhanden")
+    return FileResponse(pfad, filename=fassung.dateiname, media_type="application/pdf", content_disposition_type="inline")
+
+
+@router.post("/richtlinie", dependencies=[Depends(auth.admin_erforderlich)])
+async def richtlinie_hochladen(request: Request, db: Session = Depends(get_db)):
+    """Neue Fassung hochladen; die Rückfrage „alle neu bestätigen?“ ist Pflicht (ja = zurücksetzen)."""
+    formular = await request.form()
+    datei = formular.get("datei")
+    inhalt = await datei.read() if hasattr(datei, "read") else b""
+    antwort = str(formular.get("zuruecksetzen", ""))
+    try:
+        fassung, anzahl = nachweise.fassung_hochladen(
+            db, getattr(datei, "filename", "") or "", inhalt, str(formular.get("bezeichnung", "")),
+            datum_lesen(str(formular.get("gueltig_ab", ""))), {"ja": True, "nein": False}.get(antwort))
+    except ValueError as e:
+        db.rollback()
+        meldung(request, f"Fassung nicht hochgeladen: {e}", "fehler")
+        return weiter("/einstellungen#richtlinie")
+    db.commit()
+    if anzahl is None:
+        meldung(request, f"Fuhrparkrichtlinie „{fassung.bezeichnung}“ hochgeladen – bisherige Kenntnisnahmen gelten weiter.")
+    else:
+        meldung(request, f"Fuhrparkrichtlinie „{fassung.bezeichnung}“ hochgeladen und Kenntnisnahmen zurückgesetzt: "
+                         f"{anzahl} aktive Fahrer:innen müssen die neue Fassung bestätigen (unter „Aufgaben“).")
+    return weiter("/einstellungen#richtlinie")
+
+
+@router.post("/richtlinie/zuruecksetzen", dependencies=[Depends(auth.admin_erforderlich)])
+def richtlinie_zuruecksetzen(request: Request, db: Session = Depends(get_db)):
+    anzahl = nachweise.zuruecksetzen(db, "von Hand")
+    db.commit()
+    meldung(request, f"Kenntnisnahmen der Fuhrparkrichtlinie zurückgesetzt: {anzahl} aktive Fahrer:innen müssen "
+                     "erneut bestätigen (unter „Aufgaben“).")
+    return weiter("/einstellungen#richtlinie")
+
+
+@router.post("/richtlinie/{fassung_id}/loeschen", dependencies=[Depends(auth.admin_erforderlich)])
+def richtlinie_loeschen(request: Request, fassung_id: int, db: Session = Depends(get_db)):
+    """Falsch hochgeladene Fassung entfernen – nur ohne Kenntnisnahmen; ein Zurücksetzen mit ihr bleibt bestehen."""
+    from app.services.importe import datei_frei
+    fassung = _fassung(db, fassung_id)
+    if not nachweise.fassung_loeschbar(db, fassung):
+        meldung(request, f"„{fassung.bezeichnung}“ hat Kenntnisnahmen und bleibt erhalten.", "fehler")
+        return weiter("/einstellungen#richtlinie")
+    name, pfad = fassung.bezeichnung, fassung.datei_pfad
+    db.delete(fassung)
+    db.flush()
+    frei = datei_frei(db, pfad)
+    db.commit()
+    if frei is not None:
+        frei.unlink(missing_ok=True)
+    meldung(request, f"Fassung „{name}“ entfernt.")
+    return weiter("/einstellungen#richtlinie")
 
 
 @router.post("/ust-nachtragen", dependencies=[Depends(auth.admin_erforderlich)])

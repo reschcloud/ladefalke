@@ -15,7 +15,7 @@ SPDX-License-Identifier: EUPL-1.2
 <table class="striped">
   <thead><tr><th>Name</th><th>Aktuelles Fahrzeug</th>
              <th>Ladekarten {{ m.hilfe("MSP der heute gültigen Ladekarten: gefüllt = persönliche Karte der Person, umrandet = Karte des aktuellen Fahrzeugs.") }}</th>
-             <th>Hinweise {{ m.hilfe(("Was bei der Person zu klären ist: Führerscheinkontrolle überfällig (rot), bald fällig (gelb, Hinweisfrist aus den Einstellungen) oder noch nicht eingetragen (grau); " if fuehrerschein_an else "Was bei der Person zu klären ist: ") ~ "E-Mail-Adresse fehlt (grau, für den Report-Versand). ✓ = alles in Ordnung" ~ (" (nächste Kontrolle im Tooltip)" if fuehrerschein_an else "") ~ ". Ein Klick führt zur Person.") }}</th>
+             <th>Hinweise {{ m.hilfe("Was bei der Person zu klären ist: " ~ ("Führerscheinkontrolle überfällig (rot), bald fällig (gelb, Hinweisfrist aus den Einstellungen) oder noch nicht eingetragen (grau); " if fuehrerschein_an else "") ~ ("Kenntnisnahme der Fuhrparkrichtlinie ebenso – nach einer neuen Fassung neu zu bestätigen; " if richtlinie_an else "") ~ "E-Mail-Adresse fehlt (grau, für den Report-Versand). ✓ = alles in Ordnung" ~ (" (nächste Termine im Tooltip)" if fuehrerschein_an or richtlinie_an else "") ~ ". Ein Klick führt zur Person.") }}</th>
              {% if status == "alle" %}<th>Status</th>{% endif %}</tr></thead>
   <tbody>
   {% for f, fz in zeilen %}

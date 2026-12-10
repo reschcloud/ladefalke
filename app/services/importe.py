@@ -51,7 +51,7 @@ def datei(imp: Import) -> Path:
 
 def datei_ablegen(dateiname: str, inhalt: bytes) -> tuple[str, str]:
     """Datei im Upload-Verzeichnis ablegen (Name = SHA-256 + Endung, gleicher Inhalt nur einmal); liefert
-    (Ablagename, Hash). Gemeinsam für Importe und Pauschalen."""
+    (Ablagename, Hash). Gemeinsam für Importe, Pauschalen und die Fuhrparkrichtlinie."""
     datei_hash = hashlib.sha256(inhalt).hexdigest()
     verzeichnis = upload_verzeichnis()
     verzeichnis.mkdir(parents=True, exist_ok=True)
@@ -62,11 +62,12 @@ def datei_ablegen(dateiname: str, inhalt: bytes) -> tuple[str, str]:
 
 
 def datei_frei(db: Session, pfad: str | None) -> Path | None:
-    """Abgelegte Datei, wenn weder ein Import noch eine Pauschale sie noch verwendet (dann nach dem Commit
-    löschbar), sonst None."""
-    from app.models import Pauschale
+    """Abgelegte Datei, wenn weder ein Import noch eine Pauschale noch eine Fassung der Fuhrparkrichtlinie sie noch
+    verwendet (dann nach dem Commit löschbar), sonst None."""
+    from app.models import Pauschale, RichtlinieFassung
     if not pfad or db.scalar(select(Import.id).where(Import.datei_pfad == pfad).limit(1)) is not None \
-            or db.scalar(select(Pauschale.id).where(Pauschale.datei_pfad == pfad).limit(1)) is not None:
+            or db.scalar(select(Pauschale.id).where(Pauschale.datei_pfad == pfad).limit(1)) is not None \
+            or db.scalar(select(RichtlinieFassung.id).where(RichtlinieFassung.datei_pfad == pfad).limit(1)) is not None:
         return None
     return upload_verzeichnis() / pfad
 

@@ -88,8 +88,70 @@ class Fahrer(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
     aktiv: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
-    fuehrerschein_kontrolle: Mapped[date | None] = mapped_column(Date)  # letzte Kontrolle (services/fristen.py)
+    # letzte Führerscheinkontrolle bzw. Kenntnisnahme der Fuhrparkrichtlinie – nachgeführt aus den Nachweisen
+    # (Tabellen fuehrerscheinkontrolle, richtlinie_kenntnisnahme; services/nachweise.py), für Fristen und Listen
+    fuehrerschein_kontrolle: Mapped[date | None] = mapped_column(Date)
+    richtlinie_kenntnisnahme: Mapped[date | None] = mapped_column(Date)
     email: Mapped[str | None] = mapped_column(String(254))  # für den Mail-Versand (z. B. eigener Report)
+
+
+class Fuehrerscheinkontrolle(Base):
+    """Nachweis einer Führerscheinkontrolle (Migration 0045): wer wann kontrolliert wurde, wer es wann erfasst hat."""
+    __tablename__ = "fuehrerscheinkontrolle"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fahrer_id: Mapped[int] = mapped_column(ForeignKey("fahrer.id", ondelete="CASCADE"), index=True)
+    datum: Mapped[date] = mapped_column(Date)
+    notiz: Mapped[str | None] = mapped_column(String(200))
+    erfasst_am: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    erfasst_von: Mapped[str] = mapped_column(String(200))  # Name der Benutzer:in (bleibt nach Löschen lesbar)
+
+    fahrer: Mapped[Fahrer] = relationship()
+
+
+class RichtlinieFassung(Base):
+    """Fassung der Fuhrparkrichtlinie (PDF im Upload-Verzeichnis, Migration 0045)."""
+    __tablename__ = "richtlinie_fassung"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bezeichnung: Mapped[str] = mapped_column(String(200))
+    gueltig_ab: Mapped[date] = mapped_column(Date)
+    dateiname: Mapped[str] = mapped_column(String(300))  # Originalname
+    datei_pfad: Mapped[str] = mapped_column(String(100))  # Ablagename (services/importe.datei_ablegen)
+    hochgeladen_am: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    hochgeladen_von: Mapped[str] = mapped_column(String(200))
+
+
+class RichtlinieKenntnisnahme(Base):
+    """Nachweis, dass eine Person die Fuhrparkrichtlinie zur Kenntnis genommen hat (Migration 0045); Fassung = die
+    an diesem Tag gültige (leer, wenn es damals noch keine hochgeladene gab)."""
+    __tablename__ = "richtlinie_kenntnisnahme"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fahrer_id: Mapped[int] = mapped_column(ForeignKey("fahrer.id", ondelete="CASCADE"), index=True)
+    fassung_id: Mapped[int | None] = mapped_column(ForeignKey("richtlinie_fassung.id", ondelete="RESTRICT"))
+    datum: Mapped[date] = mapped_column(Date)
+    notiz: Mapped[str | None] = mapped_column(String(200))
+    erfasst_am: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    erfasst_von: Mapped[str] = mapped_column(String(200))
+
+    fahrer: Mapped[Fahrer] = relationship()
+    fassung: Mapped[RichtlinieFassung | None] = relationship()
+
+
+class RichtlinieReset(Base):
+    """Kenntnisnahmen für alle zurückgesetzt (Migration 0045): danach zählen nur Kenntnisnahmen ab `datum` – bei
+    einer neuen Fassung oder von Hand („Für alle zurücksetzen“)."""
+    __tablename__ = "richtlinie_reset"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    datum: Mapped[date] = mapped_column(Date)
+    fassung_id: Mapped[int | None] = mapped_column(ForeignKey("richtlinie_fassung.id", ondelete="SET NULL"))
+    grund: Mapped[str | None] = mapped_column(String(200))
+    erfasst_am: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    erfasst_von: Mapped[str] = mapped_column(String(200))
+
+    fassung: Mapped[RichtlinieFassung | None] = relationship()
 
 
 class GeoPlz(Base):
@@ -471,7 +533,7 @@ class FristMeldung(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     benutzer_id: Mapped[int] = mapped_column(ForeignKey("benutzer.id", ondelete="CASCADE"), index=True)
-    art: Mapped[str] = mapped_column(String(20))  # leasing | fuehrerschein | vignette | streckenmaut
+    art: Mapped[str] = mapped_column(String(20))  # leasing | fuehrerschein | richtlinie | vignette | streckenmaut
     objekt: Mapped[str] = mapped_column(String(100))  # Link der Frist (Fahrzeug bzw. Person)
     faellig: Mapped[date | None] = mapped_column(Date)
     stufe: Mapped[str] = mapped_column(String(10))  # warnung | ablauf
@@ -483,7 +545,7 @@ class ReportVersand(Base):
     __tablename__ = "report_versand"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    art: Mapped[str] = mapped_column(String(20))  # fahrer | zusammenfassung | aufgaben | karten_cpo | sparmassnahmen | flottenbilanz | zuordnungen | fristen | server
+    art: Mapped[str] = mapped_column(String(20))  # fahrer | zusammenfassung | aufgaben | karten_cpo | sparmassnahmen | flottenbilanz | zuordnungen | nachweise | fristen | server
     zeitraum_art: Mapped[str] = mapped_column(String(10))
     zeitraum_von: Mapped[date] = mapped_column(Date)
     zeitraum_bis: Mapped[date] = mapped_column(Date)

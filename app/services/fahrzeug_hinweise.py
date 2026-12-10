@@ -147,8 +147,10 @@ def _maut_hinweis(f, name: str, seite: str) -> Hinweis:
     return Hinweis("gelb", f"{name} läuft ab {datum(f.faellig)}", seite, f"in {spanne(f.tage)}")
 
 
-def fuer_fahrer(fahrer: list, e: AppEinstellungen) -> dict[int, tuple[list[Hinweis], str]]:
-    """Je aktiver Person: (Hinweise, Tooltip für den grünen Haken)."""
+def fuer_fahrer(fahrer: list, e: AppEinstellungen, reset=None) -> dict[int, tuple[list[Hinweis], str]]:
+    """Je aktiver Person: (Hinweise, Tooltip für den grünen Haken). `reset`: Tag des letzten Zurücksetzens der
+    Fuhrparkrichtlinie (services/nachweise.letzter_reset)."""
+    from app.services.fristen import NIE, naechste_kenntnisnahme
     ergebnis = {}
     for f in fahrer:
         if not f.aktiv:
@@ -164,7 +166,26 @@ def fuer_fahrer(fahrer: list, e: AppEinstellungen) -> dict[int, tuple[list[Hinwe
         elif stufe == "bald":
             h.append(Hinweis("gelb", f"Führerscheinkontrolle fällig {datum(naechste)}", seite,
                              f"innerhalb der Hinweisfrist von {e.fuehrerschein_vorwarnung_tage} Tagen"))
+        if e.feature_richtlinie:
+            rl = naechste_kenntnisnahme(f, e, reset)
+            rl_stufe = "" if rl == NIE else einstufen(rl, e.richtlinie_vorwarnung_tage)
+            neu = reset is not None and f.richtlinie_kenntnisnahme is not None and f.richtlinie_kenntnisnahme < reset
+            if rl_stufe == "fehlt":
+                h.append(Hinweis("grau", "Fuhrparkrichtlinie nicht bestätigt", seite + "#nachweise",
+                                 "Kenntnisnahme der Fuhrparkrichtlinie eintragen"))
+            elif rl_stufe == "ueberfaellig":
+                h.append(Hinweis("rot", ("Neue Fuhrparkrichtlinie nicht bestätigt" if neu else
+                                         "Fuhrparkrichtlinie überfällig") + f" ({datum(rl)})", seite + "#nachweise"))
+            elif rl_stufe == "bald":
+                h.append(Hinweis("gelb", ("Neue Fuhrparkrichtlinie bestätigen bis " if neu else
+                                          "Fuhrparkrichtlinie fällig ") + datum(rl), seite + "#nachweise",
+                                 f"innerhalb der Hinweisfrist von {e.richtlinie_vorwarnung_tage} Tagen"))
         if not f.email:
             h.append(Hinweis("grau", "E-Mail fehlt", seite, "E-Mail-Adresse eintragen – für den Versand des eigenen Reports"))
-        ergebnis[f.id] = (h, f"Nächste Führerscheinkontrolle am {datum(naechste)}" if naechste else "")
+        tooltip = [f"Nächste Führerscheinkontrolle am {datum(naechste)}"] if naechste else []
+        if e.feature_richtlinie and f.richtlinie_kenntnisnahme:
+            rl = naechste_kenntnisnahme(f, e, reset)
+            tooltip.append("Fuhrparkrichtlinie: gilt bis zur nächsten Fassung" if rl == NIE
+                           else f"Fuhrparkrichtlinie: nächste Kenntnisnahme am {datum(rl)}")
+        ergebnis[f.id] = (h, " · ".join(tooltip))
     return ergebnis

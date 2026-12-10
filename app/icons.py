@@ -19,6 +19,7 @@ SYMBOLE = {
     "zeitleiste": "chart-gantt",
     "ladevorgaenge": "ev-station",
     "liste": "format-list-bulleted",
+    "nachweis": "card-account-details-outline",  # Führerscheinkontrolle, Fuhrparkrichtlinie
     # Kennzahlen in Kacheln (vor der Zahl)
     "vorgaenge": "ev-station",
     "geld": "cash",

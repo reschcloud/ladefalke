@@ -25,8 +25,9 @@ from sqlalchemy import Text, cast, delete, event, func, insert, or_, select
 from sqlalchemy.orm import Session, attributes, object_session
 
 from app import formatierung
-from app.models import (Aenderung, Benutzer, CpoStromart, Einstellung, Fahrer, Fahrzeug, Gebuehr, Import, Ladekarte, Ladeort,
-                        FahrerOhneFahrzeug, FahrzeugOhneFahrer, Ladevorgang, Msp, Pauschale, ZuordnungFahrerFahrzeug,
+from app.models import (Aenderung, Benutzer, CpoStromart, Einstellung, Fahrer, Fahrzeug, Fuehrerscheinkontrolle, Gebuehr,
+                        Import, Ladekarte, Ladeort, FahrerOhneFahrzeug, FahrzeugOhneFahrer, Ladevorgang, Msp, Pauschale,
+                        RichtlinieFassung, RichtlinieKenntnisnahme, RichtlinieReset, ZuordnungFahrerFahrzeug,
                         ZuordnungKarte)
 
 SYSTEM = "System"
@@ -45,6 +46,10 @@ TYPEN = {
     Benutzer: ("benutzer", "Benutzer:in", "Benutzer:innen"), Einstellung: ("einstellung", "Einstellungen", "Einstellungen"),
     Ladevorgang: ("ladevorgang", "Ladevorgang", "Ladevorgänge"), Gebuehr: ("gebuehr", "Gebühr", "Gebühren"),
     CpoStromart: ("cpo_stromart", "CPO-Liste AC/DC", "CPO-Liste AC/DC"),
+    Fuehrerscheinkontrolle: ("fuehrerscheinkontrolle", "Führerscheinkontrolle", "Führerscheinkontrollen"),
+    RichtlinieKenntnisnahme: ("kenntnisnahme", "Kenntnisnahme Fuhrparkrichtlinie", "Kenntnisnahmen Fuhrparkrichtlinie"),
+    RichtlinieFassung: ("richtlinie_fassung", "Fassung Fuhrparkrichtlinie", "Fassungen Fuhrparkrichtlinie"),
+    RichtlinieReset: ("richtlinie_reset", "Fuhrparkrichtlinie zurückgesetzt", "Fuhrparkrichtlinie zurückgesetzt"),
 }
 # weitere Objektarten nur aus ausdrücklichen Einträgen
 TYP_NAMEN = {schluessel: name for schluessel, name, _ in TYPEN.values()} | {
@@ -56,7 +61,8 @@ AKTIONEN = {"angelegt": "angelegt", "geaendert": "geändert", "geloescht": "gel�
 # Ladevorgänge und Gebühren entstehen und verschwinden nur mit Importen (Sammeleintrag dort)
 NUR_AENDERUNGEN = (Ladevorgang, Gebuehr)
 IGNORIERT = {"id", "rohdaten", "kosten", "letzte_anmeldung", "theme", "angelegt_am", "schluessel", "plz_norm", "name_norm",
-             "datei_pfad"}  # Ablagename (Hash) – sichtbar ist der Originalname
+             "datei_pfad",  # Ablagename (Hash) – sichtbar ist der Originalname
+             "erfasst_am", "hochgeladen_am", "erfasst_von", "hochgeladen_von"}  # steht ohnehin im Protokolleintrag
 GEHEIM = {"passwort_hash"}
 GEHEIME_EINSTELLUNGEN = {"mail_passwort", "syslog_ca"}
 FELDNAMEN = {
@@ -81,8 +87,11 @@ FELDNAMEN = {
     "ladeart": "Ladeart", "start": "Start", "ende": "Ende", "standort": "Standort", "ladepunkt": "Ladepunkt",
     "kennungen": "Kennungen", "zeitraum_von": "Zeitraum von", "zeitraum_bis": "Zeitraum bis", "roh_kartenkennung": "Kartenkennung (Datei)",
     "anzahl": "Ladevorgänge", "datei_name": "Rechnung (PDF)",
+    "richtlinie_kenntnisnahme": "Kenntnisnahme Fuhrparkrichtlinie", "datum": "Datum", "fassung_id": "Fassung",
+    "dateiname": "Datei", "grund": "Grund",
 }
-VERWEISE = {"msp_id": Msp, "fahrer_id": Fahrer, "fahrzeug_id": Fahrzeug, "ladekarte_id": Ladekarte, "ladeort_id": Ladeort}
+VERWEISE = {"msp_id": Msp, "fahrer_id": Fahrer, "fahrzeug_id": Fahrzeug, "ladekarte_id": Ladekarte, "ladeort_id": Ladeort,
+            "fassung_id": RichtlinieFassung}
 
 
 # ------------------------------------------------------------------ wer, Kontext, Sammeln
@@ -203,6 +212,16 @@ def bezeichnung(obj) -> str:
                 return obj.dateiname
             case CpoStromart():
                 return f"{obj.name} = {obj.stromart}"
+            case Fuehrerscheinkontrolle():
+                return f"{_bezug(obj, 'fahrer').name}, {formatierung.datum(obj.datum)}"
+            case RichtlinieKenntnisnahme():
+                fassung = _bezug(obj, "fassung")
+                return (f"{_bezug(obj, 'fahrer').name}, {formatierung.datum(obj.datum)}"
+                        + (f" ({fassung.bezeichnung})" if fassung else ""))
+            case RichtlinieFassung():
+                return f"{obj.bezeichnung}, gültig ab {formatierung.datum(obj.gueltig_ab)}"
+            case RichtlinieReset():
+                return f"am {formatierung.datum(obj.datum)}" + (f" ({obj.grund})" if obj.grund else "")
     except Exception:  # noqa: BLE001 – z. B. Verweis schon gelöscht
         pass
     return "–"

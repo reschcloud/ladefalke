@@ -26,23 +26,90 @@ SPDX-License-Identifier: EUPL-1.2
     {{ m.feld("name", "Name", werte, fehler, pflicht=true) }}
     {{ m.feld("email", "E-Mail", werte, fehler, typ="email", hilfe="Optional – für Mails an die Person, z. B. ihren eigenen Report.") }}
   </div>
-  {% if fuehrerschein_an %}{# Feature Führerscheinkontrolle (Einstellungen → Fristen) #}
-  <div class="datum-mit-knopf">
-    {{ m.feld("fuehrerschein_kontrolle", "Letzte Führerscheinkontrolle", werte, fehler, typ="date") }}
-    <button type="button" class="outline secondary" data-datum-setzen="fuehrerschein_kontrolle"
-            data-wert="{{ heute_datum().isoformat() }}">Heute</button>
+  {% if not fahrer and (fuehrerschein_an or richtlinie_an) %}{# erste Nachweise beim Anlegen; danach unter „Nachweise“ #}
+  <div class="grid">
+    {% if fuehrerschein_an %}<div class="datum-mit-knopf">
+      {{ m.feld("fuehrerschein_kontrolle", "Letzte Führerscheinkontrolle", werte, fehler, typ="date") }}
+      <button type="button" class="outline secondary" data-datum-setzen="fuehrerschein_kontrolle"
+              data-wert="{{ heute_datum().isoformat() }}">Heute</button>
+    </div>{% endif %}
+    {% if richtlinie_an %}<div class="datum-mit-knopf">
+      {{ m.feld("richtlinie_kenntnisnahme", "Fuhrparkrichtlinie zur Kenntnis genommen am", werte, fehler, typ="date") }}
+      <button type="button" class="outline secondary" data-datum-setzen="richtlinie_kenntnisnahme"
+              data-wert="{{ heute_datum().isoformat() }}">Heute</button>
+    </div>{% endif %}
   </div>
-  <small class="formular-hinweis">Kontrolle alle {{ intervall }} Monate (Einstellungen)
-    {%- if naechste_kontrolle %}; nächste fällig am <strong>{{ naechste_kontrolle | datum }}</strong>
-    {%- elif fahrer %}; noch keine Kontrolle eingetragen{% endif %}. Vor Fälligkeit erscheint eine Info unter
-    „Aufgaben“.</small>
+  <small class="formular-hinweis">Optional – weitere Kontrollen und Kenntnisnahmen nach dem Anlegen unter „Nachweise“.</small>
   {% endif %}
   {{ m.aktiv_feld(werte) }}
   <button type="submit">Speichern</button>
 </form>
 
 {% if fahrer %}
-{{ m.entfernen_knopf("/stammdaten/fahrer/%d" % fahrer.id, fahrer.name, fahrer.aktiv, referenziert) }}
+{{ m.entfernen_knopf("/stammdaten/fahrer/%d" % fahrer.id, fahrer.name, fahrer.aktiv, referenziert,
+                    "Zuordnungen, Ladevorgänge oder Nachweise") }}
+
+{% if fuehrerschein_an or richtlinie_an %}
+{# Nachweise: je Kontrolle bzw. Kenntnisnahme ein Eintrag (services/nachweise.py); Löschen nur Admins #}
+{% macro nachweis_formular(art, knopf) %}
+<form method="post" action="/stammdaten/fahrer/{{ fahrer.id }}/nachweis/{{ art }}" class="nachweis-formular" data-schreiben>
+  {% set w = nachweis_werte if nachweis_werte.get("art", art) == art else {"datum": heute_datum().isoformat()} %}
+  {% if nachweis_fehler and nachweis_werte.get("art") == art %}<p class="meldung meldung-fehler" role="alert">{{ nachweis_fehler }}</p>{% endif %}
+  <div class="grid">
+    <label>Datum * <input type="date" name="datum" value="{{ w.get('datum') or '' }}" max="{{ heute_datum().isoformat() }}" required></label>
+    <label>Notiz <small>(optional)</small>
+      <input type="text" name="notiz" value="{{ w.get('notiz') or '' }}" maxlength="200" placeholder="z. B. Original vorgelegt"></label>
+  </div>
+  <div class="formular-fuss"><button type="submit" class="knopf-mittel">{{ knopf }}</button></div>
+</form>
+{% endmacro %}
+{% macro nachweis_tabelle(art, eintraege, leer, mit_fassung=false) %}
+{% if eintraege %}
+<div class="tabelle"><table class="striped">
+  <thead><tr><th>Datum</th>{% if mit_fassung %}<th>Fassung</th>{% endif %}<th>Notiz</th><th>Erfasst</th><th></th></tr></thead>
+  <tbody>
+  {% for k in eintraege %}
+    <tr{% if mit_fassung and reset and k.datum < reset %} class="gedimmt" title="Vor dem Zurücksetzen am {{ reset | datum }} – zählt nicht mehr"{% endif %}>
+      <td>{{ k.datum | datum }}</td>
+      {% if mit_fassung %}<td>{% if k.fassung %}<a href="/einstellungen/richtlinie/{{ k.fassung.id }}/datei" target="_blank" rel="noopener">{{ k.fassung.bezeichnung }}</a>{% else %}<small>–</small>{% endif %}</td>{% endif %}
+      <td>{{ k.notiz or "" }}</td>
+      <td><small>{{ k.erfasst_von }}{% if k.erfasst_am %}, {{ k.erfasst_am | datumzeit_lokal }}{% endif %}</small></td>
+      <td class="rechts"><form method="post" action="/stammdaten/fahrer/{{ fahrer.id }}/nachweis/{{ art }}/{{ k.id }}/loeschen">
+        <button type="submit" data-nur-admin class="outline secondary klein"
+                data-bestaetigen="Eintrag vom {{ k.datum | datum }} entfernen? Nur für falsch erfasste Einträge – das Entfernen steht im Änderungsprotokoll.">Entfernen</button></form></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="leer"><small>{{ leer }}</small></p>{% endif %}
+{% endmacro %}
+{% call m.titel("nachweis", id="nachweise") %}Nachweise {{ m.hilfe("Jede Führerscheinkontrolle und jede Kenntnisnahme der Fuhrparkrichtlinie bleibt als eigener Eintrag erhalten – mit Datum, Notiz und wer sie wann erfasst hat. Überblick über alle Personen: Report „Führerschein und Fuhrparkrichtlinie“ unter Reports.") }}{% endcall %}
+{% if fuehrerschein_an %}
+<article id="nachweis-kontrolle">
+  <header><strong>Führerscheinkontrolle</strong></header>
+  <p><small>Kontrolle alle {{ intervall }} Monate (<a href="/einstellungen#fristen">Einstellungen</a>)
+    {%- if naechste_kontrolle %}; letzte am {{ fahrer.fuehrerschein_kontrolle | datum }}, nächste fällig am <strong>{{ naechste_kontrolle | datum }}</strong>
+    {%- else %}; noch keine Kontrolle eingetragen{% endif %}. Vor Fälligkeit erscheint eine Info unter „Aufgaben“.</small></p>
+  {{ nachweis_formular("kontrolle", "Kontrolle eintragen") }}
+  {{ nachweis_tabelle("kontrolle", kontrollen, "Noch keine Kontrolle eingetragen.") }}
+</article>
+{% endif %}
+{% if richtlinie_an %}
+<article id="nachweis-kenntnisnahme">
+  <header><strong>Fuhrparkrichtlinie</strong></header>
+  <p><small>Aktuelle Fassung:
+    {% if aktuelle_fassung %}<a href="/einstellungen/richtlinie/{{ aktuelle_fassung.id }}/datei" target="_blank" rel="noopener">{{ aktuelle_fassung.bezeichnung }}</a>
+      (gültig ab {{ aktuelle_fassung.gueltig_ab | datum }})
+    {%- else %}noch keine hochgeladen (<a href="/einstellungen#richtlinie">Einstellungen</a>){% endif %}.
+    {% if kenntnisnahme_neu_noetig %}<strong>Die Kenntnisnahmen wurden am {{ reset | datum }} zurückgesetzt</strong> – bitte die
+      aktuelle Fassung bis {{ naechste_kenntnisnahme | datum }} bestätigen lassen.
+    {%- elif kenntnisnahme_gilt_bis_fassung %}Zur Kenntnis genommen am {{ fahrer.richtlinie_kenntnisnahme | datum }}; gilt bis zur nächsten Fassung.
+    {%- elif naechste_kenntnisnahme %}Zuletzt zur Kenntnis genommen am {{ fahrer.richtlinie_kenntnisnahme | datum }}, nächste fällig am <strong>{{ naechste_kenntnisnahme | datum }}</strong>.
+    {%- else %}Noch keine Kenntnisnahme eingetragen.{% endif %}</small></p>
+  {{ nachweis_formular("kenntnisnahme", "Kenntnisnahme eintragen") }}
+  {{ nachweis_tabelle("kenntnisnahme", kenntnisnahmen, "Noch keine Kenntnisnahme eingetragen.", mit_fassung=true) }}
+</article>
+{% endif %}
+{% endif %}
 
 {% call m.titel("auto", id="fahrzeug") %}Fahrzeug {{ m.hilfe("Fahrzeuge werden nur hier zugeordnet und geändert (eine Person hat zu jeder Zeit höchstens ein Fahrzeug – so sind Überschneidungen sichtbar). Auf der Fahrzeugseite führt „Fahrer:in zuordnen →“ hierher.") }}{% endcall %}
 {{ zo.abschnitt(fahrzeug_mini, "Fahrzeug", "Modell", formular="neue-fahrzeug-zuordnung") }}

@@ -14,6 +14,7 @@
   Öffentlich-Lader:innen (Namen, keine Kennzeichen); ohne TLP-Kennzeichnung.
 - Zuordnungen am Stichtag (A4 quer): je Fahrer:in Fahrzeug und Ladekarten je MSP.
 - Sparmaßnahmen: die zehn größten Maßnahmen mit Einsparpotenzial (services/sparpotenzial.py) samt Rechnung.
+- Führerschein und Fuhrparkrichtlinie: Nachweise im Zeitraum und Stand heute (services/nachweise.py).
 - Alle mit Heatmap des öffentlichen Ladens (services/kartenbild.py, aus der lokalen Grundkarte).
 Druckvorlagen unter templates/reports/; Kopf- und Fußzeile über @page (Seite x von y).
 """
@@ -158,6 +159,33 @@ def sparmassnahmen(db: Session, z: Zeitraum) -> bytes:
     a = auswerten(db, z, einst, mit_vollstaendigkeit=False)
     return _pdf("reports/sparmassnahmen.html", z=z, sp=sparpotenzial.berechnen(db, a), anzahl=SPAR_TOP,
                 mindest=SPAR_MINDEST_KWH, tlp=einst.report_tlp)
+
+
+def nachweise(db: Session, z: Zeitraum) -> bytes:
+    """Report „Führerschein und Fuhrparkrichtlinie“: Stand heute je aktiver Person, Nachweise im Zeitraum, Fassungen
+    und Zurücksetzen (services/nachweise.bericht) – nur eingeschaltete Features."""
+    from app.config import heute
+    from app.services import nachweise as nw
+    einst = app_einstellungen.laden(db)
+    return _pdf("reports/nachweise.html", b=nw.bericht(db, z.von, z.bis, einst), z=z, stand=heute(),
+                tlp=einst.report_tlp)
+
+
+def nachweise_tabelle(db: Session, z: Zeitraum):
+    """Die Nachweise im Zeitraum als Tabelle (Export CSV/XLSX)."""
+    from app.services import export, nachweise as nw
+    b = nw.bericht(db, z.von, z.bis, app_einstellungen.laden(db))
+    return export.Tabelle(
+        "nachweise", [export.Spalte("Datum", "datum"), export.Spalte("Fahrer:in"), export.Spalte("Nachweis"),
+                      export.Spalte("Fassung"), export.Spalte("Notiz"), export.Spalte("Erfasst von"),
+                      export.Spalte("Erfasst am", "datumzeit")],
+        [[e.datum, e.fahrer.name, e.art_text, e.fassung, e.notiz, e.erfasst_von, _lokal_naiv(e.erfasst_am)]
+         for e in b.zeilen])
+
+
+def _lokal_naiv(wert):
+    """Zeitpunkt mit Zeitzone → Ortszeit ohne Zeitzone (XLSX kennt keine Zeitzonen)."""
+    return wert.astimezone(ZoneInfo(einstellungen().tz)).replace(tzinfo=None) if wert and wert.tzinfo else wert
 
 
 def offene_aufgaben(db: Session) -> bytes:

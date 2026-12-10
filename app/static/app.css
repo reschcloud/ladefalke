@@ -1492,3 +1492,21 @@ th.mit-zeit-info { cursor: help; text-decoration: underline dotted; text-underli
 .zeiten-utc svg.symbol { vertical-align: -.15em; }
 /* Lange Befehle und Adressen im Fließtext (z. B. curl in Einstellungen → System) dürfen umbrechen */
 p code, small code { overflow-wrap: anywhere; }
+/* Einstellungen → Fuhrparkrichtlinie: Fassungen, Hochladen mit Pflicht-Rückfrage, Zurücksetzen – Unterabschnitte im
+   Kasten ohne zweiten Rahmen, Knopfzeilen mit Luft davor und danach */
+.richtlinie-fassungen .versand-frage { margin-top: 1rem; }
+.richtlinie-fassungen > .versand-frage:first-child { margin-top: .6rem; }
+.richtlinie-fassungen .formular-fuss { margin: .6rem 0 .4rem; }
+.richtlinie-fassungen .versand-hinweis { margin-bottom: .2rem; }
+fieldset.richtlinie-frage { margin: .2rem 0 0; padding: 0; border: 0; }
+fieldset.feldgruppe fieldset.richtlinie-frage legend { margin-bottom: .4rem; padding: 0; border: 0; border-radius: 0;
+  background: none; color: inherit; font-size: inherit; font-weight: 400; }
+.richtlinie-fassungen .richtlinie-trenner { margin-top: 1.1rem; padding-top: .2rem; border-top: 1px solid var(--rahmen-innen); }
+fieldset.richtlinie-frage label { margin-bottom: .35rem; }
+.richtlinie-fassungen .tabelle table { margin-bottom: .4rem; }
+/* Neue Fassung ausgewählt, aber noch nicht hochgeladen: Bereich deutlich markieren */
+.richtlinie-upload { margin: .6rem -.8rem 0; padding: .1rem .8rem .3rem; border-left: 4px solid transparent; border-radius: var(--pico-border-radius); }
+.richtlinie-upload:has(input[type=file]:valid) { border-left-color: var(--warnung);
+  background: color-mix(in srgb, var(--warnung) var(--toenung), transparent); }
+.richtlinie-upload > .versand-frage { margin-top: .5rem; }
+.richtlinie-upload .meldung { margin: .6rem 0 0; font-size: .9em; }

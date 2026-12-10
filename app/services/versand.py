@@ -79,7 +79,8 @@ def zusammenfassung_text(benutzer: Benutzer, z: Zeitraum, gesamt, gruss: str) ->
 
 TITEL = {"zusammenfassung": "Zusammenfassung", "karten_cpo": "Karten und Preise je CPO", "sparmassnahmen": "Sparmaßnahmen",
          "flottenbilanz": "Flottenbilanz",
-         "aufgaben": "Offene Aufgaben", "zuordnungen": "Zuordnungen am Stichtag", "fahrer": "Ladereport"}
+         "aufgaben": "Offene Aufgaben", "zuordnungen": "Zuordnungen am Stichtag", "fahrer": "Ladereport",
+         "nachweise": "Führerschein und Fuhrparkrichtlinie"}
 # Reports mit Abo je Benutzer:in (automatischer Versand, Vorauswahl im Dialog)
 ABO = {"zusammenfassung": "zusammenfassung_abo", "aufgaben": "aufgaben_abo", "karten_cpo": "karten_cpo_abo",
        "flottenbilanz": "flottenbilanz_abo", "zuordnungen": "zuordnungen_abo"}
@@ -130,7 +131,8 @@ def _inhalt(db: Session, art: str, z) -> tuple[str, list[tuple[str, bytes, str]]
         return (f"Ladefalke – Offene Aufgaben ({z.label})",
                 [(f"{datei_praefix()}-offene-aufgaben-{z.von:%Y-%m-%d}.pdf", reports.offene_aufgaben(db), "application/pdf")], satz)
     erzeugen = {"zusammenfassung": reports.zusammenfassung, "karten_cpo": reports.karten_cpo,
-                "sparmassnahmen": reports.sparmassnahmen, "flottenbilanz": reports.flottenbilanz}[art]
+                "sparmassnahmen": reports.sparmassnahmen, "flottenbilanz": reports.flottenbilanz,
+                "nachweise": reports.nachweise}[art]
     name = {"karten_cpo": "karten-cpo"}.get(art, art)
     pdf = erzeugen(db, z)
     anhaenge = [(reports.dateiname(z, name), pdf, "application/pdf")]
@@ -169,6 +171,7 @@ def report_senden(db: Session, art: str, z, benutzer_ids: list[int], adressen: l
                       reports.als_jpg(pdf, s), "image/jpeg") for s in (1, 2)]
     for name, adresse, bid, anrede in empfaenger:
         was = (f"die Zuordnungen am {z.von:%d.%m.%Y}" if art == "zuordnungen" else
+               f"der Report „{TITEL[art]}“ {z.label}" if art == "nachweise" else
                f"{'die ' if art in ('zusammenfassung', 'sparmassnahmen', 'flottenbilanz') else ''}{TITEL[art]} {z.label}")
         text = f"{anrede}\n\nanbei {was}.{(' ' + satz) if satz else ''}\n\nViele Grüße\n{gruss}"
         try:

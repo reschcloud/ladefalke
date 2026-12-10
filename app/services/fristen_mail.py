@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Michael Resch
 # SPDX-License-Identifier: EUPL-1.2
-"""Benachrichtigung per Mail bei Fristen (Leasing-Ende, Führerscheinkontrolle, Vignette, Streckenmaut FLEX).
+"""Benachrichtigung per Mail bei Fristen (Leasing-Ende, Führerscheinkontrolle, Fuhrparkrichtlinie, Vignette,
+Streckenmaut FLEX).
 
 Wer unter „Mein Konto“ „Bei Fristen benachrichtigen“ gewählt hat, bekommt eine Mail, sobald eine Frist in die
 Hinweisfrist fällt (bzw. eine Angabe fehlt oder noch nicht gilt – Stufe „warnung“) und noch einmal, wenn sie
@@ -24,8 +25,10 @@ from app.services.fristen import Frist
 log = logging.getLogger(__name__)
 
 AB_STUNDE = 7
-TITEL = {"leasing": "Leasing-Ende", "fuehrerschein": "Führerscheinkontrolle", "vignette": "Vignette",
+TITEL = {"leasing": "Leasing-Ende", "fuehrerschein": "Führerscheinkontrolle", "richtlinie": "Fuhrparkrichtlinie",
+         "vignette": "Vignette",
          "streckenmaut": "Streckenmaut FLEX"}
+PERSON = ("fuehrerschein", "richtlinie")  # Fristen je Person (fällig/überfällig statt läuft ab/abgelaufen)
 GEPRUEFT = "fristen_mail_geprueft"  # Einstellung: Tag der letzten Prüfung (ISO)
 
 
@@ -38,12 +41,13 @@ def zeile(f: Frist) -> str:
     titel = f"{TITEL.get(f.art, f.art)} {f.name}"
     z = f.zustand
     if z == "fehlt":
-        return f"{titel}: {'keine Kontrolle eingetragen' if f.art == 'fuehrerschein' else 'Gültigkeit nicht eingetragen'}"
+        return f"{titel}: " + {"fuehrerschein": "keine Kontrolle eingetragen",
+                               "richtlinie": "keine Kenntnisnahme eingetragen"}.get(f.art, "Gültigkeit nicht eingetragen")
     if z == "noch_nicht":
         return f"{titel}: noch nicht gültig (ab {datum(f.ab)})"
     if z == "abgelaufen":
-        return f"{titel}: {'überfällig seit' if f.art == 'fuehrerschein' else 'abgelaufen am'} {datum(f.faellig)}"
-    return f"{titel}: {'fällig am' if f.art == 'fuehrerschein' else 'läuft ab am'} {datum(f.faellig)} (in {spanne(f.tage)})"
+        return f"{titel}: {'überfällig seit' if f.art in PERSON else 'abgelaufen am'} {datum(f.faellig)}"
+    return f"{titel}: {'fällig am' if f.art in PERSON else 'läuft ab am'} {datum(f.faellig)} (in {spanne(f.tage)})"
 
 
 def _schon(db: Session, benutzer_id: int) -> set[tuple]:

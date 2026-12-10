@@ -9,14 +9,16 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import heute
+from app import auth
 from app.db import get_db
 from app.formatierung import anzahl as anzahl_text, datum_lesen, email_lesen, wurde
-from app.models import Fahrer, FahrerOhneFahrzeug, Fahrzeug, Ladekarte, ZuordnungFahrerFahrzeug, ZuordnungKarte
+from app.models import (Fahrer, FahrerOhneFahrzeug, Fahrzeug, Fuehrerscheinkontrolle, Ladekarte, RichtlinieKenntnisnahme,
+                        ZuordnungFahrerFahrzeug, ZuordnungKarte)
 from app.services import app_einstellungen, fahrzeug_hinweise, mini_zeitleiste
-from app.services import kartenanzeige, kennzahlen, protokoll
+from app.services import kartenanzeige, kennzahlen, nachweise, protokoll
 from app.services.kartenanzeige import kurz as kurz_kennung
 from app.services.aufloesung import neu_zuordnen_fahrer
-from app.services.fristen import naechste_kontrolle
+from app.services.fristen import NIE, naechste_kenntnisnahme, naechste_kontrolle
 from app.services.ladevorgaenge import letzte_vorgaenge_von_fahrer
 from app.services.zuordnung import (ZuordnungsFehler, bisherige_fahrer_austragen, fahrer_fahrzeug_zuordnen,
                                     fahrzeug_von_fahrer_am, gueltig_am, ohne_dienstwagen_eintragen)
@@ -33,44 +35,62 @@ def _laden(db: Session, fahrer_id: int) -> Fahrer:
 
 
 def _ist_referenziert(db: Session, fahrer_id: int) -> bool:
-    return bool(db.scalar(select(func.count()).select_from(ZuordnungKarte)
-                          .where(ZuordnungKarte.fahrer_id == fahrer_id))
-                or db.scalar(select(func.count()).select_from(ZuordnungFahrerFahrzeug)
-                             .where(ZuordnungFahrerFahrzeug.fahrer_id == fahrer_id)))
+    """Mit Zuordnungen oder Nachweisen (Kontrollen, Kenntnisnahmen) wird deaktiviert statt gelöscht."""
+    return any(db.scalar(select(func.count()).select_from(t).where(t.fahrer_id == fahrer_id))
+               for t in (ZuordnungKarte, ZuordnungFahrerFahrzeug, Fuehrerscheinkontrolle, RichtlinieKenntnisnahme))
 
 
-def _pruefen(werte: dict, mit_fuehrerschein: bool = True) -> tuple[dict, dict]:
-    """Formularwerte → (Spaltenwerte, Fehler je Feld). Ohne Feature Führerscheinkontrolle bleibt das Datum unverändert."""
-    fehler, daten = {}, {"name": werte["name"], "aktiv": werte["aktiv"], "fuehrerschein_kontrolle": None}
+# Erste Nachweise beim Anlegen (Formularfeld → Text in Fehlermeldungen); später nur über den Abschnitt „Nachweise“
+NACHWEIS_FELDER = {"fuehrerschein_kontrolle": "letzte Kontrolle", "richtlinie_kenntnisnahme": "Kenntnisnahme"}
+
+
+def _pruefen(werte: dict, nachweise_an: tuple[str, ...] = ()) -> tuple[dict, dict, dict]:
+    """Formularwerte → (Spaltenwerte, Daten der ersten Nachweise, Fehler je Feld). `nachweise_an`: Formularfelder
+    der eingeschalteten Nachweise (nur beim Anlegen)."""
+    fehler, daten, erste = {}, {"name": werte["name"], "aktiv": werte["aktiv"]}, {}
     if not werte["name"]:
         fehler["name"] = "Bitte einen Namen angeben."
     try:
         daten["email"] = email_lesen(werte.get("email", ""))
     except ValueError as e:
         fehler["email"] = str(e)
-    if text := werte["fuehrerschein_kontrolle"].strip():
+    for feld in nachweise_an:
+        if not (text := werte.get(feld, "").strip()):
+            continue
         try:
-            daten["fuehrerschein_kontrolle"] = date.fromisoformat(text)
+            erste[feld] = date.fromisoformat(text)
         except ValueError:
-            fehler["fuehrerschein_kontrolle"] = "Bitte ein gültiges Datum angeben."
+            fehler[feld] = "Bitte ein gültiges Datum angeben."
         else:
-            if daten["fuehrerschein_kontrolle"] > heute():
-                fehler["fuehrerschein_kontrolle"] = "Die letzte Kontrolle kann nicht in der Zukunft liegen."
-    if not mit_fuehrerschein:
-        daten.pop("fuehrerschein_kontrolle")
-        fehler.pop("fuehrerschein_kontrolle", None)
-    return daten, fehler
+            if erste[feld] > heute():
+                fehler[feld] = f"Die {NACHWEIS_FELDER[feld]} kann nicht in der Zukunft liegen."
+    return daten, erste, fehler
+
+
+def _nachweise_an(e) -> tuple[str, ...]:
+    return tuple(f for f, an in (("fuehrerschein_kontrolle", e.feature_fuehrerschein),
+                                 ("richtlinie_kenntnisnahme", e.feature_richtlinie)) if an)
 
 
 def _detail(request, db, fahrer, werte, fehler=None, status_code=200, zuordnung_werte=None, zuordnung_fehler=None,
-            zurueck="", ohne_werte=None, ohne_fehler=None):
+            zurueck="", ohne_werte=None, ohne_fehler=None, nachweis_werte=None, nachweis_fehler=None):
     """`ohne_werte`/`ohne_fehler`: Formular „Ohne Dienstwagen“ nach einem Fehler; sonst wie „Neue Zuordnung“
     vorbelegt (z. B. aus einer Lücke der Zeitleiste – passt für beide)."""
     e = app_einstellungen.laden(db)
     zuordnung_werte = zuordnung_werte or {"ab": heute().isoformat(), "neu_zuordnen": "on"}  # Vorauswahl
-    kontext = {"fahrer": fahrer, "werte": werte, "fehler": fehler or {},
+    reset = nachweise.letzter_reset(db) if e.feature_richtlinie else None
+    naechste_rl = naechste_kenntnisnahme(fahrer, e, reset) if fahrer and e.feature_richtlinie else None
+    kontext = {"fahrer": fahrer, "werte": werte, "fehler": fehler or {}, "einst": e,
                "intervall": e.fuehrerschein_intervall_monate, "fuehrerschein_an": e.feature_fuehrerschein,
                "naechste_kontrolle": naechste_kontrolle(fahrer, e) if fahrer else None,
+               "richtlinie_an": e.feature_richtlinie, "reset": reset,
+               "naechste_kenntnisnahme": None if naechste_rl == NIE else naechste_rl, "kenntnisnahme_gilt_bis_fassung": naechste_rl == NIE,
+               "kenntnisnahme_neu_noetig": bool(fahrer and reset and fahrer.richtlinie_kenntnisnahme
+                                                and fahrer.richtlinie_kenntnisnahme < reset),
+               "aktuelle_fassung": nachweise.aktuelle_fassung(db) if e.feature_richtlinie else None,
+               "kontrollen": nachweise.kontrollen(db, fahrer.id) if fahrer and e.feature_fuehrerschein else [],
+               "kenntnisnahmen": nachweise.kenntnisnahmen(db, fahrer.id) if fahrer and e.feature_richtlinie else [],
+               "nachweis_werte": nachweis_werte or {"datum": heute().isoformat()}, "nachweis_fehler": nachweis_fehler,
                "zuordnung_werte": zuordnung_werte, "zuordnung_fehler": zuordnung_fehler, "zurueck": _lokal(zurueck),
                "ohne_werte": ohne_werte or {k: zuordnung_werte.get(k) for k in ("ab", "bis")},
                "ohne_fehler": ohne_fehler,
@@ -124,7 +144,8 @@ def _detail(request, db, fahrer, werte, fehler=None, status_code=200, zuordnung_
         kontext["vorgaenge"] = letzte_vorgaenge_von_fahrer(db, fahrer.id)
     kontext["verlauf"] = protokoll.verlauf(request, db, "fahrer", fahrer.id if fahrer else None)
     kontext["gesamt"] = kennzahlen.fahrer(db, fahrer.id) if fahrer else None
-    kontext["offen"] = fahrzeug_hinweise.fuer_fahrer([fahrer], e).get(fahrer.id, ([], ""))[0] if fahrer else []
+    kontext["offen"] = fahrzeug_hinweise.fuer_fahrer([fahrer], e, nachweise.letzter_reset(db)).get(
+        fahrer.id, ([], ""))[0] if fahrer else []
     kontext["blaettern"] = blaettern(
         request, db, "fahrer", "/stammdaten/fahrer", lambda **f: _abfrage(Fahrer.id, Fahrer.name, **f),
         fahrer.id, alle={"status": "alle"}) if fahrer else None
@@ -156,8 +177,9 @@ def liste(request: Request, status: str = "aktiv", db: Session = Depends(get_db)
                          fz.kennzeichen if fz else None)
                   for f, fz in zeilen}
     return render(request, "stammdaten/fahrer_liste.html",
-                  {"hinweise": fahrzeug_hinweise.fuer_fahrer([f for f, _ in zeilen], e), "karten_msp": karten_msp,
-                   "zeilen": zeilen, "status": status, "fuehrerschein_an": e.feature_fuehrerschein})
+                  {"hinweise": fahrzeug_hinweise.fuer_fahrer([f for f, _ in zeilen], e, nachweise.letzter_reset(db)),
+                   "karten_msp": karten_msp, "zeilen": zeilen, "status": status,
+                   "fuehrerschein_an": e.feature_fuehrerschein, "richtlinie_an": e.feature_richtlinie})
 
 
 @router.get("/neu")
@@ -167,14 +189,20 @@ def neu_formular(request: Request, db: Session = Depends(get_db)):
 
 @router.post("/neu")
 def neu(request: Request, name: str = Form(""), aktiv: str | None = Form(None),
-        fuehrerschein_kontrolle: str = Form(""), email: str = Form(""), db: Session = Depends(get_db)):
+        fuehrerschein_kontrolle: str = Form(""), richtlinie_kenntnisnahme: str = Form(""), email: str = Form(""),
+        db: Session = Depends(get_db)):
     werte = {"name": name.strip(), "aktiv": aktiv is not None, "fuehrerschein_kontrolle": fuehrerschein_kontrolle,
-             "email": email.strip()}
-    daten, fehler = _pruefen(werte, app_einstellungen.laden(db).feature_fuehrerschein)
+             "richtlinie_kenntnisnahme": richtlinie_kenntnisnahme, "email": email.strip()}
+    daten, erste, fehler = _pruefen(werte, _nachweise_an(app_einstellungen.laden(db)))
     if fehler:
         return _detail(request, db, None, werte, fehler, 422)
     fahrer = Fahrer(**daten)
     db.add(fahrer)
+    db.flush()
+    if "fuehrerschein_kontrolle" in erste:
+        nachweise.kontrolle_eintragen(db, fahrer, erste["fuehrerschein_kontrolle"], "beim Anlegen eingetragen")
+    if "richtlinie_kenntnisnahme" in erste:
+        nachweise.kenntnisnahme_eintragen(db, fahrer, erste["richtlinie_kenntnisnahme"], "beim Anlegen eingetragen")
     db.commit()
     meldung(request, f"Fahrer:in {fahrer.name} angelegt.")
     return weiter(f"/stammdaten/fahrer/{fahrer.id}")
@@ -210,17 +238,16 @@ def detail(request: Request, fahrer_id: int, ab: str = "", bis: str = "", fahrze
 
 def _werte(fahrer) -> dict:
     """Gespeicherte Stammdaten fürs Formular (auch, wenn ein anderes Formular der Seite mit Fehler zurückkommt)."""
-    return {"name": fahrer.name, "aktiv": fahrer.aktiv, "email": fahrer.email or "",
-            "fuehrerschein_kontrolle": fahrer.fuehrerschein_kontrolle.isoformat() if fahrer.fuehrerschein_kontrolle else ""}
+    return {"name": fahrer.name, "aktiv": fahrer.aktiv, "email": fahrer.email or ""}
 
 
 @router.post("/{fahrer_id}")
 def bearbeiten(request: Request, fahrer_id: int, name: str = Form(""), aktiv: str | None = Form(None),
-               fuehrerschein_kontrolle: str = Form(""), email: str = Form(""), db: Session = Depends(get_db)):
+               email: str = Form(""), db: Session = Depends(get_db)):
+    """Stammdaten; Kontrollen und Kenntnisnahmen nur über den Abschnitt „Nachweise“ (eigene Einträge)."""
     fahrer = _laden(db, fahrer_id)
-    werte = {"name": name.strip(), "aktiv": aktiv is not None, "fuehrerschein_kontrolle": fuehrerschein_kontrolle,
-             "email": email.strip()}
-    daten, fehler = _pruefen(werte, app_einstellungen.laden(db).feature_fuehrerschein)
+    werte = {"name": name.strip(), "aktiv": aktiv is not None, "email": email.strip()}
+    daten, _, fehler = _pruefen(werte)
     if fehler:
         return _detail(request, db, fahrer, werte, fehler, 422)
     for feld, wert in daten.items():
@@ -320,6 +347,56 @@ def ohne_dienstwagen(request: Request, fahrer_id: int, ab: str = Form(""), bis: 
     for h in hinweise:
         meldung(request, h, "warnung")
     return weiter(ziel)
+
+
+# ------------------------------------------------------------------ Nachweise (Führerschein, Fuhrparkrichtlinie)
+
+NACHWEISE = {"kontrolle": (Fuehrerscheinkontrolle, "feature_fuehrerschein", "Führerscheinkontrolle"),
+             "kenntnisnahme": (RichtlinieKenntnisnahme, "feature_richtlinie", "Kenntnisnahme der Fuhrparkrichtlinie")}
+
+
+def _nachweis_art(art: str, db: Session):
+    if art not in NACHWEISE:
+        raise HTTPException(404, "Unbekannte Art")
+    klasse, feature, titel = NACHWEISE[art]
+    if not getattr(app_einstellungen.laden(db), feature):
+        raise HTTPException(404, f"{titel} ist ausgeschaltet (Einstellungen → Aufgaben und Fristen)")
+    return klasse, titel
+
+
+@router.post("/{fahrer_id}/nachweis/{art}")
+def nachweis_eintragen(request: Request, fahrer_id: int, art: str, datum: str = Form(""), notiz: str = Form(""),
+                       db: Session = Depends(get_db)):
+    """Führerscheinkontrolle bzw. Kenntnisnahme der Fuhrparkrichtlinie als neuen Eintrag festhalten."""
+    fahrer = _laden(db, fahrer_id)
+    _, titel = _nachweis_art(art, db)
+    try:
+        tag = datum_lesen(datum)
+        eintragen = nachweise.kontrolle_eintragen if art == "kontrolle" else nachweise.kenntnisnahme_eintragen
+        eintrag = eintragen(db, fahrer, tag, notiz)
+    except ValueError as e:  # NachweisFehler oder ungültiges Datum
+        db.rollback()
+        return _detail(request, db, fahrer, _werte(fahrer), status_code=422,
+                       nachweis_werte={"art": art, "datum": datum, "notiz": notiz}, nachweis_fehler=str(e))
+    db.commit()
+    zusatz = f" ({eintrag.fassung.bezeichnung})" if getattr(eintrag, "fassung", None) else ""
+    meldung(request, f"{titel} vom {eintrag.datum:%d.%m.%Y}{zusatz} für {fahrer.name} eingetragen.")
+    return weiter(f"/stammdaten/fahrer/{fahrer.id}#nachweise")
+
+
+@router.post("/{fahrer_id}/nachweis/{art}/{eintrag_id}/loeschen", dependencies=[Depends(auth.admin_erforderlich)])
+def nachweis_loeschen(request: Request, fahrer_id: int, art: str, eintrag_id: int, db: Session = Depends(get_db)):
+    """Falsch erfassten Nachweis entfernen (nur Admins; steht im Änderungsprotokoll)."""
+    fahrer = _laden(db, fahrer_id)
+    klasse, titel = _nachweis_art(art, db)
+    eintrag = db.get(klasse, eintrag_id)
+    if eintrag is None or eintrag.fahrer_id != fahrer.id:
+        raise HTTPException(404, "Eintrag nicht gefunden")
+    tag = eintrag.datum
+    nachweise.eintrag_loeschen(db, eintrag)
+    db.commit()
+    meldung(request, f"{titel} vom {tag:%d.%m.%Y} bei {fahrer.name} entfernt.")
+    return weiter(f"/stammdaten/fahrer/{fahrer.id}#nachweise")
 
 
 @router.post("/{fahrer_id}/aktivieren")

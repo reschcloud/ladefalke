@@ -1,0 +1,90 @@
+{#
+SPDX-FileCopyrightText: 2026 Michael Resch
+SPDX-License-Identifier: EUPL-1.2
+-#}
+{% extends "reports/_basis.html" %}
+{% import "reports/_basis.html" as r with context %}
+{# Report „Führerschein und Fuhrparkrichtlinie“ (services/nachweise.bericht): wann wer kontrolliert wurde bzw. die
+   Fuhrparkrichtlinie zur Kenntnis genommen hat – Stand heute je aktiver Person, die Einträge im Zeitraum
+   chronologisch, dazu die Fassungen und das Zurücksetzen. Nur eingeschaltete Features. #}
+{% block titel %}Ladefalke – Führerschein und Fuhrparkrichtlinie {{ z.label }}{% endblock %}
+{% block kopf %}Führerschein und Fuhrparkrichtlinie{% endblock %}
+{% block inhalt %}
+{% macro stufe(s, datum_) %}
+  {%- if s == "fehlt" %}<span class="warnung">fehlt</span>
+  {%- elif s == "ueberfaellig" %}<span class="warnung">überfällig seit {{ datum_ | datum }}</span>
+  {%- elif s == "bald" %}<span class="warnung">fällig {{ datum_ | datum }}</span>
+  {%- elif datum_ %}<span class="ok">bis {{ datum_ | datum }}</span>
+  {%- else %}<span class="ok">bis zur nächsten Fassung</span>{% endif %}
+{%- endmacro %}
+<h1>Führerschein und Fuhrparkrichtlinie</h1>
+<p class="untertitel">{{ z.label }} · Nachweise im Zeitraum und Stand {{ stand | datum }}</p>
+
+<div class="kacheln drei">
+  {% if b.fuehrerschein %}
+  <div class="kachel"><span class="zahl">{{ b.anzahl("fuehrerschein") }}</span><span class="text">Führerscheinkontrollen</span>
+    <span class="vgl">im Zeitraum · heute {{ b.offen("fuehrerschein") }} offen</span></div>
+  {% endif %}
+  {% if b.richtlinie %}
+  <div class="kachel"><span class="zahl">{{ b.anzahl("richtlinie") }}</span><span class="text">Kenntnisnahmen Fuhrparkrichtlinie</span>
+    <span class="vgl">im Zeitraum · heute {{ b.offen("richtlinie") }} offen</span></div>
+  <div class="kachel"><span class="zahl">{{ b.aktuelle_fassung.bezeichnung if b.aktuelle_fassung else "–" }}</span>
+    <span class="text">Aktuelle Fassung</span>
+    <span class="vgl">{% if b.aktuelle_fassung %}gültig ab {{ b.aktuelle_fassung.gueltig_ab | datum }}{% else %}keine hochgeladen{% endif %}
+      {%- if b.resets %} · zurückgesetzt am {{ b.resets[0].datum | datum }}{% endif %}</span></div>
+  {% endif %}
+</div>
+
+<h2>Stand {{ stand | datum }}</h2>
+{% if b.stand %}
+<table>
+  <thead><tr><th>Fahrer:in</th>
+    {% if b.fuehrerschein %}<th>Letzte Kontrolle</th><th>Nächste Kontrolle</th>{% endif %}
+    {% if b.richtlinie %}<th>Letzte Kenntnisnahme</th><th>Fassung</th><th>Gilt</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for s in b.stand %}
+    <tr><td>{{ s.fahrer.name }}</td>
+      {% if b.fuehrerschein %}<td>{{ s.fahrer.fuehrerschein_kontrolle | datum if s.fahrer.fuehrerschein_kontrolle else "–" }}</td>
+        <td>{{ stufe(s.stufe_kontrolle, s.naechste_kontrolle) }}</td>{% endif %}
+      {% if b.richtlinie %}<td>{{ s.fahrer.richtlinie_kenntnisnahme | datum if s.fahrer.richtlinie_kenntnisnahme else "–" }}</td>
+        <td>{{ s.kenntnisnahme_fassung or "–" }}</td><td>{{ stufe(s.stufe_kenntnisnahme, s.naechste_kenntnisnahme) }}</td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="klein">Keine aktiven Fahrer:innen.</p>{% endif %}
+
+<h2>Nachweise {{ z.label }}</h2>
+{% if b.zeilen %}
+<table>
+  <thead><tr><th>Datum</th><th>Fahrer:in</th><th>Nachweis</th><th>Notiz</th><th>Erfasst</th></tr></thead>
+  <tbody>
+  {% for e in b.zeilen %}
+    <tr><td>{{ e.datum | datum }}</td><td>{{ e.fahrer.name }}</td>
+      <td>{{ e.art_text }}{% if e.fassung %} ({{ e.fassung }}){% endif %}</td>
+      <td>{{ e.notiz or "" }}</td>
+      <td class="klein">{{ e.erfasst_von }}{% if e.erfasst_am %}, {{ e.erfasst_am | datumzeit_lokal }}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="klein">Im Zeitraum wurde nichts eingetragen.</p>{% endif %}
+
+{% if b.richtlinie and (b.fassungen or b.resets) %}
+<div class="block">
+<h2>Fassungen und Zurücksetzen</h2>
+<table>
+  <thead><tr><th>Datum</th><th>Ereignis</th><th>Erfasst</th></tr></thead>
+  <tbody>
+  {% for f in b.fassungen %}
+    <tr><td>{{ f.gueltig_ab | datum }}</td><td>Fassung „{{ f.bezeichnung }}“ gültig ab</td>
+      <td class="klein">{{ f.hochgeladen_von }}, {{ f.hochgeladen_am | datumzeit_lokal }}</td></tr>
+  {% endfor %}
+  {% for x in b.resets %}
+    <tr><td>{{ x.datum | datum }}</td><td>Kenntnisnahmen für alle zurückgesetzt{% if x.grund %} ({{ x.grund }}){% endif %}</td>
+      <td class="klein">{{ x.erfasst_von }}, {{ x.erfasst_am | datumzeit_lokal }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="klein">Nach dem Zurücksetzen zählen nur Kenntnisnahmen ab diesem Tag; frühere bleiben als Nachweis erhalten.</p>
+</div>
+{% endif %}
+{% endblock %}

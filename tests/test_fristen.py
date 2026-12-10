@@ -45,8 +45,10 @@ def test_fuehrerschein_im_formular(angemeldet, db):
     assert f.fuehrerschein_kontrolle == date(2026, 5, 10)
     assert "nächste fällig am <strong>10.11.2026</strong>" in angemeldet.get(f"/stammdaten/fahrer/{f.id}").text
     morgen = (heute() + timedelta(days=1)).isoformat()
-    antwort = angemeldet.post(f"/stammdaten/fahrer/{f.id}", data={"name": f.name, "aktiv": "on",
-                                                                   "fuehrerschein_kontrolle": morgen})
+    antwort = angemeldet.post("/stammdaten/fahrer/neu", data={"name": "Zukunft Test", "aktiv": "on",
+                                                               "fuehrerschein_kontrolle": morgen})
+    assert antwort.status_code == 422 and "Zukunft" in antwort.text
+    antwort = angemeldet.post(f"/stammdaten/fahrer/{f.id}/nachweis/kontrolle", data={"datum": morgen})
     assert antwort.status_code == 422 and "Zukunft" in antwort.text
 
 
@@ -99,8 +101,6 @@ def test_fristen_und_aufgaben(angemeldet, db):
 
 def test_fuehrerschein_heute_knopf(angemeldet, db):
     app_einstellungen.speichern(db, {"feature_fuehrerschein": "1"})  # Feature einschalten (Standard: aus)
-    f = Fahrer(name="Heute Knopf")
-    db.add(f)
-    db.flush()
-    seite = angemeldet.get(f"/stammdaten/fahrer/{f.id}").text
-    assert f'data-datum-setzen="fuehrerschein_kontrolle"\n            data-wert="{heute().isoformat()}">Heute</button>' in seite
+    seite = angemeldet.get("/stammdaten/fahrer/neu").text  # beim Anlegen; danach unter „Nachweise“ (Datum vorbelegt)
+    knopf = seite.split('data-datum-setzen="fuehrerschein_kontrolle"')[1].split("</button>")[0]
+    assert f'data-wert="{heute().isoformat()}">Heute' in knopf

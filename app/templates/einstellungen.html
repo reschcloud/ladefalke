@@ -173,7 +173,7 @@ SPDX-License-Identifier: EUPL-1.2
   </details>
 
   <details class="einstellung-gruppe"{{ " open" if fehler }}>
-    {{ gruppe_kopf("fristen", "Aufgaben und Fristen", "Unter „Aufgaben“ erscheint je Art (Leasing, Führerschein, Vignette, Streckenmaut) eine Info, sobald eine Frist in die Hinweisfrist fällt (auch überfällige oder fehlende Angaben). Führerscheinkontrolle, Vignette und Streckenmaut FLEX lassen sich für diese Installation einschalten – ausgeschaltet gibt es dafür weder Felder noch Hinweise oder Aufgaben; eingetragene Daten bleiben erhalten.") }}
+    {{ gruppe_kopf("fristen", "Aufgaben und Fristen", "Unter „Aufgaben“ erscheint je Art (Leasing, Führerschein, Fuhrparkrichtlinie, Vignette, Streckenmaut) eine Info, sobald eine Frist in die Hinweisfrist fällt (auch überfällige oder fehlende Angaben). Führerscheinkontrolle, Fuhrparkrichtlinie, Vignette und Streckenmaut FLEX lassen sich für diese Installation einschalten – ausgeschaltet gibt es dafür weder Felder noch Hinweise oder Aufgaben; eingetragene Daten bleiben erhalten.") }}
     <fieldset class="feldgruppe">
       <legend>Leasing</legend>
       <div class="einstellung-felder">
@@ -189,6 +189,68 @@ SPDX-License-Identifier: EUPL-1.2
       {{ einstellung("fuehrerschein_intervall_monate", "Kontrolle alle", "Monate", empfehlung=false) }}
       {{ einstellung("fuehrerschein_vorwarnung_tage", "Hinweis vor der Kontrolle", "Tage", empfehlung=false) }}
     {% endcall %}
+    {# wie feature(…), aber mit den Fassungen im selben Kasten (eingeblendet mit dem Schalter) #}
+    <fieldset class="feldgruppe" id="richtlinie">
+      <legend>Fuhrparkrichtlinie</legend>
+      <label class="haken haupt"><input type="checkbox" name="feature_richtlinie" {% if werte.get("feature_richtlinie") %}checked{% endif %}
+        {% if nur_lesen %}disabled title="{{ nur_admin_text(request) }}"{% endif %}> Kenntnisnahme der Fuhrparkrichtlinie überwachen</label>
+      <div class="versand-details" data-zeigen-wenn="feature_richtlinie" {% if not werte.get("feature_richtlinie") %}hidden{% endif %}>
+        <small class="versand-hinweis">Regelmäßige Kenntnisnahme je Fahrer:in (wie die Führerscheinkontrolle); ohne eingetragene Kenntnisnahme gilt sie als fällig. Nach einer neuen Fassung müssen – nach Rückfrage beim Hochladen – alle neu bestätigen: frühere Kenntnisnahmen zählen dann nicht mehr, fällig wird es nach der Hinweisfrist.</small>
+        <div class="einstellung-felder">
+      {{ einstellung("richtlinie_intervall_monate", "Kenntnisnahme alle", "Monate", "0 = nur bei einer neuen Fassung bzw. nach dem Zurücksetzen.", empfehlung=false) }}
+      {{ einstellung("richtlinie_vorwarnung_tage", "Hinweis vor Fälligkeit", "Tage", "Auch die Frist, bis zu der nach dem Zurücksetzen alle neu bestätigt haben sollen.", empfehlung=false) }}
+        </div>
+      <div class="richtlinie-fassungen">
+      <p class="versand-frage">Fassungen</p>
+      {% if richtlinie.fassungen %}
+      <div class="tabelle"><table class="striped">
+        <thead><tr><th>Fassung</th><th>gültig ab</th><th>Hochgeladen</th><th class="rechts">Kenntnisnahmen</th><th></th></tr></thead>
+        <tbody>
+        {% for f in richtlinie.fassungen %}
+          <tr><td><a href="/einstellungen/richtlinie/{{ f.id }}/datei" target="_blank" rel="noopener">{{ f.bezeichnung }}</a>
+                {% if richtlinie.aktuell and f.id == richtlinie.aktuell.id %} <small class="ok-text">aktuell</small>{% endif %}</td>
+            <td>{{ f.gueltig_ab | datum }}</td><td><small>{{ f.hochgeladen_von }}, {{ f.hochgeladen_am | datumzeit_lokal }}</small></td>
+            <td class="rechts">{{ richtlinie.anzahl.get(f.id, 0) }}</td>
+            <td class="rechts">{% if not richtlinie.anzahl.get(f.id) %}<button data-nur-admin type="submit" form="richtlinie-loeschen-{{ f.id }}" class="outline secondary klein"
+                data-bestaetigen="Fassung „{{ f.bezeichnung }}“ entfernen? Nur für falsch hochgeladene Fassungen ohne Kenntnisnahmen.">Entfernen</button>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}<p><small>Noch keine Fassung hochgeladen.</small></p>{% endif %}
+      {% if richtlinie.resets %}<p><small>Zuletzt zurückgesetzt am {{ richtlinie.resets[0].datum | datum }}
+        {%- if richtlinie.resets[0].grund %} ({{ richtlinie.resets[0].grund }}){% endif %} von {{ richtlinie.resets[0].erfasst_von }}
+        – Kenntnisnahmen davor zählen nicht mehr.</small></p>{% endif %}
+      <div data-nur-admin>
+        <div class="richtlinie-upload">
+        <p class="versand-frage">Neue Fassung hochladen</p>
+        <div class="grid">
+          <label>Bezeichnung * <input type="text" name="bezeichnung" form="richtlinie-neu" maxlength="200" required placeholder="z. B. Fassung 3/2027"></label>
+          <label>Gültig ab * <input type="date" name="gueltig_ab" form="richtlinie-neu" value="{{ heute_datum().isoformat() }}" max="{{ heute_datum().isoformat() }}" required></label>
+          <label>PDF * <input type="file" name="datei" form="richtlinie-neu" accept="application/pdf,.pdf" required></label>
+        </div>
+        <fieldset class="richtlinie-frage">
+          <legend>Müssen alle Fahrer:innen die neue Fassung erneut zur Kenntnis nehmen?</legend>
+          <label><input type="radio" name="zuruecksetzen" value="ja" form="richtlinie-neu" required>
+            Ja – Kenntnisnahmen für alle zurücksetzen (inhaltliche Änderung)</label>
+          <label><input type="radio" name="zuruecksetzen" value="nein" form="richtlinie-neu">
+            Nein – bisherige Kenntnisnahmen gelten weiter (z. B. nur Korrektur von Tippfehlern)</label>
+        </fieldset>
+        <p class="meldung meldung-warnung" data-erst-speichern-hinweis="richtlinie-neu" hidden>
+          Die neue Fassung ist noch nicht hochgeladen – erst „Fassung hochladen“ übernimmt sie.</p>
+        <div class="formular-fuss"><button type="submit" form="richtlinie-neu" class="knopf-mittel" data-erst-speichern="einstellungen-form" data-erst-speichern-text="Zuerst die geänderten Einstellungen speichern – sonst gehen die Änderungen verloren.">Fassung hochladen</button></div>
+        </div>
+
+        <div class="richtlinie-trenner">
+        <p class="versand-frage">Alle erneut bestätigen lassen</p>
+        <small class="versand-hinweis">Ohne neue Fassung, z. B. nach einer Schulung: Danach zählen nur Kenntnisnahmen ab heute.</small>
+        <div class="formular-fuss"><button type="submit" form="richtlinie-zuruecksetzen" class="knopf-mittel outline secondary"
+                data-erst-speichern="einstellungen-form" data-erst-speichern-text="Zuerst die geänderten Einstellungen speichern – sonst gehen die Änderungen verloren."
+                data-bestaetigen="Kenntnisnahmen der Fuhrparkrichtlinie für alle zurücksetzen? Danach zählen nur neue Kenntnisnahmen ab heute; bis dahin erscheinen alle unter „Aufgaben“. Die bisherigen Einträge bleiben im Verlauf erhalten.">Für alle zurücksetzen</button></div>
+        </div>
+      </div>
+      </div>
+      </div>
+    </fieldset>
     <h3 class="region">Nur Österreich</h3>
     {% call feature("feature_vignette", "Autobahn-Vignette (Österreich)", "Vignette überwachen", "Gültigkeit je Fahrzeug; neue Fahrzeuge brauchen sie standardmäßig (beim Fahrzeug abwählbar).") %}
       {{ einstellung("vignette_vorwarnung_tage", "Hinweis vor Ablauf", "Tage", empfehlung=false) }}
@@ -657,6 +719,9 @@ SPDX-License-Identifier: EUPL-1.2
 <form method="post" action="/einstellungen/oil-bulletin/hochladen" id="oil-hochladen" enctype="multipart/form-data" hx-boost="false" hidden></form>
 {% for p in spritpreise %}<form method="post" action="/einstellungen/spritpreis/{{ p.id }}/loeschen" id="spritpreis-loeschen-{{ p.id }}" hidden></form>{% endfor %}
 <form method="post" action="/einstellungen/ust-nachtragen" id="ust-nachtragen" hidden></form>
+<form method="post" action="/einstellungen/richtlinie" id="richtlinie-neu" enctype="multipart/form-data" hx-boost="false" data-verfolgen hidden></form>
+<form method="post" action="/einstellungen/richtlinie/zuruecksetzen" id="richtlinie-zuruecksetzen" hidden></form>
+{% for f in richtlinie.fassungen %}<form method="post" action="/einstellungen/richtlinie/{{ f.id }}/loeschen" id="richtlinie-loeschen-{{ f.id }}" hidden></form>{% endfor %}
 {% for s in steuersaetze %}<form method="post" action="/einstellungen/steuersatz/{{ s.id }}/loeschen" id="steuersatz-loeschen-{{ s.id }}" hidden></form>{% endfor %}
 <form method="post" action="/einstellungen/mail/test" id="mail-test" hidden></form>
 <form method="post" action="/einstellungen/syslog/test" id="syslog-test" hidden></form>

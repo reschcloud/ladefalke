@@ -43,7 +43,7 @@ def seite(request: Request, art: str = Depends(art_vorgabe), jahr: str = "", nr:
     zuletzt = versand.zuletzt(db, z)
     # Versanddialog: letzter Versand je Report und Benutzer:in (offene Aufgaben unabhängig vom Zeitraum)
     zuletzt_je = {r: {bid: v for (art, bid), v in zuletzt.items() if art == r}
-                  for r in ("zusammenfassung", "karten_cpo", "sparmassnahmen", "flottenbilanz")}
+                  for r in ("zusammenfassung", "karten_cpo", "sparmassnahmen", "flottenbilanz", "nachweise")}
     zuletzt_je["aufgaben"] = versand.zuletzt_aufgaben(db)
     zuletzt_je["zuordnungen"] = versand.zuletzt_aufgaben(db, "zuordnungen")
     from app.services import sparpotenzial
@@ -54,6 +54,10 @@ def seite(request: Request, art: str = Depends(art_vorgabe), jahr: str = "", nr:
                                             "zuletzt_je": zuletzt_je, "zuletzt_adressen": versand.zuletzt_adressen(db),
                                             "benutzer": benutzer, "protokoll": versand.protokoll(db),
                                             "aufgaben_zeitplan": _aufgaben_zeitplan(e),
+                                            "nachweise_an": e.feature_fuehrerschein or e.feature_richtlinie,
+                                            "nachweise_titel": " und ".join(t for t, an in (
+                                                ("Führerscheinkontrollen", e.feature_fuehrerschein),
+                                                ("Kenntnisnahmen der Fuhrparkrichtlinie", e.feature_richtlinie)) if an),
                                             "zuordnungen_zeitplan": _zeitplan_text(
                                                 e.zuordnungen_auto, e.zuordnungen_auto_wochentag,
                                                 e.zuordnungen_auto_tag, e.zuordnungen_auto_uhrzeit),
@@ -95,6 +99,25 @@ def sparmassnahmen(art: str = Depends(art_vorgabe), jahr: str = "", nr: str = ""
                    db: Session = Depends(get_db)):
     z = _zeitraum(db, art, jahr, nr, von, bis)
     return reports.antwort(reports.sparmassnahmen(db, z), reports.dateiname(z, "sparmassnahmen"))
+
+
+@router.get("/nachweise.pdf")
+def nachweise(art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "", bis: str = "",
+              db: Session = Depends(get_db)):
+    z = _zeitraum(db, art, jahr, nr, von, bis)
+    return reports.antwort(reports.nachweise(db, z), reports.dateiname(z, "fuehrerschein-fuhrparkrichtlinie"))
+
+
+@router.get("/nachweise.{format_}")
+def nachweise_export(format_: str, art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "",
+                     bis: str = "", db: Session = Depends(get_db)):
+    """Nachweise im Zeitraum als CSV bzw. XLSX (eine Zeile je Kontrolle bzw. Kenntnisnahme)."""
+    from app.services.export import MEDIENTYPEN, inhalt
+    if format_ not in MEDIENTYPEN:
+        raise HTTPException(404, "Unbekanntes Format")
+    z = _zeitraum(db, art, jahr, nr, von, bis)
+    name = reports.dateiname(z, "fuehrerschein-fuhrparkrichtlinie").removesuffix(".pdf") + f".{format_}"
+    return reports.antwort(inhalt(reports.nachweise_tabelle(db, z), format_), name, MEDIENTYPEN[format_])
 
 
 @router.get("/flottenbilanz.pdf")
@@ -192,7 +215,7 @@ async def fahrer_senden(request: Request, art: str = Depends(art_vorgabe), jahr:
 @router.post("/{report}/senden")
 async def report_senden(request: Request, report: str, art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "",
                         bis: str = "", db: Session = Depends(get_db)):
-    """Versanddialog: Report (zusammenfassung, karten_cpo, sparmassnahmen, flottenbilanz, aufgaben, zuordnungen) einmalig an ausgewählte
+    """Versanddialog: Report (zusammenfassung, karten_cpo, sparmassnahmen, flottenbilanz, nachweise, aufgaben, zuordnungen) einmalig an ausgewählte
     Benutzer:innen und frei eingegebene Adressen."""
     if report not in versand.TITEL or report == "fahrer":
         raise HTTPException(404, "Unbekannter Report")

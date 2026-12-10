@@ -13,6 +13,9 @@ SPDX-License-Identifier: EUPL-1.2
   ("leasing", "Leasing-Ende", true, einst.leasing_vorwarnung_tage, "Leasing-Ende beim Fahrzeug aktualisieren"),
   ("fuehrerschein", "Führerschein­kontrolle", einst.feature_fuehrerschein, einst.fuehrerschein_vorwarnung_tage,
    "Datum der Kontrolle bei der Person eintragen (alle %d Monate)" % einst.fuehrerschein_intervall_monate),
+  ("richtlinie", "Fuhrpark­richtlinie", einst.feature_richtlinie, einst.richtlinie_vorwarnung_tage,
+   ("Kenntnisnahme bei der Person eintragen (alle %d Monate und bei jeder neuen Fassung)" % einst.richtlinie_intervall_monate)
+   if einst.richtlinie_intervall_monate else "Kenntnisnahme bei der Person eintragen (bei jeder neuen Fassung)"),
   ("vignette", "Vignette", einst.feature_vignette, einst.vignette_vorwarnung_tage, "Gültigkeit beim Fahrzeug eintragen"),
   ("streckenmaut", "Streckenmaut FLEX", einst.feature_streckenmaut, einst.streckenmaut_vorwarnung_tage,
    "Gültigkeit beim Fahrzeug eintragen")] %}
@@ -28,7 +31,7 @@ SPDX-License-Identifier: EUPL-1.2
 <nav class="kacheln aufgaben-uebersicht" aria-label="Übersicht der Aufgaben">
   {% for art, titel, aktiv, vorwarnung, erledigt in frist_arten if aktiv %}
   {{ aufgabe("frist-" ~ art, fristen | selectattr("art", "eq", art) | list | length, titel, erledigt,
-             "person" if art == "fuehrerschein" else "auto") }}
+             "person" if art in ("fuehrerschein", "richtlinie") else "auto") }}
   {% endfor %}
   {{ aufgabe("karten-je-fahrzeug", karten_befunde | length, "Ladekarten je Fahrzeug", "Kartenzuordnung beim Fahrzeug prüfen") }}
   {{ aufgabe("ohne-fahrzeug", request.state.offen.ohne_fahrzeug, "Ladevorgänge ohne Fahrzeug",
@@ -45,22 +48,22 @@ SPDX-License-Identifier: EUPL-1.2
     <strong>Ladeorte ohne Koordinaten</strong><small>nicht prüfbar: PLZ-Verzeichnis fehlt</small></a>
   {% endif %}
 </nav>
-{# Fristen je Art eigener Abschnitt (Leasing-Ende, Führerscheinkontrolle, Vignette, Streckenmaut FLEX); Vorwarnzeiten in
+{# Fristen je Art eigener Abschnitt (Leasing-Ende, Führerscheinkontrolle, Fuhrparkrichtlinie, Vignette, Streckenmaut FLEX); Vorwarnzeiten in
    den Einstellungen. Steht wie alle Meldungen unter den Kacheln. #}
 {% macro in_tagen(f) %}<small>(in {{ f.tage | spanne }})</small>{% endmacro %}
 <div id="fristen">
 {% for art, titel, aktiv, vorwarnung, erledigt in frist_arten %}{% set liste = fristen | selectattr("art", "eq", art) | list %}
 {% if liste %}
 <section class="meldung meldung-warnung fristen" id="frist-{{ art }}" role="status" aria-label="{{ titel }}">
-  <strong>{{ icon("person" if art == "fuehrerschein" else "auto") }} {{ titel }}</strong>{# Person bzw. Fahrzeug #}
+  <strong>{{ icon("person" if art in ("fuehrerschein", "richtlinie") else "auto") }} {{ titel }}</strong>{# Person bzw. Fahrzeug #}
   <ul>
   {% for f in liste %}
     <li><a href="{{ f.link }}">{{ f.name }}</a>
       {%- if art == "leasing" %}
         {%- if f.ueberfaellig %} <strong>abgelaufen</strong> am {{ f.faellig | datum }}
         {%- else %} endet am {{ f.faellig | datum }} {{ in_tagen(f) }}{% endif %}
-      {%- elif art == "fuehrerschein" %}
-        {%- if f.faellig is none %} <strong>fehlt</strong> <small>(noch keine Kontrolle eingetragen)</small>
+      {%- elif art in ("fuehrerschein", "richtlinie") %}
+        {%- if f.faellig is none %} <strong>fehlt</strong> <small>(noch {{ "keine Kontrolle" if art == "fuehrerschein" else "keine Kenntnisnahme" }} eingetragen)</small>
         {%- elif f.ueberfaellig %} <strong>überfällig</strong> seit {{ f.faellig | datum }}
         {%- else %} fällig am {{ f.faellig | datum }} {{ in_tagen(f) }}{% endif %}
       {%- else %}
