@@ -29,6 +29,7 @@ templates.env.filters.update(
     anzahl=formatierung.anzahl,  # {{ n | anzahl("Ladevorgang") }} → „1 Ladevorgang“ / „3 Ladevorgänge“
     geld=formatierung.geld,
     geld_grob=formatierung.geld_grob,
+    zahl_grob=formatierung.zahl_grob,  # Schätzwerte ohne Einheit (nicht verbrannte Liter)
     schnitt=formatierung.schnitt,  # Ø pro Tag: 0,03 statt 0,0  # Schätzwerte (Tankkosten gespart): 3.580 → „3.500 €“
     monat=formatierung.monat,
     dauer=formatierung.dauer,

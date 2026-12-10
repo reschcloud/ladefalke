@@ -224,10 +224,11 @@ def test_lange_zeitraeume_gebuendelt():
 
 def test_geld_grob():
     """Schätzbeträge (gesparte Tankkosten) grob: mit 1 beginnend zwei Stellen, sonst halber führender Zehner."""
-    from app.formatierung import geld_grob, grob
+    from app.formatierung import geld_grob, grob, zahl_grob
     assert [grob(D(x)) for x in ("90.95", "3580", "14600", "18900", "349246", "7.4", "-1234", "17.07", "1949")] == [
         90, 3500, 15000, 19000, 350000, 7, -1200, 17, 1900]
     assert geld_grob(D("2749999")) == "2.500.000 €" and geld_grob(None) == ""
+    assert zahl_grob(D("133.2")) == "130" and zahl_grob(D("1949")) == "1.900" and zahl_grob(None) == ""
 
 
 def test_saeulen_trefferflaeche_je_spalte():

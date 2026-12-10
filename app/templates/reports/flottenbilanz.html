@@ -79,7 +79,7 @@ SPDX-License-Identifier: EUPL-1.2
       {% set t = (co2e.kg / 1000) | zahl(0) ~ " t" if co2e.kg | abs >= 1000 else (co2e.kg | zahl(0)) ~ " kg" %}
       <div class="kachel"><span class="zahl{{ lang(t, 9) }}">{{ icon("co2e") }}{{ t }}</span>
         <span class="text">CO₂e eingespart</span>
-        <span class="vgl">≈ {{ co2e.liter | zahl(0) }} l {{ co2e.kraftstoff }} nicht verbrannt (geschätzt)</span></div>
+        <span class="vgl">≈ {{ co2e.liter | zahl_grob }} l {{ co2e.kraftstoff }} nicht verbrannt (geschätzt)</span></div>
       {% else %}
       <div class="kachel"><span class="zahl">{{ fahrer }}</span><span class="text">Fahrer:innen mit Ladungen</span></div>
       {% endif %}

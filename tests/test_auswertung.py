@@ -611,9 +611,9 @@ def test_co2e_einsparung(angemeldet, db, daten):
     assert a.co2e_ersparnis(a.fahrzeug(daten["fz1"].id).summe) == D("103.4")
     assert a.co2e(a.gesamt).liter == D("90.65") and a.co2e(a.gesamt).kraftstoff == "Diesel"  # 245 kWh ÷ 20 × 7,4
     seite = angemeldet.get(dashboard).text
-    assert "CO₂e eingespart" in seite and "253 kg" in seite and "≈ 91 l Diesel nicht verbrannt" in seite
+    assert "CO₂e eingespart" in seite and "253 kg" in seite and "≈ 90 l Diesel nicht verbrannt" in seite
     seite = angemeldet.get(f"/auswertungen/fahrzeug/{daten['fz1'].id}?art=monat&jahr=2026&nr=9").text
-    assert "103 kg" in seite and "≈ 37 l Diesel nicht verbrannt" in seite
+    assert "103 kg" in seite and "≈ 35 l Diesel nicht verbrannt" in seite
     benzin = dataclasses.replace(e, sprit_art="euro95")  # Kraftstoff des Vergleichsfahrzeugs (bei den Tankkosten)
     assert auswerten(db, sep, benzin).co2e(a.gesamt).kraftstoff == "Benzin"
     assert angemeldet.get("/reports/flottenbilanz.pdf?art=monat&jahr=2026&nr=9").status_code == 200

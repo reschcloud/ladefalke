@@ -86,7 +86,7 @@ def test_co2e_statt_fahrerinnen(angemeldet, db, flotte):
     titel = titel_text()
     assert "Fahrer:innen mit Ladungen" not in titel
     assert "360 kg" in titel and "CO₂e eingespart" in titel
-    assert "≈ 133 l Diesel nicht verbrannt (geschätzt)" in titel  # 360 kWh ÷ 20 × 7,4
+    assert "≈ 130 l Diesel nicht verbrannt (geschätzt)" in titel  # 360 kWh ÷ 20 × 7,4 = 133,2, grob
 
 
 

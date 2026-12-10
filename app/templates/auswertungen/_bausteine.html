@@ -101,7 +101,7 @@ SPDX-License-Identifier: EUPL-1.2
   {% if co2e is not none %}
   <div class="kachel"><span class="kachel-zahl">{{ icon("co2e") }}{{ co2e_text(co2e.kg) }}</span>
     <span>CO₂e eingespart {{ m.hilfe("Grobe Schätzung gegenüber Verbrennern: Strecke aus den geladenen kWh (Verbrauch E-PKW), dafür die Emissionen eines Verbrenners, abzüglich der Emissionen des geladenen Stroms – Werte laut Einstellungen. Nicht verbrannt: die Liter, die der Verbrenner für dieselbe Strecke gebraucht hätte (Verbrauch Verbrenner).") }}</span>
-    <small class="pro-tag">≈ {{ co2e.liter | zahl(0) }} l {{ co2e.kraftstoff }} nicht verbrannt</small>
+    <small class="pro-tag">≈ {{ co2e.liter | zahl_grob }} l {{ co2e.kraftstoff }} nicht verbrannt</small>
     <small class="pro-tag">geschätzt ggü. Verbrenner</small></div>
   {% endif %}
   {% if tank is not none %}

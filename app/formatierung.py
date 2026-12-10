@@ -137,6 +137,11 @@ def geld_grob(wert: Decimal | None) -> str:
     return geld(grob(wert), 0)
 
 
+def zahl_grob(wert: Decimal | None) -> str:
+    """Schätzwert grob gerundet (`grob`) ohne Nachkommastellen, z. B. „1.900“ (nicht verbrannte Liter)."""
+    return zahl(grob(wert), 0) if wert is not None else ""
+
+
 def geld(wert: Decimal | None, stellen: int = 2) -> str:
     """1234.5 -> '1.234,50 €'; `stellen=0` für Summen in Kacheln („1.235 €“)."""
     return f"{zahl(wert, stellen)} €" if wert is not None else ""
