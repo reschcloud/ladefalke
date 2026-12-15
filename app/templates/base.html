@@ -602,20 +602,27 @@ SPDX-License-Identifier: EUPL-1.2
     });
     // Kleine Tabellen im Browser sortieren (table[data-sortierbar], Kopf th[data-sort="zahl|text"], Wert td[data-wert]):
     // erster Klick bei Zahlen absteigend, bei Text aufsteigend, weiterer Klick kehrt um; leere Werte immer ans Ende.
+    // Mehrere tbody (je Eintrag eine Gruppe, z. B. mit aufklappbarer Zeile): sortiert die Gruppen nach ihrer ersten Zeile.
     document.addEventListener("click", (e) => {
       const th = e.target.closest?.("table[data-sortierbar] th[data-sort]");
       if (!th || e.target.closest("a")) return;
-      const tabelle = th.closest("table"), tbody = tabelle.tBodies[0], index = th.cellIndex;
+      const tabelle = th.closest("table"), index = th.cellIndex;
+      const gruppen = tabelle.tBodies.length > 1;
+      const ziel = gruppen ? tabelle : tabelle.tBodies[0];
+      const eintraege = gruppen ? [...tabelle.tBodies] : [...ziel.rows];
       const zahl = th.dataset.sort === "zahl";
       const richtung = th.getAttribute("aria-sort") === (zahl ? "descending" : "ascending")
         ? (zahl ? "ascending" : "descending") : (zahl ? "descending" : "ascending");
-      const wert = (tr) => tr.cells[index]?.dataset.wert ?? tr.cells[index]?.textContent.trim() ?? "";
+      const wert = (el) => {
+        const zelle = (gruppen ? el.rows[0] : el)?.cells[index];
+        return zelle?.dataset.wert ?? zelle?.textContent.trim() ?? "";
+      };
       const faktor = richtung === "ascending" ? 1 : -1;
-      [...tbody.rows].sort((a, b) => {
+      eintraege.sort((a, b) => {
         const x = wert(a), y = wert(b);
         if (x === "" || y === "") return (x === "") - (y === "");
         return faktor * (zahl ? Number(x) - Number(y) : x.localeCompare(y, "de"));
-      }).forEach((tr) => tbody.append(tr));
+      }).forEach((el) => ziel.append(el));
       for (const k of tabelle.querySelectorAll("th[data-sort]")) {
         k.removeAttribute("aria-sort");
         const pfeil = k.querySelector(".sortpfeil");

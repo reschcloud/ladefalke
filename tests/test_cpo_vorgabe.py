@@ -83,4 +83,4 @@ def test_vorgabe_beim_msp_nachtraeglich(angemeldet, db):
                   app_einstellungen.laden(db))
     assert dict(a.cpo)["Eigene Ladestationen"].anzahl == 2
     text = angemeldet.get("/auswertungen?art=frei&von=2026-09-01&bis=2026-09-30").text
-    assert ">Eigene Ladestationen</a></td>\n        <td></td>" in text
+    assert ">Eigene Ladestationen</a></td>\n        <td data-wert=\"\"></td>" in text

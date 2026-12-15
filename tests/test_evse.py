@@ -63,7 +63,7 @@ def test_import_speichert_und_auswertung_pro_land(angemeldet, db):
     assert [(c, s.kwh) for c, s in a.laender] == [("DE", 60), ("AT", 30), (None, 5)]
     text = angemeldet.get("/auswertungen?art=monat&jahr=2026&nr=9").text
     assert "Pro Land" in text and "\U0001F1E9\U0001F1EA Deutschland</a>" in text  # mit Flagge
-    assert "<td>\U0001F1E9\U0001F1EA Deutschland</td>" in text  # Pro CPO
+    assert '<td data-wert="Deutschland">\U0001F1E9\U0001F1EA Deutschland</td>' in text  # Pro CPO
     for name in ("land", "cpo"):  # Exporte ohne Flaggen
         csv = angemeldet.get(f"/auswertungen/export/{name}.csv?art=monat&jahr=2026&nr=9").text
         assert "Deutschland" in csv and "\U0001F1E9" not in csv

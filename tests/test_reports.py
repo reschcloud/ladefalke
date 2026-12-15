@@ -116,7 +116,6 @@ def test_ladedauer_dc_im_web(angemeldet, db, daten):
                 f"/auswertungen/fahrzeug/{fz}?{SEP}"):
         seite = angemeldet.get(url).text
         assert "Ø Ladedauer DC" in seite and "1:00 h" in seite, url
-    assert "ggü. Ø 06/2026 – 08/2026" not in angemeldet.get(f"/?{SEP}").text  # ohne DC-Daten vorher kein Vergleich
 
 
 def test_tlp_kennzeichnung(angemeldet, db, daten):

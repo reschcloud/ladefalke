@@ -81,12 +81,10 @@ def fahrer(db: Session, fahrer_id: int) -> Gesamt:
 @dataclass
 class LadedauerDc:
     """Ø Dauer (Minuten, angesteckt: Start bis Ende) der DC-Ladungen mit kWh – `eigen` für die Auswahl (Flotte,
-    Fahrzeug oder Person), `flotte` zum Vergleich (nur bei Fahrzeug/Person), `vorher` Ø der Vorperioden."""
+    Fahrzeug oder Person), `flotte` zum Vergleich (nur bei Fahrzeug/Person)."""
     eigen: int | None
     anzahl: int
     flotte: int | None = None
-    vorher: int | None = None
-    vorher_text: str | None = None  # z. B. „07/2026 – 09/2026“
 
     def __getitem__(self, schluessel):  # Reports greifen wie bisher mit dc.eigen / dc["eigen"] zu
         return getattr(self, schluessel)
@@ -102,10 +100,8 @@ def _dc(db: Session, von_bis, *bedingungen) -> tuple[int | None, int]:
 
 
 def ladedauer_dc(db: Session, z, fahrer_id: int | None = None,
-                 fahrzeug_id: int | None = None, vorperioden: int = 0) -> LadedauerDc:
-    """Ø DC-Ladedauer im Zeitraum `z` – der Flotte, eines Fahrzeugs oder einer Person (dann mit Flottenschnitt).
-    `vorperioden`: zusätzlich der Ø über so viele Vorperioden (wie der Vergleich im Dashboard)."""
-    from app.services.auswertung import zeitraum_frei
+                 fahrzeug_id: int | None = None) -> LadedauerDc:
+    """Ø DC-Ladedauer im Zeitraum `z` – der Flotte, eines Fahrzeugs oder einer Person (dann mit Flottenschnitt)."""
     bedingungen = []
     if fahrer_id is not None:
         bedingungen.append(personen_filter([fahrer_id]))
@@ -115,8 +111,4 @@ def ladedauer_dc(db: Session, z, fahrer_id: int | None = None,
     ergebnis = LadedauerDc(eigen, anzahl)
     if bedingungen:
         ergebnis.flotte = _dc(db, z)[0]
-    if vorperioden and z.art != "alles":
-        erste, letzte = z.verschoben(-vorperioden), z.verschoben(-1)
-        ergebnis.vorher = _dc(db, zeitraum_frei(erste.von, letzte.bis), *bedingungen)[0]
-        ergebnis.vorher_text = erste.label if vorperioden == 1 else f"{erste.label} – {letzte.label}"
     return ergebnis

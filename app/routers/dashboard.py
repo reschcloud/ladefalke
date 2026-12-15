@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.routers.auswertungen import navigation
 from app.services import app_einstellungen, kennzahlen
-from app.services.auswertung import auswerten, vergleichen, vormonat, zeitraum_aus_parametern
+from app.services.auswertung import auswerten, vormonat, zeitraum_aus_parametern
 from app.services import diagramme, karte, zuordnung
 from app.services import seitencache
 from app.web import art_vorgabe, render
@@ -33,12 +33,8 @@ def dashboard(request: Request, art: str = Depends(art_vorgabe), jahr: str = "",
 def _dashboard(request: Request, db: Session, z):
     einst = app_einstellungen.laden(db)
     a = auswerten(db, z, einst)
-    # Vergleich mit dem Durchschnitt der drei Vorperioden (bei Monat: die drei Vormonate)
-    vorher = [(vz, auswerten(db, vz, einst, mit_personen=False).gesamt) for vz in (z.verschoben(-i) for i in (1, 2, 3))
-              if z.art != "alles"]  # bei „Alles“ gibt es keine Vorperioden
-    vergleich = vergleichen(a.gesamt, vorher)
-    dc = kennzahlen.ladedauer_dc(db, z, vorperioden=3)  # mit Vergleich wie die übrigen Kacheln
-    return render(request, "dashboard.html", {"a": a, "vergleich": vergleich, "dc": dc,
+    dc = kennzahlen.ladedauer_dc(db, z)
+    return render(request, "dashboard.html", {"a": a, "dc": dc,
                                               "vollstaendigkeit": a.vollstaendigkeit,
                                               **_verteilungen(db, a, einst), "dia": diagramme,
                                               "karte": karte.berechnen(db, z, einst),

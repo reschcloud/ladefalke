@@ -23,10 +23,10 @@ SPDX-License-Identifier: EUPL-1.2
 {% endmacro %}
 
 {% macro summenzellen(s) %}
-  <td class="rechts">{{ s.anzahl }}</td>
-  <td class="rechts">{{ b.geschaetzt_hinweis(s) }}{{ s.kwh | zahl(0) }}</td>
-  <td class="rechts">{{ s.kosten | geld }}{% if s.gebuehren %}<br><small>inkl. {{ s.gebuehren | geld }} Gebühren</small>{% endif %}</td>
-  <td class="rechts">{{ s.preis | zahl(2) if s.preis is not none else "–" }}</td>
+  <td class="rechts" data-wert="{{ s.anzahl }}">{{ s.anzahl }}</td>
+  <td class="rechts" data-wert="{{ s.kwh }}">{{ b.geschaetzt_hinweis(s) }}{{ s.kwh | zahl(0) }}</td>
+  <td class="rechts" data-wert="{{ s.kosten }}">{{ s.kosten | geld }}{% if s.gebuehren %}<br><small>inkl. {{ s.gebuehren | geld }} Gebühren</small>{% endif %}</td>
+  <td class="rechts" data-wert="{{ s.preis if s.preis is not none else '' }}">{{ s.preis | zahl(2) if s.preis is not none else "–" }}</td>
 {% endmacro %}
 
 <section id="gesamt">
@@ -68,14 +68,15 @@ SPDX-License-Identifier: EUPL-1.2
 <section id="cpo">
   <div class="kopf"><h2>Pro {{ CPO }}</h2>{{ export("cpo") }}</div>
   <div class="tabelle">
-  <table class="cpo-tabelle">
-    <thead><tr><th>{{ CPO }}</th><th>Land</th><th class="rechts">Ladevorgänge</th><th class="rechts">kWh</th><th class="rechts">Kosten</th><th class="rechts">Ø €/kWh</th><th></th></tr></thead>
+  {% macro sk(text, art="zahl", rechts=true) %}<th{% if rechts %} class="rechts"{% endif %} data-sort="{{ art }}" title="Sortieren">{{ text }}<span class="sortpfeil" aria-hidden="true">↕</span></th>{% endmacro %}
+  <table class="cpo-tabelle" data-sortierbar>
+    <thead><tr>{{ sk(CPO, "text", rechts=false) }}{{ sk("Land", "text", rechts=false) }}{{ sk("Ladevorgänge") }}{{ sk("kWh") }}{{ sk("Kosten") }}{{ sk("Ø €/kWh") }}<th></th></tr></thead>
     {% for code, s in a.cpo %}
     {% set d = a.cpo_personen.get(code) %}
     {% set url = "/auswertungen/cpo/" ~ ((code | urlencode | replace("%2A", "*")) if code else "-") ~ "?" ~ parameter %}
     <tbody>
-      <tr><td><a href="{{ url }}" title="Fahrer:innen und Ladekarten bei {{ code or 'unbekannt' }}">{% if code | cpo_land %}<code>{{ code }}</code>{% else %}{{ code or "unbekannt" }}{% endif %}</a></td>
-        {% set land = code | cpo_land %}<td>{{ (land | flagge ~ " " ~ land | landname) if land else "" }}</td>{{ summenzellen(s) }}
+      <tr><td data-wert="{{ code or '' }}"><a href="{{ url }}" title="Fahrer:innen und Ladekarten bei {{ code or 'unbekannt' }}">{% if code | cpo_land %}<code>{{ code }}</code>{% else %}{{ code or "unbekannt" }}{% endif %}</a></td>
+        {% set land = code | cpo_land %}<td data-wert="{{ land | landname if land else '' }}">{{ (land | flagge ~ " " ~ land | landname) if land else "" }}</td>{{ summenzellen(s) }}
         <td class="rechts">{% if d and d.nur_personen %}<button type="button" class="aufklappen" data-aufklappen aria-expanded="false"
           title="Fahrer:innen mit den höchsten Kosten" aria-label="Fahrer:innen bei {{ code or 'unbekannt' }} anzeigen">▸</button>{% endif %}</td></tr>
       {% if d and d.nur_personen %}

@@ -151,9 +151,6 @@ a.import-ablage.ziehen { outline: 2px dashed var(--pico-primary); outline-offset
   background: color-mix(in srgb, var(--pico-primary) 12%, transparent); }
 
 /* Abweichung vom Durchschnitt der Vorperioden in den Kennzahl-Kacheln */
-.kachel small.abweichung { margin-top: .35rem; color: var(--pico-muted-color); cursor: help; }
-.kachel small.abweichung.mehr { color: var(--pico-del-color); }
-.kachel small.abweichung.weniger { color: var(--pico-ins-color); }
 
 /* „≈“ (geschätzte kWh) steht vor der Zahl; in den großen Kachelzahlen etwas kleiner */
 .kachel-zahl abbr.geschaetzt { font-size: .6em; vertical-align: middle; }

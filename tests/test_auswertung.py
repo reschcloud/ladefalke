@@ -373,11 +373,21 @@ def test_auswerten_ohne_personen(db, daten):
     assert schlank.gesamt == voll.gesamt and schlank.fahrer == []
 
 
-def test_dashboard_vergleich(angemeldet, db, daten):
+def test_dashboard_ohne_vergleich_mit_preis_oeffentlich(angemeldet, db, daten):
+    """Kein Vergleich mit Vorperioden mehr; unter Ø €/kWh klein der Ø der öffentlichen Ladungen."""
+    a = auswerten(db, zeitraum("monat", 2026, 10), app_einstellungen.laden(db))
     text = angemeldet.get("/?art=monat&jahr=2026&nr=10").text
-    assert "Vergleich mit dem Durchschnitt von 09/2026" in text and "(1 Zeitraum mit Daten)" in text
-    assert "▼ -92 %" in text  # 20 kWh im Oktober ggü. 245 kWh im September
-    assert "Vergleich mit dem Durchschnitt" not in angemeldet.get("/?art=monat&jahr=2026&nr=9").text  # keine Vormonate
+    assert "Vergleich mit dem Durchschnitt" not in text and 'class="abweichung' not in text
+    if a.gesamt.preis_oeffentlich is not None:
+        assert f"{a.gesamt.preis_oeffentlich:.2f}".replace(".", ",") + " €/kWh öffentlich" in text
+
+
+def test_cpo_tabelle_sortierbar(angemeldet, daten):
+    text = angemeldet.get("/auswertungen?art=monat&jahr=2026&nr=9").text
+    tabelle = text[text.index('<table class="cpo-tabelle"'):]
+    tabelle = tabelle[:tabelle.index("</table>")]
+    assert "data-sortierbar" in tabelle and tabelle.count('data-sort="') == 6
+    assert '<td data-wert=""><a href="/auswertungen/cpo/-?' in tabelle  # „unbekannt“ sortiert ans Ende
 
 
 def test_ladekarten_nutzung(db, daten):
@@ -439,7 +449,6 @@ def test_seiten(angemeldet, db, daten):
         text = angemeldet.get(f"{basis}?art=alles").text
         assert '<a href="' + basis + '?art=alles" aria-current="true">Alles</a>' in text
         assert 'aria-label="vorheriger Zeitraum"' not in text and f"{alles.label}</strong>" in text
-    assert 'class="abweichung' not in angemeldet.get("/?art=alles").text  # keine Vorperioden
     # Auswahl Monat und Jahr
     assert '<option value="9" selected>September</option>' in antwort.text
     assert '<option value="2026" selected>2026</option>' in antwort.text

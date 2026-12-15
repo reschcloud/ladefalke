@@ -57,7 +57,7 @@ def _ladedauer_dc(db: Session, z: Zeitraum, fahrer_id: int | None = None):
 
 
 def _vorperioden(z: Zeitraum) -> list[Zeitraum]:
-    """Wie im Dashboard: die drei Vorperioden (bei „Alles“ keine)."""
+    """Die drei Vorperioden für den Vergleich (bei „Alles“ keine)."""
     return [] if z.art == "alles" else [z.verschoben(-i) for i in (1, 2, 3)]
 
 
