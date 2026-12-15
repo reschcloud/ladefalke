@@ -4,6 +4,24 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.31.0 – 15.12.2026
+
+### Neu
+
+- **Pro CPO sortierbar:** Die Tabelle „Pro CPO“ unter Auswertungen lässt sich per Klick auf den Spaltenkopf nach
+  CPO, Land, Ladevorgängen, kWh, Kosten oder Ø €/kWh sortieren. Die aufklappbare Vorschau bleibt beim jeweiligen CPO.
+- **€/kWh öffentlich:** Unter der Kachel „Ø €/kWh“ steht klein der Ø Preis der öffentlichen Ladungen – im Dashboard,
+  in den Auswertungen und auf den Seiten von Fahrzeugen und Fahrer:innen.
+
+### Geändert
+
+- Das Dashboard zeigt keinen Vergleich mit den Vorperioden mehr (Prozent-Abweichungen unter den Kacheln und
+  Minuten-Vergleich bei der Ø Ladedauer DC). Die PDF-Reports enthalten den Vergleich weiterhin.
+
+### Beim Update beachten
+
+Nichts.
+
 ## v1.30.0 – 10.12.2026
 
 ### Neu
