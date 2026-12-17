@@ -7,6 +7,19 @@ SPDX-License-Identifier: EUPL-1.2
 {% import "importe/_schritte.html" as s %}
 {% block titel %}Vorschau {{ imp.dateiname }}{% endblock %}
 {% block inhalt %}
+{# Verwerfen und Zurückstellen: in der Kachel mit „Importieren“, bei unlesbarer Datei allein unten #}
+{% macro vorschau_aktionen() %}
+<div class="vorschau-aktionen">
+  {{ m.loeschen_knopf("/import/%d/loeschen" % imp.id, "Vorschau verwerfen und hochgeladene Datei löschen?", "Vorschau verwerfen") }}
+  {# Merkliste für Dateien, die sich nicht (richtig) lesen lassen – später von Hand erfassen, z. B. als Pauschale #}
+  <form method="post" action="/import/{{ imp.id }}/zurueckstellen" class="zurueckstellen">
+    <input type="text" name="notiz" maxlength="300" placeholder="Notiz, z. B. als Pauschale eintragen"
+           aria-label="Notiz zum Zurückstellen">
+    <button type="submit" class="outline secondary klein"
+            title="Nichts übernehmen, Datei auf die Liste „Zurückgestellt“ der Import-Seite setzen">Zurückstellen</button>
+  </form>
+</div>
+{% endmacro %}
 {% macro fahrzeug_link(fz) %}<a href="/stammdaten/fahrzeuge/{{ fz.id }}">{{ fz.kennzeichen }}</a>{% endmacro %}
 
 <p class="nav-leiste">{{ m.nav_knopf("/import", "← Import-Übersicht") }}</p>
@@ -23,11 +36,11 @@ SPDX-License-Identifier: EUPL-1.2
 <div class="vorschau-links">
 <article>
   {% set parser_name = (parser | selectattr(0, "equalto", imp.parser_key) | map(attribute=1) | first) if imp.parser_key else none %}
-  <header class="kopf"><strong>1. Format und Ladeart</strong>
-    {% if parser_name and imp.msp_id %}<span class="block-status ok">{{ icon("ok") }} {{ parser_name }}</span>
-    {% else %}<span class="block-status offen">bitte Format wählen</span>{% endif %}</header>
-  {# Automatisch erkannt und ohne Fehler: nur eine Zeile mit den Einstellungen, die Felder erst über „Ändern“ #}
+  {# Automatisch erkannt und ohne Fehler: ohne Überschrift, nur eine Zeile mit den Einstellungen, die Felder erst über „Ändern“ #}
   {% set erkannt = parser_name and imp.msp_id and not vs.fehler and not fehler %}
+  {% if not erkannt %}<header class="kopf"><strong>Format und Ladeart</strong>
+    {% if parser_name and imp.msp_id %}<span class="block-status ok">{{ icon("ok") }} {{ parser_name }}</span>
+    {% else %}<span class="block-status offen">bitte Format wählen</span>{% endif %}</header>{% endif %}
   <details class="vorschau-einstellungen"{% if not erkannt %} open{% endif %}>
   <summary>{% if erkannt %}<span>{{ MSP }} {{ imp.msp.name }} · {{ imp.ladeart.label }}
     {%- if imp.strompreis_netto_kwh is not none %} · Strompreis {{ imp.strompreis_netto_kwh | zahl(4) }} €/kWh{% endif %}</span>
@@ -55,7 +68,7 @@ SPDX-License-Identifier: EUPL-1.2
 {% else %}
 {% set r = vs.ergebnis.rechnung %}
 <article>
-  <header class="kopf"><strong>2. Prüfen</strong>
+  <header class="kopf"><strong>Prüfen</strong>
     {% if vs.warnungen %}<span class="block-status offen">{{ icon("warnung") }} {{ vs.warnungen | length }} Hinweis{{ "e" if vs.warnungen | length != 1 }} – bitte lesen</span>
     {% else %}<span class="block-status ok">{{ icon("ok") }} keine Auffälligkeiten</span>{% endif %}</header>
   <div class="kacheln kacheln-klein">
@@ -76,7 +89,7 @@ SPDX-License-Identifier: EUPL-1.2
 </article>
 <article class="karten-block">
   {% set neu = vs.unbekannte_karten | length %}
-  <header class="kopf"><strong>3. Ladekarten</strong>
+  <header class="kopf"><strong>Ladekarten</strong>
     {% if neu %}<span class="block-status offen">{{ neu }} neue Karte{{ "n" if neu != 1 }} – bitte entscheiden</span>
     {% else %}<span class="block-status ok">{{ icon("ok") }} alle bekannt</span>{% endif %}</header>
   <div class="tabelle">
@@ -146,9 +159,6 @@ SPDX-License-Identifier: EUPL-1.2
 {% set spaeter = vs.vorgaenge | rejectattr("duplikat") | selectattr("fahrzeug", "none")
                  | rejectattr("karte.ist_gastkarte") | list | length %}
 <article class="bestaetigen-block">
-  <header class="kopf"><strong>4. Übernehmen</strong>
-    {% if navigation.offen > 1 %}<span class="block-status">danach weiter mit der nächsten Datei</span>
-    {% else %}<span class="block-status">letzte Datei – danach ist der Import abgeschlossen</span>{% endif %}</header>
   {% set ohne_rechnung = vs.neue | selectattr("v.stromart", "none") | list %}
   {% set nach_cpo = ohne_rechnung | selectattr("stromart_auto") | selectattr("stromart_auto.1", "equalto", "cpo") | list | length %}
   {% set nach_leistung = ohne_rechnung | selectattr("stromart_auto") | selectattr("stromart_auto.1", "equalto", "leistung") | list | length %}
@@ -176,14 +186,15 @@ SPDX-License-Identifier: EUPL-1.2
     – das ist kein Fehler. Du kannst sie nach dem Import unter <em>Aufgaben → Ladevorgänge ohne Fahrzeug</em>
     zuordnen; die Auswertungen berücksichtigen sie dann automatisch.</p>
   {% endif %}
-  {# Datenqualität: neue Ladevorgänge vorhanden, keine Hinweise unter 2., alle zugeordnet und AC/DC überall
+  <button type="submit" form="import-bestaetigen" data-erst-speichern="vorschau-einstellungen"
+          data-erst-speichern-text="Zuerst unter „Ändern“ auf „Übernehmen und neu berechnen“ klicken – die Vorschau zeigt noch die bisherigen Einstellungen.">Importieren</button>
+  {# Datenqualität: neue Ladevorgänge vorhanden, keine Hinweise unter „Prüfen“, alle zugeordnet und AC/DC überall
      aus der Rechnung oder der CPO-Liste (nicht nur geschätzt aus der Ø-Leistung oder per Vorgabe) #}
   {% if vs.neue and not vs.warnungen and not spaeter and not nach_leistung and not ohne_stromart %}
   <p class="datenqualitaet-ok">{{ icon("ok") }} <span><strong>Daten vollständig</strong>
     <small>keine Auffälligkeiten, alle Ladevorgänge zugeordnet, AC/DC aus Rechnung bzw. CPO-Liste</small></span></p>
   {% endif %}
-  <button type="submit" form="import-bestaetigen" data-erst-speichern="vorschau-einstellungen"
-          data-erst-speichern-text="Zuerst unter 1. „Übernehmen und neu berechnen“ – die Vorschau zeigt noch die bisherigen Einstellungen.">Import bestätigen und speichern</button>
+  {{ vorschau_aktionen() }}
 </article>
 {% endif %}
 </div>
@@ -209,7 +220,7 @@ SPDX-License-Identifier: EUPL-1.2
     <thead><tr><th class="mit-zeit-info" title="{{ zeit_info }}">Start</th>
                <th class="mit-zeit-info" title="{{ zeit_info }}">Ende</th><th>Karte</th><th>Standort</th><th class="rechts">kWh</th>
                <th class="rechts">Kosten</th><th class="rechts">Ø €/kWh</th>
-               <th title="Stromart: aus der Rechnung, sonst CPO-Liste oder Ø-Leistung, sonst die Vorgabe unter 4. – hier änderbar">AC/DC</th>
+               <th title="Stromart: aus der Rechnung, sonst CPO-Liste oder Ø-Leistung, sonst die Vorgabe beim Importieren-Knopf – hier änderbar">AC/DC</th>
                <th>Fahrzeug <small>· Fahrer:in beim Laden</small></th><th></th></tr></thead>
     <tbody>
     {% for x in vs.vorgaenge %}
@@ -223,10 +234,10 @@ SPDX-License-Identifier: EUPL-1.2
         <td class="rechts">{{ x.preis | zahl(2) if x.preis is not none else "–" }}</td>
         {% set a = x.stromart_auto %}
         {% set art = x.v.stromart or (a[0] if a else none) %}
-        {% set herkunft = "Rechnung" if x.v.stromart else {"cpo": "CPO-Liste", "leistung": "Ø-Leistung"}[a[1]] if a else "Vorgabe (4.)" %}
-        <td class="stromart-wahl" title="{{ 'laut Rechnung' if x.v.stromart else a[2] if a else 'keine Regel – es gilt die Vorgabe unter 4.' }}">
-          {%- if x.duplikat %}{{ m.stromart(art, ohne="Vorgabe unter 4.") }}
-          {%- else %}<span data-stromart-marker data-art="{{ art or '' }}">{{ m.stromart(art, ohne="Vorgabe unter 4.") }}</span>
+        {% set herkunft = "Rechnung" if x.v.stromart else {"cpo": "CPO-Liste", "leistung": "Ø-Leistung"}[a[1]] if a else "Vorgabe" %}
+        <td class="stromart-wahl" title="{{ 'laut Rechnung' if x.v.stromart else a[2] if a else 'keine Regel – es gilt die Vorgabe beim Importieren-Knopf' }}">
+          {%- if x.duplikat %}{{ m.stromart(art, ohne="Vorgabe") }}
+          {%- else %}<span data-stromart-marker data-art="{{ art or '' }}">{{ m.stromart(art, ohne="Vorgabe") }}</span>
           <select name="stromart_{{ loop.index0 }}" data-stromart-wahl aria-label="AC/DC für diesen Ladevorgang">
             <option value="">so lassen</option><option value="AC">AC</option><option value="DC">DC</option>
             <option value="keine">keine Angabe</option></select>
@@ -266,14 +277,5 @@ SPDX-License-Identifier: EUPL-1.2
 </form>
 {% endif %}
 
-<div class="vorschau-aktionen">
-  {{ m.loeschen_knopf("/import/%d/loeschen" % imp.id, "Vorschau verwerfen und hochgeladene Datei löschen?", "Vorschau verwerfen") }}
-  {# Merkliste für Dateien, die sich nicht (richtig) lesen lassen – später von Hand erfassen, z. B. als Pauschale #}
-  <form method="post" action="/import/{{ imp.id }}/zurueckstellen" class="zurueckstellen">
-    <input type="text" name="notiz" maxlength="300" placeholder="Notiz, z. B. als Pauschale eintragen"
-           aria-label="Notiz zum Zurückstellen">
-    <button type="submit" class="outline secondary klein"
-            title="Nichts übernehmen, Datei auf die Liste „Zurückgestellt“ der Import-Seite setzen">Zurückstellen</button>
-  </form>
-</div>
+{% if vs.fehler %}{{ vorschau_aktionen() }}{% endif %}
 {% endblock %}

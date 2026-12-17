@@ -208,7 +208,7 @@ def test_oberflaeche_ablauf(angemeldet, db):
     antwort = angemeldet.post(f"/import/{import_id}/bestaetigen", data={
         "karte_1_kennung": "Beispiel, Erika", "karte_1_aktion": "ignorieren"})
     assert antwort.status_code == 200 and str(antwort.url).endswith("/import#abschluss")  # eine Datei: zurück zur Import-Seite
-    assert "oktober.csv übernommen: 6 Ladevorgänge" in antwort.text
+    assert "Rechnung importiert." in antwort.text
     abschluss = antwort.text.split('id="abschluss"')[1].split("</article>")[0]
     assert "Import abgeschlossen</strong>" in abschluss and "1 Datei übernommen" in abschluss
     assert "<strong>6</strong> Ladevorgänge" in abschluss and "Jetzt zuordnen (Aufgaben)" in abschluss
@@ -320,15 +320,15 @@ def test_mehrfach_upload_und_der_reihe_nach(angemeldet, db):
 
     antwort = angemeldet.get(f"/import/{erste}")
     assert "Datei 1 von 3" in antwort.text and "später zuordnen</span>" in antwort.text
-    assert "noch ohne Zuordnung</strong>" in antwort.text and "danach weiter mit der nächsten Datei" in antwort.text
+    assert "noch ohne Zuordnung</strong>" in antwort.text and ">Importieren</button>" in antwort.text
     assert f'href="/import/{erste}/datei?anzeigen=1" target="_blank"' in antwort.text  # Originaldatei, neuer Tab
 
     # Bestätigen → automatisch zur nächsten offenen Vorschau
     antwort = angemeldet.post(f"/import/{erste}/bestaetigen", data={})
     zweite = _id_aus(antwort)
     assert zweite != erste
-    assert "übernommen" in antwort.text and "Weiter mit der nächsten Datei" in antwort.text
-    assert "Datei 2 von 3" in antwort.text  # Zählung über den ganzen Durchgang
+    assert "Rechnung importiert." in antwort.text and "Weiter mit der nächsten Datei" not in antwort.text
+    assert "Datei 2 von 3" in antwort.text and 'value="1" max="3"' in antwort.text  # Zählung und Fortschritt über den ganzen Durchgang
     assert antwort.text.count('class="punkt"') == 1  # „Import“ (Vorschauen offen)
     assert 'class="menue-anzahl offen"' in antwort.text  # und „Aufgaben“ als Zahl (Vorgänge ohne Fahrzeug)
 
@@ -482,7 +482,10 @@ def test_bestaetigen_ordnet_ladeorte_zu(db, monkeypatch):
 
 
 def test_letzte_datei_hinweis(angemeldet):
-    """Bei der einzigen bzw. letzten offenen Vorschau sagt der Bestätigen-Block, dass danach Schluss ist."""
+    """Einzige Datei: Fortschrittsbalken bei 0 von 1, kein Zähler; Verwerfen und Zurückstellen in der Importieren-Kachel."""
     antwort = angemeldet.post("/import", files={"datei_upload": ("oktober.csv", CSV, "text/csv")})
-    assert "letzte Datei – danach ist der Import abgeschlossen" in antwort.text
+    assert "Prüfen und importieren" in antwort.text and 'value="0" max="1"' in antwort.text
+    kachel = antwort.text.split('class="bestaetigen-block"')[1].split("</article>")[0]
+    assert ">Importieren</button>" in kachel and "Zurückstellen</button>" in kachel
+    assert kachel.index(">Importieren</button>") < kachel.index("vorschau-aktionen")
     assert "Datei 1 von 1" not in antwort.text  # Zähler nur bei mehreren Dateien

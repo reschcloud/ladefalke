@@ -2,12 +2,13 @@
 SPDX-FileCopyrightText: 2026 Michael Resch
 SPDX-License-Identifier: EUPL-1.2
 -#}
-{# Schrittanzeige des Imports: ① Dateien hochladen → ② Prüfen und bestätigen → ③ Abgeschlossen.
-   aktiv: 1–3 (3 = alles erledigt); navigation: auf der Vorschauseite „Datei x von y“ mit ◀ ▶ zwischen offenen Vorschauen. #}
+{# Schrittanzeige des Imports: ① Dateien hochladen → ② Prüfen und importieren → ③ Abgeschlossen.
+   aktiv: 1–3 (3 = alles erledigt); navigation: auf der Vorschauseite „Datei x von y“ mit ◀ ▶ zwischen offenen Vorschauen
+   und darunter ein Fortschrittsbalken (erledigte Dateien des Durchgangs von allen). #}
 {% macro schritte(aktiv, navigation=none, offen=0) %}
 {% set texte = [
   ("Dateien hochladen", "PDF oder CSV, auch mehrere auf einmal"),
-  ("Prüfen und bestätigen", "jede Datei einzeln"),
+  ("Prüfen und importieren", "jede Datei einzeln"),
   ("Abgeschlossen", "Zuordnungen bei Bedarf später unter Aufgaben")] %}
 <ol class="import-schritte" aria-label="Ablauf des Imports">
   {% for titel, hinweis in texte %}
@@ -26,7 +27,12 @@ SPDX-License-Identifier: EUPL-1.2
       {%- else -%}
         {{ hinweis }}
       {%- endif -%}
-      </small></span>
+      </small>
+      {%- if nr == 2 and navigation %}
+      <progress class="schritt-fortschritt" value="{{ navigation.erledigt }}" max="{{ navigation.anzahl }}"
+                aria-label="{{ navigation.erledigt }} von {{ navigation.anzahl }} Dateien erledigt"
+                title="{{ navigation.erledigt }} von {{ navigation.anzahl }} Dateien erledigt"></progress>
+      {%- endif %}</span>
   </li>
   {% endfor %}
 </ol>

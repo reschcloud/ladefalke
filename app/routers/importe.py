@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from app.db import get_db
-from app.formatierung import anzahl as anzahl_text, decimal_lesen
+from app.formatierung import decimal_lesen
 from app.models import Gebuehr, Import, ImportStatus, Ladeart, Ladekarte, Ladevorgang, Msp, ZuordnungKarte
 from app.parsers import PARSER
 from app.services import parser_verwaltung
@@ -76,7 +76,6 @@ def _vorschau_erledigt(request: Request, db: Session, bezug: int, import_id: int
     d["fertig"] = naechste is None
     request.session[DURCHGANG] = d
     if naechste is not None:
-        meldung(request, "Weiter mit der nächsten Datei.")
         return weiter(f"/import/{naechste}")
     return weiter("/import#abschluss")
 
@@ -233,7 +232,7 @@ def _vorschau_seite(request: Request, db: Session, imp: Import, fehler: str | No
     pos = offen.index(imp.id) if imp.id in offen else 0
     d = _durchgang(request)
     schon = 0 if d["fertig"] else len(d["erledigt"]) + d["verworfen_n"] + d["zurueckgestellt_n"]  # bereits erledigt
-    navigation = {"nr": schon + pos + 1, "anzahl": schon + len(offen), "offen": len(offen),
+    navigation = {"nr": schon + pos + 1, "anzahl": schon + len(offen), "offen": len(offen), "erledigt": schon,
                   "zurueck": offen[pos - 1] if pos > 0 else None,
                   "vor": offen[pos + 1] if pos + 1 < len(offen) else None}
     return render(request, "importe/vorschau.html", {
@@ -301,15 +300,12 @@ async def bestaetigen_route(request: Request, import_id: int, db: Session = Depe
     je_vorgang = {int(k[len("stromart_"):]): str(w) for k, w in formular.items()
                   if re.fullmatch(r"stromart_\d+", k) and w in ("AC", "DC", "keine")}
     try:
-        vs = bestaetigen(db, imp, entscheidungen, stromart.wert(str(formular.get("stromart_vorgabe", ""))), je_vorgang)
+        bestaetigen(db, imp, entscheidungen, stromart.wert(str(formular.get("stromart_vorgabe", ""))), je_vorgang)
     except ImportFehler as e:
         db.rollback()
         return _vorschau_seite(request, db, imp, str(e), 422)
     db.commit()
-    neue_karten = sum(1 for e in entscheidungen.values() if e.anlegen)
-    meldung(request, f"{imp.dateiname} übernommen: {anzahl_text(len(vs.neue), 'Ladevorgang')}, "
-                     f"{anzahl_text(len(vs.gebuehren), 'Gebühr')}"
-                     + (f", {neue_karten} neue {'Ladekarte' if neue_karten == 1 else 'Ladekarten'}" if neue_karten else "") + ".")
+    meldung(request, "Rechnung importiert.")
     return _vorschau_erledigt(request, db, imp.id, import_id=imp.id)
 
 
@@ -324,7 +320,7 @@ def zurueckstellen_route(request: Request, import_id: int, notiz: str = Form("")
         meldung(request, str(e), "fehler")
         return weiter("/import")
     db.commit()
-    meldung(request, f"{imp.dateiname} zurückgestellt – steht auf der Import-Seite unter „Zurückgestellt“.")
+    meldung(request, "Rechnung zurückgestellt.")
     return _vorschau_erledigt(request, db, imp.id, zurueckgestellt=True)
 
 
@@ -376,7 +372,7 @@ def loeschen_route(request: Request, import_id: int, db: Session = Depends(get_d
     if not war_vorschau:
         meldung(request, "Import gelöscht – zugehörige Ladevorgänge und Gebühren wurden entfernt.")
         return weiter("/import")
-    meldung(request, f"{dateiname} verworfen.")
+    meldung(request, "Vorschau verworfen.")
     return _vorschau_erledigt(request, db, import_id, verworfen=dateiname)
 
 
