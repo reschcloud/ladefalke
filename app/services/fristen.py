@@ -46,6 +46,7 @@ class Frist:
     tag: date  # Bezugstag (heute)
     ab: date | None = None  # Beginn der Gültigkeit (Vignette, Maut)
     ab_fehlt: bool = False  # Gültigkeitsbeginn nicht eingetragen
+    fahrer_id: int | None = None  # Führerschein, Richtlinie: für „Jetzt kontrolliert“ bzw. „Kenntnis genommen“
 
     @property
     def zustand(self) -> str:
@@ -79,7 +80,7 @@ def ermitteln(db: Session, e: AppEinstellungen, tag: date | None = None) -> list
         for f in db.scalars(select(Fahrer).where(Fahrer.aktiv)):
             naechste = naechste_kontrolle(f, e)
             if naechste is None or naechste <= grenze_fs:
-                fristen.append(Frist("fuehrerschein", f.name, f"/stammdaten/fahrer/{f.id}", naechste, tag))
+                fristen.append(Frist("fuehrerschein", f.name, f"/stammdaten/fahrer/{f.id}", naechste, tag, fahrer_id=f.id))
     if e.feature_richtlinie:
         from app.services.nachweise import letzter_reset
         reset = letzter_reset(db)
@@ -87,7 +88,8 @@ def ermitteln(db: Session, e: AppEinstellungen, tag: date | None = None) -> list
         for f in db.scalars(select(Fahrer).where(Fahrer.aktiv)):
             naechste = naechste_kenntnisnahme(f, e, reset)
             if naechste is None or naechste <= grenze_rl:
-                fristen.append(Frist("richtlinie", f.name, f"/stammdaten/fahrer/{f.id}#nachweise", naechste, tag))
+                fristen.append(Frist("richtlinie", f.name, f"/stammdaten/fahrer/{f.id}#nachweise", naechste, tag,
+                                     fahrer_id=f.id))
     for art in MAUT:
         if not maut_aktiv(e, art):
             continue

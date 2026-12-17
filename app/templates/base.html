@@ -465,6 +465,81 @@ SPDX-License-Identifier: EUPL-1.2
       }
       if (!confirm(text)) { e.preventDefault(); e.stopPropagation(); }
     }, true);
+    // Gedrückt halten statt klicken: button[data-halten="<Sekunden>"] sendet erst ab, wenn er so lange gedrückt
+    // bleibt (Maus, Finger, Leertaste/Enter); währenddessen füllt er sich (CSS .halten.haelt). Loslassen bricht ab,
+    // ein einfacher Klick zeigt nur den Hinweis. Gesperrte Knöpfe (Viewer, ausgegraut) reagieren nicht.
+    const halten = { knopf: null, timer: null };
+    const haltenAbbrechen = () => {
+      clearTimeout(halten.timer);
+      halten.knopf?.classList.remove("haelt");
+      halten.knopf = null;
+    };
+    const haltenStarten = (knopf) => {
+      if (knopf.matches(".gesperrt, .ausgegraut") || knopf.disabled || halten.knopf) return;
+      const sekunden = Number(knopf.dataset.halten) || 3;
+      knopf.style.setProperty("--halten-dauer", `${sekunden}s`);
+      halten.knopf = knopf;
+      knopf.offsetWidth;  // Ausgangszustand zeichnen, damit die Füllung von vorn läuft
+      knopf.classList.add("haelt");
+      halten.timer = setTimeout(() => {
+        knopf.dataset.gehalten = "1";
+        knopf.classList.remove("haelt");
+        knopf.classList.add("gefuellt");
+        halten.knopf = null;
+        knopf.form?.requestSubmit(knopf);
+      }, sekunden * 1000);
+    };
+    const haltenTipp = (knopf) => {
+      const sekunden = Number(knopf.dataset.halten) || 3;
+      const ort = knopf.form?.classList.contains("inline") ? knopf.form : knopf;
+      if (ort.nextElementSibling?.classList.contains("halten-tipp")) return;
+      const tipp = document.createElement("small");
+      tipp.className = "halten-tipp";
+      tipp.setAttribute("role", "status");
+      tipp.textContent = `Zum Bestätigen ${sekunden} Sekunden gedrückt halten`;
+      ort.after(tipp);
+      setTimeout(() => tipp.remove(), 2500);
+    };
+    document.addEventListener("pointerdown", (e) => {
+      const knopf = e.button === 0 && e.target.closest?.("button[data-halten]");
+      if (knopf) haltenStarten(knopf);
+    });
+    ["pointerup", "pointercancel"].forEach((art) => document.addEventListener(art, haltenAbbrechen));
+    document.addEventListener("pointerout", (e) => {  // Finger oder Maus verlässt den Knopf
+      if (halten.knopf && e.target.closest?.("button[data-halten]") === halten.knopf
+          && !halten.knopf.contains(e.relatedTarget)) haltenAbbrechen();
+    });
+    document.addEventListener("keydown", (e) => {
+      const knopf = (e.key === " " || e.key === "Enter") && e.target.closest?.("button[data-halten]");
+      if (!knopf) return;
+      e.preventDefault();  // kein Klick beim Drücken (Enter) bzw. Loslassen (Leertaste)
+      if (!e.repeat) haltenStarten(knopf);
+    });
+    document.addEventListener("keyup", (e) => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      if (e.target.closest?.("button[data-halten]") && halten.knopf) {
+        haltenTipp(halten.knopf);
+        haltenAbbrechen();
+      }
+    });
+    document.addEventListener("contextmenu", (e) => {  // langes Drücken auf dem Handy: kein Kontextmenü
+      if (e.target.closest?.("button[data-halten]")) e.preventDefault();
+    });
+    document.addEventListener("click", (e) => {
+      const knopf = e.target.closest?.("button[data-halten]");
+      if (!knopf || knopf.dataset.gehalten) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!knopf.matches(".gesperrt, .ausgegraut")) haltenTipp(knopf);
+    }, true);
+    document.addEventListener("submit", (e) => {  // nur nach dem Halten absenden
+      const knopf = e.submitter?.closest?.("[data-halten]");
+      if (knopf && !knopf.dataset.gehalten) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    window.addEventListener("pageshow", () => document.querySelectorAll("[data-gehalten]").forEach((k) => {
+      delete k.dataset.gehalten;
+      k.classList.remove("gefuellt");
+    }));
     // Dateien auf den Menüpunkt „Import“ ziehen: zur Import-Seite wechseln und die Dateien ins Upload-Feld legen.
     // hx-boost lädt die Seite nicht neu, daher bleiben die Dateien bis nach dem Seitenwechsel erhalten.
     let wartendeDateien = null;

@@ -25,6 +25,15 @@ button.klein, a[role=button].klein { padding: var(--knopf-klein); font-size: var
 /* Befehle als kleine Knöpfe (Links mit role="button"); mehrere nebeneinander mit etwas Abstand */
 a[role=button].klein + a[role=button].klein { margin-left: .35rem; }
 small a[role=button].klein { font-size: .9em; }
+/* Gedrückt halten statt klicken (button[data-halten], base.html): füllt sich von links, solange er gehalten wird */
+button.halten { position: relative; isolation: isolate; overflow: hidden; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; touch-action: manipulation; }
+button.halten::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: color-mix(in srgb, var(--pico-primary) 30%, transparent);
+  transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
+button.halten.haelt::before, button.halten.gefuellt::before { transform: scaleX(1); transition: transform var(--halten-dauer, 3s) linear; }
+button.halten.gefuellt::before { transition: none; }
+.halten-tipp { margin-left: .5rem; color: var(--pico-muted-color); }
 
 .tabelle { overflow-x: auto; }
 td.rechts, th.rechts { text-align: right; white-space: nowrap; }

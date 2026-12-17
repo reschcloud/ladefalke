@@ -171,3 +171,23 @@ def test_report_und_export(angemeldet, db, ablage):
     assert "Report Rita;Kenntnisnahme Fuhrparkrichtlinie;Fassung R;" in csv
     assert angemeldet.get("/reports/nachweise.xlsx?" + zeitraum).content[:2] == b"PK"
     assert angemeldet.get("/reports/nachweise.doc?" + zeitraum).status_code == 404
+
+
+def test_nachweis_direkt_in_den_aufgaben(angemeldet, db, ablage):
+    """„Jetzt kontrolliert“ bzw. „Kenntnis genommen“ bei der Frist: Nachweis mit heutigem Datum, Frist verschwindet."""
+    app_einstellungen.speichern(db, {"feature_fuehrerschein": "1", "feature_richtlinie": "1"})
+    f = _person(db, "Halte Hanna")
+    seite = angemeldet.get("/aufgaben").text
+    assert f'action="/aufgaben/nachweis/kontrolle/{f.id}"' in seite and "Jetzt kontrolliert" in seite
+    assert f'action="/aufgaben/nachweis/kenntnisnahme/{f.id}"' in seite and 'data-halten="3"' in seite
+    antwort = angemeldet.post(f"/aufgaben/nachweis/kontrolle/{f.id}")
+    assert antwort.status_code == 200 and "Führerscheinkontrolle vom" in antwort.text
+    angemeldet.post(f"/aufgaben/nachweis/kenntnisnahme/{f.id}")
+    db.refresh(f)
+    assert f.fuehrerschein_kontrolle == heute() and f.richtlinie_kenntnisnahme == heute()
+    assert nachweise.kontrollen(db, f.id)[0].erfasst_von == "admin"
+    seite = angemeldet.get("/aufgaben").text
+    assert f"/aufgaben/nachweis/kontrolle/{f.id}" not in seite
+    assert angemeldet.post(f"/aufgaben/nachweis/unbekannt/{f.id}").status_code == 404
+    app_einstellungen.speichern(db, {"feature_fuehrerschein": "", "feature_richtlinie": ""})
+    assert angemeldet.post(f"/aufgaben/nachweis/kontrolle/{f.id}").status_code == 404

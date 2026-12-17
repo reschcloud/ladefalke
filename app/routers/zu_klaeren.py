@@ -1,17 +1,20 @@
 # SPDX-FileCopyrightText: 2026 Michael Resch
 # SPDX-License-Identifier: EUPL-1.2
-"""Ansicht „Aufgaben“: Ladevorgänge ohne Fahrzeug, Gebühren ohne Ladekarte, unplausible AC/DC-Angaben,
+"""Ansicht „Aufgaben“: Fristen, Ladevorgänge ohne Fahrzeug, Gebühren ohne Ladekarte, unplausible AC/DC-Angaben,
 Ladeorte ohne Koordinaten (SPEC 5)."""
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.config import heute
 from app.formatierung import anzahl as anzahl_text
 from app.db import get_db
-from app.models import Fahrzeug, Gebuehr, Import, Ladekarte, Ladeort, Ladevorgang, Msp, ZuordnungQuelle
+from app.models import Fahrer, Fahrzeug, Gebuehr, Import, Ladekarte, Ladeort, Ladevorgang, Msp, ZuordnungQuelle
+from app.routers.fahrer import _nachweis_art
 from app.routers.ladevorgaenge import ladeort_plz_speichern
-from app.services import app_einstellungen, fristen, kartenanzeige, kartenpruefung, luecken, stromart, zuordnung
+from app.services import (app_einstellungen, fristen, kartenanzeige, kartenpruefung, luecken, nachweise, stromart,
+                          zuordnung)
 from app.services.aufloesung import fahrzeug_setzen, neu_zuordnen, stichtag_spalte
 from app.services.ladeprofil import leistung, unplausibel_grund, unplausibel_sql
 from app.services.geokodierung import GENAUIGKEIT, alle_geokodieren, verzeichnis_vorhanden, verzichten, wieder_verorten
@@ -234,3 +237,18 @@ def ladeorte_verorten(request: Request, db: Session = Depends(get_db)):
     meldung(request, f"Ladeorte neu verortet: {ergebnis.get('plz', 0)} über die PLZ, {ergebnis.get('ort', 0)} über "
                      f"den Ortsnamen, {ergebnis.get('land', 0)} nur auf das Land, {ergebnis.get(None, 0)} gar nicht.")
     return weiter("/aufgaben#ladeorte")
+
+
+@router.post("/nachweis/{art}/{fahrer_id}")
+def nachweis_heute(request: Request, art: str, fahrer_id: int, db: Session = Depends(get_db)):
+    """„Jetzt kontrolliert“ bzw. „Kenntnis genommen“ direkt bei der Frist: Nachweis mit heutigem Datum (ADR 0034)."""
+    _, titel = _nachweis_art(art, db)  # prüft Art und Feature
+    fahrer = db.get(Fahrer, fahrer_id)
+    if fahrer is None:
+        raise HTTPException(404, "Fahrer:in nicht gefunden")
+    eintragen = nachweise.kontrolle_eintragen if art == "kontrolle" else nachweise.kenntnisnahme_eintragen
+    eintrag = eintragen(db, fahrer, heute())
+    db.commit()
+    zusatz = f" ({eintrag.fassung.bezeichnung})" if getattr(eintrag, "fassung", None) else ""
+    meldung(request, f"{titel} vom {eintrag.datum:%d.%m.%Y}{zusatz} für {fahrer.name} eingetragen.")
+    return weiter("/aufgaben#fristen")
