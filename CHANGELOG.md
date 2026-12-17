@@ -4,6 +4,19 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.32.0 – 17.12.2026
+
+### Neu
+
+- **Fristen direkt erledigen:** Unter „Aufgaben“ steht bei jeder fälligen Führerscheinkontrolle der Knopf „Jetzt
+  kontrolliert“, bei der Fuhrparkrichtlinie „Kenntnis genommen“. Er trägt den Nachweis mit heutigem Datum ein – wie
+  auf der Seite der Person. Damit nichts versehentlich passiert, muss der Knopf 3 Sekunden gedrückt gehalten werden
+  (Maus, Finger oder Leertaste/Enter); er füllt sich dabei, Loslassen bricht ab.
+
+### Beim Update beachten
+
+Nichts.
+
 ## v1.31.0 – 15.12.2026
 
 ### Neu
