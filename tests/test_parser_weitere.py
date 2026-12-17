@@ -82,6 +82,22 @@ def test_dcs_gutschein_und_dezimalpunkt():
     assert sum(g.betrag_netto for g in e.gebuehren) == 0  # Gutscheine gleichen Gebühren aus
 
 
+def test_dcs_kompaktes_layout():
+    """Rechnungen um 2024: Ladepunkt ohne Leerzeichen („AT*TST*E1234*2“) – hat die Form einer Vertragsnummer und darf
+    den Vertrag nicht wechseln; umgebrochener Ladepunkt („AT*PRB*“ / „E1010000001 *1“) wird zusammengesetzt."""
+    e = dcs.parsen_text(_text("dcs_kompakt.txt"))
+    assert e.warnungen == []
+    assert e.rechnung.summe_netto == D("35.00") == _summe(e)
+    assert {v.kartenkennung for v in e.vorgaenge} == {"AT*DCS*000KMP*3"}
+    assert [v.ladepunkt for v in e.vorgaenge] == ["AT*TST*E1234*2", "AT*PRB*E1010000001*1", "AT*IOY*E200001",
+                                                  "AT*TST*E1234*1"]
+    a, b, c, d = e.vorgaenge
+    assert a.standort == "Teststraße 1 1010 Wien" and c.standort == "Autobahnstraße 3 4300 St., Valentin"
+    assert (b.start, b.ende, b.kosten_netto) == (datetime(2024, 3, 5, 11, 0), datetime(2024, 3, 5, 14, 0), D("9.50"))
+    assert c.stromart == "DC" and not e.zeiten_utc  # HPC = DC; Spalte ohne „(UTC)“ → Ortszeit
+    assert [g.betrag_netto for g in e.gebuehren] == [D("4.16"), D("-4.16")]
+
+
 @pytest.mark.parametrize("text, erwartet", [("12,340", "12.340"), ("15.757", "15.757"), ("1.234,5", "1234.5"),
                                             ("7", "7")])
 def test_dcs_kwh_lesen(text, erwartet):

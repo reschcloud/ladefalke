@@ -1,0 +1,45 @@
+DocInfo>>AT-1010-INV_BAT00000003-0-0<<DocInfo
+Digital Charging Solutions GmbH Mies-van-der-Rohe-Straße 6 D-80807 München
+Rechnungsempfänger Digital Charging Solutions GmbH
+Test GmbH
+USt-IdNr. ATU00000000 Rechnungsnummer
+BAT00000003
+Seite 1 / 2
+Ihre Rechnung für Österreich
+Datum 31.03.2024
+für die Nutzung von BMW Charging berechnen wir Ihnen folgendes im Zeitraum vom 01.03.2024 - 31.03.2024:
+Vertragsnummer Kartennummer Tarif Vertragsname
+AT*DCS*000KMP*3 AT-B-1000003-3 BMW Active Vertrag Erika Muster
+Leistungsposition (je Ladesäulenbetreiber) Anzahl Einheit Betrag Betrag
+EUR
+Monatliche Grundgebühr vom 01.03.2024 - 31.03.2024 4,16 EUR 4,16 EUR
+Verrechnete Gutscheine vom 01.03.2024 - 31.03.2024 -4,16 EUR -4,16 EUR
+Summe Ladevorgänge vom 01.03.2024 - 31.03.2024 3 60,000 kWh (AC) 25,00 EUR 25,00 EUR
+Summe Ladevorgänge vom 01.03.2024 - 31.03.2024 1 20,000 kWh (HPC) 10,00 EUR 10,00 EUR
+Gesamtbetrag* 35,00 EUR 35,00 EUR
+Gesamtbetrag 35,00 EUR 35,00 EUR
+*Steuerschuldnerschaft des Leistungsempfängers.
+DocInfo>>AT-1010-INV_BAT00000003-0-0<<DocInfo
+Rechnungsnummer
+BAT00000003
+Seite 2 / 2
+Übersicht der Ladevorgänge
+Vertragsnummer Kartennummer Tarif Vertragsname
+AT*DCS*000KMP*3 AT-B-1000003-3 BMW Active Vertrag Erika Muster
+Datum/Uhrzeit Adresse Menge Produkt Grundbetrag Summe Gesamtbetrag **
+Ladestation Dauer Zusatzbetrag* Umrechnungskurs
+CPO
+04.03.2024 10:00h Teststraße 1|1010|Wien 20,000 kWh AC 6,0000 EUR 8,0000 EUR 8,0000 EUR
+AT*TST*E1234*2 2:00 hh:mm (kWh) 2,0000 EUR
+Test Betreiber GmbH - AT
+05.03.2024 11:00h Probeweg 2|1010|Wien 20,000 kWh AC 6,0000 EUR 9,5000 EUR 9,5000 EUR
+AT*PRB* 3:00 hh:mm (kWh) 3,5000 EUR
+E1010000001 *1
+Probe Energie GmbH - AT
+06.03.2024 12:00h Autobahnstraße 3|4300|St. 20,000 kWh HPC 10,0000 EUR 10,0000 EUR 10,0000 EUR
+AT*IOY*E200001 Valentin 0:20 hh:mm (kWh) 0,0000 EUR
+IONITY GmbH - AT
+07.03.2024 13:00h Teststraße 1|1010|Wien 20,000 kWh AC 7,5000 EUR 7,5000 EUR 7,5000 EUR
+AT*TST*E1234*1 2:30 hh:mm (kWh) 0,0000 EUR
+Test Betreiber GmbH - AT
+*Der Zusatzbetrag bildet den durch ggf. anfallende "fair use fee" (Standgebühren) ab.

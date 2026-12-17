@@ -34,3 +34,6 @@ def test_beispieldatei_erkannt_und_gelesen(pfad):
     assert len(passend) == 1, f"erwartet genau einen Parser, erkannt von: {passend or 'keinem'}"
     e = PARSER[passend[0]].parsen(pfad)
     assert e.vorgaenge or e.gebuehren, "weder Ladevorgänge noch Gebühren gelesen"
+    if passend[0] == "dcs":  # Ladepunkte haben die Form einer Vertragsnummer: nie als Vertrag lesen, nie im Standort
+        assert not [v for v in e.vorgaenge if "hh:mm" in (v.kartenbezeichnung or "")], "Ladepunkt als Vertrag gelesen"
+        assert not [v for v in e.vorgaenge if "*" in (v.standort or "")], "Ladepunkt im Standort"

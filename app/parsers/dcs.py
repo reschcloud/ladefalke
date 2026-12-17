@@ -8,6 +8,9 @@ Je Teilrechnung: Positionen je Vertrag (Grundgebühr, IONITY Plus, „Summe Lade
 Netto-Gesamtbetrag und die „Übersicht der Ladevorgänge“ mit Einzelvorgängen.
 
 - Karte = Vertragsnummer (AT*DCS*…): Roaming-Rechnungen nennen keine Kartennummer.
+- Ladepunkt in Zeile 2 eines Vorgangs: mit Leerzeichen („AT * MER * E000001 * 02“) oder – kompaktes Layout
+  (Rechnungen um 2024) – ohne („AT*EBM*E30126*2“), ggf. in die Folgezeile umgebrochen („AT*VNA*“ / „E120… *1“).
+  Er hat dieselbe Form wie eine Vertragsnummer und wird deshalb nie als Vertragszeile gelesen.
 - Uhrzeiten: heißt die Spalte „Datum/Uhrzeit (UTC)“, stehen sie in UTC und werden in Europe/Vienna umgerechnet;
   ohne „(UTC)“ (neueres Format, Rechnungen ab Ende 2025) sind sie bereits Ortszeit. Ende = Start + Dauer.
 - Beträge sind netto; die 4-stelligen Einzelbeträge werden centgenau so verteilt, dass
@@ -39,6 +42,8 @@ RE_VORGANG_ANFANG = re.compile(r"^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}h ")
 RE_DAUER = re.compile(r"(\d+):(\d{2}) hh:mm")
 RE_ORT_ENDE = re.compile(r"\d+:\d{2} hh:mm|\(kWh\)")  # Ort endet vor der Dauer bzw. der Einheit des Produkts
 RE_ID = re.compile(r"[A-Z0-9]+")
+RE_EVSE_KOMPAKT = re.compile(r"[A-Z]{2}\*[A-Z0-9]+\*(?:[A-Z0-9]+\*?)*")  # „AT*EBM*E30126*2“, umgebrochen „AT*VNA*“
+RE_EVSE_REST = re.compile(r"[A-Z0-9]+(?: ?\*[A-Z0-9]+)*")  # Folgezeile eines umgebrochenen Ladepunkts: „E1200570016 *1“
 
 
 def kwh_lesen(text: str) -> Decimal:
@@ -107,8 +112,15 @@ def _dauer(folgezeilen: list[str]) -> re.Match | None:
 
 
 def _ladepunkt_und_ort(zeile: str, folgezeile: str | None) -> tuple[str, str]:
-    """Zeile 2 eines Vorgangs, z. B. „AT * MER * E000001 * 02 Musterort 0:06 hh:mm …“ → (EVSE, Ort)."""
+    """Zeile 2 eines Vorgangs, z. B. „AT * MER * E000001 * 02 Musterort 0:06 hh:mm …“ oder kompakt
+    „AT*SZG*E100403 5020|Salzburg 0:01 hh:mm …“ → (EVSE, Ort)."""
     tokens = RE_ORT_ENDE.split(zeile, maxsplit=1)[0].split()
+    if tokens and RE_EVSE_KOMPAKT.fullmatch(tokens[0]):
+        evse = tokens[0]
+        if evse.endswith("*"):  # in die nächste Zeile umgebrochen
+            rest = (folgezeile or "").strip()
+            evse = evse + rest.replace(" ", "") if RE_EVSE_REST.fullmatch(rest) else evse.rstrip("*")
+        return evse, " ".join(" ".join(tokens[1:]).replace("|", " ").split())
     teile, i = [], 0
     if tokens and RE_ID.fullmatch(tokens[0]):
         teile, i = [tokens[0]], 1
@@ -207,9 +219,10 @@ def _teilrechnung(teil: str, nr: str, land: str, zeitraum):
     in_utc = _zeiten_in_utc(teil)
     vertrag, abschnitt, offene_gebuehr = None, None, None
     zeilen = [z.strip() for z in teil.splitlines()]
+    ladepunkt_zeile = -1  # Zeile 2 des letzten Vorgangs: ihr Ladepunkt sieht aus wie eine Vertragsnummer
 
     for i, z in enumerate(zeilen):
-        if m := RE_VERTRAG.match(z):
+        if i != ladepunkt_zeile and (m := RE_VERTRAG.match(z)):
             vertrag = m.group(1)
             vertraege.setdefault(vertrag, m.group(2))
             continue
@@ -252,6 +265,7 @@ def _teilrechnung(teil: str, nr: str, land: str, zeitraum):
                 warnungen.append(f"Rechnung {nr}: Ladevorgang ohne Vertrag übersprungen: {z}")
                 continue
             folge = zeilen[i + 1] if i + 1 < len(zeilen) else ""
+            ladepunkt_zeile = i + 1
             dauer = _dauer(zeilen[i + 1:i + 4])
             evse, ort = _ladepunkt_und_ort(folge, zeilen[i + 2] if i + 2 < len(zeilen) else None)
             start = _utc_nach_wien(m.group(1), m.group(2)) if in_utc else _zeitpunkt(m.group(1), m.group(2))
