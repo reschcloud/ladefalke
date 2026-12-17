@@ -179,7 +179,7 @@ def test_nachweis_direkt_in_den_aufgaben(angemeldet, db, ablage):
     f = _person(db, "Halte Hanna")
     seite = angemeldet.get("/aufgaben").text
     assert f'action="/aufgaben/nachweis/kontrolle/{f.id}"' in seite and "Jetzt kontrolliert" in seite
-    assert f'action="/aufgaben/nachweis/kenntnisnahme/{f.id}"' in seite and 'data-halten="3"' in seite
+    assert f'action="/aufgaben/nachweis/kenntnisnahme/{f.id}"' in seite and 'data-halten="2"' in seite
     antwort = angemeldet.post(f"/aufgaben/nachweis/kontrolle/{f.id}")
     assert antwort.status_code == 200 and "Führerscheinkontrolle vom" in antwort.text
     angemeldet.post(f"/aufgaben/nachweis/kenntnisnahme/{f.id}")

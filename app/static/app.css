@@ -31,7 +31,7 @@ button.halten { position: relative; isolation: isolate; overflow: hidden; user-s
 button.halten::before { content: ""; position: absolute; inset: 0; z-index: -1;
   background: color-mix(in srgb, var(--pico-primary) 30%, transparent);
   transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
-button.halten.haelt::before, button.halten.gefuellt::before { transform: scaleX(1); transition: transform var(--halten-dauer, 3s) linear; }
+button.halten.haelt::before, button.halten.gefuellt::before { transform: scaleX(1); transition: transform var(--halten-dauer, 2s) linear; }
 button.halten.gefuellt::before { transition: none; }
 .halten-tipp { margin-left: .5rem; color: var(--pico-muted-color); }
 

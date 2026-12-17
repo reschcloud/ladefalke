@@ -67,11 +67,11 @@ SPDX-License-Identifier: EUPL-1.2
         {%- elif f.ueberfaellig %} <strong>überfällig</strong> seit {{ f.faellig | datum }}
         {%- else %} fällig am {{ f.faellig | datum }} {{ in_tagen(f) }}{% endif %}
         {%- if f.fahrer_id %}
-        {#- Nachweis mit heutigem Datum; gegen versehentliches Auslösen 3 s gedrückt halten (data-halten, base.html) #}
+        {#- Nachweis mit heutigem Datum; gegen versehentliches Auslösen 2 s gedrückt halten (data-halten, base.html) #}
         {% set nachweis_art = "kontrolle" if art == "fuehrerschein" else "kenntnisnahme" %}
         <form class="inline" method="post" action="/aufgaben/nachweis/{{ nachweis_art }}/{{ f.fahrer_id }}">
-          <button type="submit" class="klein outline halten" data-halten="3"
-                  title="3 Sekunden gedrückt halten: trägt {{ 'die Kontrolle' if art == 'fuehrerschein' else 'die Kenntnisnahme' }} mit heutigem Datum ein">
+          <button type="submit" class="klein outline halten" data-halten="2"
+                  title="2 Sekunden gedrückt halten: trägt {{ 'die Kontrolle' if art == 'fuehrerschein' else 'die Kenntnisnahme' }} mit heutigem Datum ein">
             {{ icon("haken") }} {{ "Jetzt kontrolliert" if art == "fuehrerschein" else "Kenntnis genommen" }}</button>
         </form>
         {%- endif %}

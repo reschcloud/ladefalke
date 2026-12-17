@@ -476,7 +476,7 @@ SPDX-License-Identifier: EUPL-1.2
     };
     const haltenStarten = (knopf) => {
       if (knopf.matches(".gesperrt, .ausgegraut") || knopf.disabled || halten.knopf) return;
-      const sekunden = Number(knopf.dataset.halten) || 3;
+      const sekunden = Number(knopf.dataset.halten) || 2;
       knopf.style.setProperty("--halten-dauer", `${sekunden}s`);
       halten.knopf = knopf;
       knopf.offsetWidth;  // Ausgangszustand zeichnen, damit die Füllung von vorn läuft
@@ -490,7 +490,7 @@ SPDX-License-Identifier: EUPL-1.2
       }, sekunden * 1000);
     };
     const haltenTipp = (knopf) => {
-      const sekunden = Number(knopf.dataset.halten) || 3;
+      const sekunden = Number(knopf.dataset.halten) || 2;
       const ort = knopf.form?.classList.contains("inline") ? knopf.form : knopf;
       if (ort.nextElementSibling?.classList.contains("halten-tipp")) return;
       const tipp = document.createElement("small");
