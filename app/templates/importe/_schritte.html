@@ -4,7 +4,8 @@ SPDX-License-Identifier: EUPL-1.2
 -#}
 {# Schrittanzeige des Imports: ① Dateien hochladen → ② Prüfen und importieren → ③ Abgeschlossen.
    aktiv: 1–3 (3 = alles erledigt); navigation: auf der Vorschauseite „Datei x von y“ mit ◀ ▶ zwischen offenen Vorschauen
-   und darunter ein Fortschrittsbalken (erledigte Dateien des Durchgangs von allen). #}
+   und darunter ein Fortschrittsbalken (erledigte Dateien des Durchgangs von allen) – beides nur bei mehreren Dateien;
+   bei einer einzigen bleibt die Zeile unter dem Titel leer. #}
 {% macro schritte(aktiv, navigation=none, offen=0) %}
 {% set texte = [
   ("Dateien hochladen", "PDF oder CSV, auch mehrere auf einmal"),
@@ -22,13 +23,14 @@ SPDX-License-Identifier: EUPL-1.2
         {% if navigation.zurueck %}<a href="/import/{{ navigation.zurueck }}" aria-label="vorherige Datei">◀</a> {% endif -%}
         Datei {{ navigation.nr }} von {{ navigation.anzahl }}
         {%- if navigation.vor %} <a href="/import/{{ navigation.vor }}" aria-label="nächste Datei">▶</a>{% endif %}
+      {%- elif nr == 2 and navigation -%}
       {%- elif nr == 2 and offen -%}
         {{ offen }} Datei{{ "en" if offen != 1 }} offen
       {%- else -%}
         {{ hinweis }}
       {%- endif -%}
       </small>
-      {%- if nr == 2 and navigation %}
+      {%- if nr == 2 and navigation and navigation.anzahl > 1 %}
       <progress class="schritt-fortschritt" value="{{ navigation.erledigt }}" max="{{ navigation.anzahl }}"
                 aria-label="{{ navigation.erledigt }} von {{ navigation.anzahl }} Dateien erledigt"
                 title="{{ navigation.erledigt }} von {{ navigation.anzahl }} Dateien erledigt"></progress>

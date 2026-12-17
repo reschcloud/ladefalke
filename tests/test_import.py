@@ -482,9 +482,10 @@ def test_bestaetigen_ordnet_ladeorte_zu(db, monkeypatch):
 
 
 def test_letzte_datei_hinweis(angemeldet):
-    """Einzige Datei: Fortschrittsbalken bei 0 von 1, kein Zähler; Verwerfen und Zurückstellen in der Importieren-Kachel."""
+    """Einzige Datei: weder Zähler noch Fortschrittsbalken noch Hinweistext; Verwerfen und Zurückstellen in der Importieren-Kachel."""
     antwort = angemeldet.post("/import", files={"datei_upload": ("oktober.csv", CSV, "text/csv")})
-    assert "Prüfen und importieren" in antwort.text and 'value="0" max="1"' in antwort.text
+    schritt = antwort.text.split("Prüfen und importieren")[1].split("</li>")[0]
+    assert "<progress" not in schritt and "jede Datei einzeln" not in schritt
     kachel = antwort.text.split('class="bestaetigen-block"')[1].split("</article>")[0]
     assert ">Importieren</button>" in kachel and "Zurückstellen</button>" in kachel
     assert kachel.index(">Importieren</button>") < kachel.index("vorschau-aktionen")
