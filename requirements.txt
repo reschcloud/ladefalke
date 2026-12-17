@@ -1,10 +1,10 @@
 # Direkte Abhängigkeiten der App (Bereiche). Installiert wird aus requirements-lock.txt (feste Versionen),
 # neu erzeugen mit werkzeuge/abhaengigkeiten_sperren.sh – siehe README „Betrieb“.
-fastapi>=0.165.2,<1
-uvicorn[standard]>=0.55.0
+fastapi>=0.167.0,<1
+uvicorn[standard]>=0.56.0
 sqlalchemy>=2.1.10,<2.2
 alembic>=1.13
-psycopg[binary]>=3.2
+psycopg[binary]>=3.3.10
 jinja2>=3.1
 python-multipart>=0.0.9
 itsdangerous>=2.2
