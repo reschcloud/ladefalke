@@ -4,6 +4,21 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.33.1 – 17.12.2026
+
+### Geändert
+
+- Aktualisierte Abhängigkeiten (u. a. FastAPI, uvicorn, psycopg).
+
+### Behoben
+
+- **Import mit nur einer Datei:** Die Schrittanzeige zeigt unter „Prüfen und importieren“ keinen leeren
+  Fortschrittsbalken und keinen Hinweistext mehr – Zähler und Balken erscheinen nur bei mehreren Dateien.
+
+### Beim Update beachten
+
+Nichts.
+
 ## v1.33.0 – 17.12.2026
 
 ### Neu
