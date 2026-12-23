@@ -60,7 +60,7 @@ AKTIONEN = {"angelegt": "angelegt", "geaendert": "geändert", "geloescht": "gel�
             "versand_fehlgeschlagen": "Versand fehlgeschlagen"}
 # Ladevorgänge und Gebühren entstehen und verschwinden nur mit Importen (Sammeleintrag dort)
 NUR_AENDERUNGEN = (Ladevorgang, Gebuehr)
-IGNORIERT = {"id", "rohdaten", "kosten", "letzte_anmeldung", "theme", "angelegt_am", "schluessel", "plz_norm", "name_norm",
+IGNORIERT = {"id", "rohdaten", "kosten", "letzte_anmeldung", "sitzungsstand", "theme", "angelegt_am", "schluessel", "plz_norm", "name_norm",
              "datei_pfad",  # Ablagename (Hash) – sichtbar ist der Originalname
              "erfasst_am", "hochgeladen_am", "erfasst_von", "hochgeladen_von"}  # steht ohnehin im Protokolleintrag
 GEHEIM = {"passwort_hash"}
@@ -136,7 +136,7 @@ def eintragen(db: Session, aktion: str, objekt_typ: str, bezeichnung: str, objek
     benutzer_id, name = wer or _wer(db)
     werte = dict(zeitpunkt=datetime.now(timezone.utc), benutzer_id=benutzer_id, benutzer_name=name[:200],
                  aktion=aktion, objekt_typ=objekt_typ, objekt_id=objekt_id, bezeichnung=bezeichnung[:300],
-                 felder=felder or {}, kontext=(kontext_text or db.info.get(_KONTEXT) or None))
+                 felder=felder or {}, kontext=(kontext_text or db.info.get(_KONTEXT) or "")[:300] or None)
     db.add(Aenderung(**werte))
     db.info.setdefault(_NEU, []).append(werte)
 

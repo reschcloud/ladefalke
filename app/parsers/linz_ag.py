@@ -20,7 +20,7 @@ from app.parsers.basis import (Ergebnis, Gebuehr, Parser, ParserFehler, Rechnung
 BETRAG = r"-?\d[\d.]*,\d{2}"
 RE_POSITION = re.compile(r"^(\d{6})\s+(.*)$")
 RE_WERT = re.compile(rf"^(-?\d[\d.]*(?:,\d+)?)\s+([A-Za-z]+)\s+({BETRAG})$")
-RE_LADEN = re.compile(r"^(.*?)\s+-\s+(\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}),\s*(\d+)\s*MIN\b", re.IGNORECASE)
+RE_LADEN = re.compile(r"^(.*?)\s+-\s+(\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}),\s*(\d[\d.]*)\s*MIN\b", re.IGNORECASE)
 RE_KARTE = re.compile(r"Kartennr\.\s*(\d+)")
 RE_ZEITRAUM = re.compile(r"(\d{2}\.\d{2}\.\d{4})\s*-\s*(\d{2}\.\d{2}\.\d{4})")
 
@@ -97,14 +97,19 @@ def parsen_text(text: str) -> Ergebnis:
             art = pos["titel"].split()[1] if len(pos["titel"].split()) > 1 else ""
             ergebnis.vorgaenge.append(Vorgang(
                 kartenkennung=karte.group(1) if karte else None, kennung_typ=KennungTyp.kartennummer,
-                start=start, ende=start + timedelta(minutes=int(m.group(3))), kwh=kwh_runden(kwh),
+                start=start, ende=start + timedelta(minutes=int(m.group(3).replace(".", ""))), kwh=kwh_runden(kwh),
                 kosten_netto=wert, standort=" ".join(m.group(1).split()) or None,
                 kartenbezeichnung=f"LINZ AG Karte {karte.group(1)}" if karte else None,
                 stromart=stromart_normieren(art),
                 rohdaten={"position": pos["nr"], "titel": pos["titel"], "art": art, "zeilen": pos["zeilen"]}))
+            if not kwh and wert:
+                warnungen.append(f"Position {pos['nr']}: Ladevorgang mit {wert} EUR, aber ohne kWh – bitte prüfen.")
             if not karte:
                 warnungen.append(f"Position {pos['nr']}: Kartennummer nicht gefunden.")
             continue
+        if pos["titel"].startswith("Ladevorgang"):  # nie still als Gebühr buchen – die Summe ginge trotzdem auf
+            raise ParserFehler(f"Position {pos['nr']} „{pos['titel']}“: Start oder Dauer des Ladevorgangs nicht "
+                               "lesbar – hat sich das Rechnungsformat geändert?")
         zr = RE_ZEITRAUM.search(text_pos)
         geb = {"bezeichnung": pos["titel"].split("  ")[0], "betrag": wert,
                "von": _datum(zr.group(1)) if zr else None, "bis": _datum(zr.group(2)) if zr else None}

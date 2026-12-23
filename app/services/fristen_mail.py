@@ -85,7 +85,7 @@ def mail_text(benutzer: Benutzer, neu: list[Frist], alle: int, gruss: str) -> tu
 
 def senden(db: Session, jetzt: datetime) -> list[str]:
     """Neue Fristmeldungen an alle mit Abo schicken; liefert die Namen der Empfänger:innen."""
-    from app.services.versand import _gruss, _protokoll, stand_heute
+    from app.services.versand import _gruss, _protokoll, fehlergrund, stand_heute
     if mail.konfiguration(db).fehlt:
         return []
     e = app_einstellungen.laden(db)
@@ -98,21 +98,22 @@ def senden(db: Session, jetzt: datetime) -> list[str]:
         neu = neue_meldungen(db, b.id, alle)
         if not neu:
             continue
-        if pdf is None:
-            pdf = reports.offene_aufgaben(db)
         betreff, text = mail_text(b, neu, len(alle), _gruss(db))
         try:
+            if pdf is None:
+                pdf = reports.offene_aufgaben(db)
             mail.senden(db, b.email, betreff, text,
                         [(f"{datei_praefix()}-offene-aufgaben-{stand.von:%Y-%m-%d}.pdf", pdf, "application/pdf")])
-        except mail.MailFehler as fehler:
-            _protokoll(db, "fristen", stand, b.name, b.email, False, str(fehler), "automatisch", None, benutzer_id=b.id)
+        except Exception as fehler:  # noqa: BLE001
+            _protokoll(db, "fristen", stand, b.name, b.email, False, fehlergrund(db, fehler), "automatisch", None,
+                       benutzer_id=b.id)
             continue  # nächster Versuch bei der nächsten Prüfung
-        _protokoll(db, "fristen", stand, b.name, b.email, True, None, "automatisch", None, benutzer_id=b.id)
         for f in neu:
             db.add(FristMeldung(benutzer_id=b.id, art=f.art, objekt=f.link, faellig=f.faellig, stufe=stufe(f),
                                 gesendet_am=jetzt))
+        # zuletzt: speichert auch die Fristmeldungen (Commit) – nach einem Abbruch keine zweite Mail
+        _protokoll(db, "fristen", stand, b.name, b.email, True, None, "automatisch", None, benutzer_id=b.id)
         gesendet.append(b.name)
-    db.flush()
     return gesendet
 
 
@@ -128,6 +129,8 @@ def automatisch_pruefen() -> None:
     from app.config import jetzt_lokal
     jetzt = jetzt_lokal()
     with SessionLocal() as db:
+        if app_einstellungen.laden(db).versand_pausiert:  # nach dem Einspielen einer Sicherung (versand.py)
+            return
         eintrag = db.get(Einstellung, GEPRUEFT)
         if not faellig(eintrag.wert if eintrag else "", jetzt):
             return

@@ -46,6 +46,15 @@ SPDX-License-Identifier: EUPL-1.2
     {% endmacro %}
 <h1>Einstellungen</h1>
 {% if nur_lesen %}<p class="meldung meldung-info">Nur lesen – Einstellungen ändern kann ein Admin.</p>{% endif %}
+{% if werte.get("versand_pausiert") %}
+<div class="meldung meldung-warnung" id="versand-pausiert">{{ icon("warnung") }} <strong>Automatischer Versand pausiert</strong> –
+  am {{ werte.versand_pausiert | datumzeit_lokal }} wurde eine Sicherung eingespielt. Mails, die nach dieser Sicherung
+  verschickt wurden, kennt die App nicht mehr: Beim Fortsetzen gehen die Reports des Vormonats und offene
+  Fristmeldungen an alle hinaus, für die die Sicherung keinen Versand verzeichnet (Übersicht unter „Reports“).
+  <span data-nur-admin><button type="submit" form="versand-fortsetzen" class="outline klein"
+    data-erst-speichern="einstellungen-form" data-erst-speichern-text="Zuerst die geänderten Einstellungen speichern."
+    data-bestaetigen="Automatischen Versand fortsetzen?">Versand fortsetzen</button></span></div>
+{% endif %}
 <div class="einstellungen-werkzeug">
   <input type="search" id="einstellungen-suche" placeholder="Einstellung suchen …" aria-label="Einstellungen durchsuchen"
          autocomplete="off">
@@ -707,6 +716,7 @@ SPDX-License-Identifier: EUPL-1.2
   </div>
 </form>
 {# Backup-Aktionen: eigene Formulare (Formulare lassen sich nicht schachteln), Knöpfe oben über das form-Attribut #}
+<form method="post" action="/einstellungen/versand-fortsetzen" id="versand-fortsetzen" hidden></form>
 <form method="post" action="/einstellungen/backup/erstellen" id="backup-erstellen" hidden></form>
 <form method="post" action="/einstellungen/steuersatz" id="steuersatz-neu" hidden></form>
 <form method="post" action="/einstellungen/cpo-stromart" id="cpo-stromart-neu" hidden></form>

@@ -99,10 +99,18 @@ def parsen_text(text: str) -> Ergebnis:
             block = None
         elif block is not None:
             block.append(z)
+    re_start = re.compile(rf"(?:Ladestart|Start):\s*{RE_ZEIT}")  # Firmen- bzw. Privatkonto
+    erkannt = sum(len(re_start.findall("\n".join(b))) for b in bloecke)
+    if (alle := len(re_start.findall("\n".join(zeilen)))) > erkannt:
+        warnungen.append(f"{alle - erkannt} von {alle} Ladevorgängen nicht erkannt (Kopfzeile nicht lesbar) – ihr "
+                         "Betrag steckt in den Positionen ohne Kartenbezug. Bitte nicht importieren, sondern melden.")
     for b in bloecke:
         inhalt = "\n".join(b)
+        if len(set(re_start.findall(inhalt))) > 1:  # der zweite Vorgang samt kWh und Betrag ginge im ersten auf
+            raise ParserFehler(f"Mehrere Ladevorgänge unter einer Kopfzeile ({b[0]}) – hat sich das Rechnungsformat "
+                               "geändert?")
         gesamt = re.search(rf"Gesamt\s+({BETRAG})\s*€", inhalt)
-        start = re.search(rf"(?:Ladestart|Start):\s*{RE_ZEIT}", inhalt)  # Firmen- bzw. Privatkonto
+        start = re_start.search(inhalt)
         ende = re.search(rf"(?:Ladeende|Ende):\s*{RE_ZEIT}", inhalt)
         if not (gesamt and start):
             warnungen.append(f"Ladevorgang ohne Gesamtbetrag oder Ladestart übersprungen: {b[0]}")
@@ -115,6 +123,10 @@ def parsen_text(text: str) -> Ergebnis:
         if kwh == 0 and decimal_lesen(gesamt.group(1)) == 0:
             warnungen.append(f"Abgebrochener Ladevorgang vom {start.group(1)} ohne Energie und Kosten nicht übernommen.")
             continue
+        if kwh == 0:
+            warnungen.append(f"Ladevorgang {start.group(1)}: Energiemenge nicht gefunden – mit 0 kWh übernommen.")
+        if not ende:
+            warnungen.append(f"Ladevorgang {start.group(1)}: Ladeende nicht gefunden.")
         karte = re.search(r"Ladekarte\s*\(([^)]+)\)", inhalt)
         kopf = RE_KOPF.match(b[0])
         strasse = re.split(r"\s+(?:AC|DC)\s+", kopf.group(3))[0]

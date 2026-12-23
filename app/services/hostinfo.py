@@ -118,7 +118,7 @@ def pruefen(db: Session, jetzt: datetime, werte: dict | None = None) -> list[str
     """Zustand je Art mit dem zuletzt gemeldeten vergleichen und bei Wechsel die Admins benachrichtigen.
     Liefert die gesendeten Meldungen („last:hoch“, „platte:normal“ …)."""
     from app.services import app_einstellungen, mail
-    from app.services.versand import _gruss, _protokoll, stand_heute
+    from app.services.versand import _gruss, _protokoll, fehlergrund, stand_heute
     werte = werte if werte is not None else info()
     st = status(db)
     if mail.konfiguration(db).fehlt:
@@ -136,18 +136,19 @@ def pruefen(db: Session, jetzt: datetime, werte: dict | None = None) -> list[str
         admins = db.scalars(select(Benutzer).where(Benutzer.rolle == "admin", Benutzer.aktiv,
                                                    Benutzer.email.is_not(None)).order_by(Benutzer.name)).all()
         stand = stand_heute(jetzt.date())
+        # vor dem Versand merken: _protokoll speichert je Mail, nach einem Abbruch gibt es keine zweite Meldung
+        st[art] = {"hoch": w["hoch"], "warnung": jetzt.isoformat(timespec="seconds") if w["hoch"] else vorher.get("warnung")}
+        app_einstellungen.speichern(db, {STATUS: json.dumps(st)})
         for b in admins:
             betreff, text = mail_text(b.name, art, w, w["hoch"], _gruss(db))
             try:
                 mail.senden(db, b.email, betreff, text)
-            except mail.MailFehler as fehler:
-                _protokoll(db, "server", stand, b.name, b.email, False, str(fehler), "automatisch", None, benutzer_id=b.id)
+            except Exception as fehler:  # noqa: BLE001
+                _protokoll(db, "server", stand, b.name, b.email, False, fehlergrund(db, fehler), "automatisch", None,
+                           benutzer_id=b.id)
                 continue
             _protokoll(db, "server", stand, b.name, b.email, True, None, "automatisch", None, benutzer_id=b.id)
-        st[art] = {"hoch": w["hoch"], "warnung": jetzt.isoformat(timespec="seconds") if w["hoch"] else vorher.get("warnung")}
         gemeldet.append(f"{art}:{'hoch' if w['hoch'] else 'normal'}")
-    if gemeldet:
-        app_einstellungen.speichern(db, {STATUS: json.dumps(st)})
     return gemeldet
 
 

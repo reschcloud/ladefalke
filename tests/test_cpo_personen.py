@@ -173,3 +173,30 @@ def test_flagge_in_ladevorgangsliste(angemeldet, db, daten):
     db.flush()
     liste = angemeldet.get("/ladevorgaenge?art=alles").text
     assert '<span class="flagge" title="Österreich (AT)" role="img"' in liste and "🇦🇹</span>" in liste
+
+
+def test_kennzahlen_wie_auswertung(db, daten):
+    """Dieselbe Regel überall (ADR 0007): Poolladungen zählen für keine Person, zwei gleich benannte Karten addieren
+    sich in „Nach Ladekarte“ zur Gesamtsumme."""
+    from app.services import kennzahlen
+    zweite = Ladekarte(msp=daten["k_fz"].msp, kennung="CPO-WE-22222", kennung_typ=KennungTyp.kartennummer)
+    vorlage = db.scalar(select(Ladevorgang).where(Ladevorgang.ladekarte_id == daten["k_fz"].id))
+    emil = Fahrer(name="Emil CPO")
+    db.add_all([zweite, emil])
+    db.flush()
+    # wechselnder Fahrer der ersten Hälfte: die vollen Namen der Karten sind verschieden, aus Annas Sicht gleich
+    db.add_all([ZuordnungKarte(ladekarte_id=zweite.id, fahrzeug_id=vorlage.fahrzeug_id, gueltig_ab=date(2026, 9, 20)),
+                Ladevorgang(import_id=vorlage.import_id, msp_id=vorlage.msp_id, ladekarte_id=zweite.id,
+                            start=datetime(2026, 9, 21, 8), ende=datetime(2026, 9, 21, 9), kwh=D(10),
+                            kosten_netto=D(50), ladeart=vorlage.ladeart, fahrzeug_id=vorlage.fahrzeug_id,
+                            zuordnung_quelle=vorlage.zuordnung_quelle),
+                ZuordnungFahrerFahrzeug(fahrer_id=emil.id, fahrzeug_id=vorlage.fahrzeug_id, gueltig_ab=date(2026, 9, 10),
+                                        gueltig_bis=date(2026, 9, 12))])
+    db.flush()
+    a = auswerten(db, zeitraum("monat", 2026, 9), app_einstellungen.laden(db))
+    anna = a.fahrer_zeile(daten["anna"].id)
+    assert sum(s.kosten for s in anna.karten.values()) == anna.summe.kosten
+    assert len([n for n in anna.karten if n.startswith("Wien Energie · CPO-1 …")]) == 2
+    assert kennzahlen.fahrer(db, daten["anna"].id).anzahl == anna.summe.anzahl
+    bernd = db.scalar(select(Fahrer.id).where(Fahrer.name == "Bernd CPO"))
+    assert a.fahrer_zeile(bernd) is None and kennzahlen.fahrer(db, bernd).anzahl == 0

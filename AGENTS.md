@@ -46,7 +46,7 @@ afterwards. With Podman: `podman compose …`; bind mounts carry `:Z` for SELinu
 - `alembic/` – schema migrations. `werkzeuge/` – CLI tools (`backup`, `admin`, `gesund`,
   MDI icon generator, …). `start.sh` – container start: backup before migrations,
   migrations, uvicorn with or without TLS.
-- `setup.sh` – install/update/rollback for operators (ADR 0031); `scripts/` – release
+- `setup.sh` – install/update/rollback for operators (ADR 0031, 0036); `scripts/` – release
   tooling; `docs/release-notes/` – one file per release, `CHANGELOG.md` is generated.
 
 ## Invariants and pitfalls
@@ -62,6 +62,10 @@ afterwards. With Podman: `podman compose …`; bind mounts carry `:Z` for SELinu
   Create anonymized excerpts for fixtures. A leaked secret is rotated, not just deleted.
 - The browser loads nothing from third parties; the server fetches only public data and
   sends nothing that identifies the installation (ADR 0022). Every fetch can be switched off.
+- Uploads and originals go through `app/schutz.py` (`formular_lesen`, `datei_lesen`,
+  `datei_antwort`); never serve a file with a type derived from its name (ADR 0035).
+- Parsers fail loudly (`ParserFehler`) or warn when they cannot read a session; never book
+  it as a fee. Every sent mail is committed before the next one.
 - `compose.yaml`: never change `name: ladefalke` or the volume `pgdata` – existing
   installations would start with an empty database. The only exception is a PostgreSQL
   major version change, done as described in README „PostgreSQL-Hauptversion wechseln“.

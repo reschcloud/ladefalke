@@ -70,11 +70,12 @@ def personen_beim_laden(db: Session, vorgaenge) -> dict[int, list[Fahrer] | None
     return ergebnis
 
 
-def personen_filter(fahrer_ids, gaeste: bool = False, ohne: bool = False):
+def personen_filter(fahrer_ids, gaeste: bool = False, ohne: bool = False, eindeutig: bool = False):
     """SQL-Bedingung auf Ladevorgang nach Person beim Laden – gleiche Regel wie `fahrer_beim_laden`
     (Stichtag Ladebeginn): personengebundene Karte → deren Person, sonst die Fahrer:innen des Fahrzeugs (Pool: jede).
     `fahrer_ids`: Liste von IDs oder Unterabfrage (z. B. Namenssuche); `gaeste`: Gastkarten; `ohne`: keine Person
-    ermittelbar. None, wenn nichts gewählt ist."""
+    ermittelbar. `eindeutig`: Ladungen eines Poolfahrzeugs ohne persönliche Karte zählen für niemanden – für alles, was
+    einer Person zugerechnet wird (ADR 0007); für Listenfilter gilt „Pool: jede“. None, wenn nichts gewählt ist."""
     tag = cast(stichtag_spalte(), Date)
     gast = Ladevorgang.ladekarte.has(Ladekarte.ist_gastkarte)
     kein_gast = not_(gast)
@@ -89,9 +90,12 @@ def personen_filter(fahrer_ids, gaeste: bool = False, ohne: bool = False):
 
     teile = []
     if not isinstance(fahrer_ids, list) or fahrer_ids:
+        am_fahrzeug = fahrzeug_person(ZuordnungFahrerFahrzeug.fahrer_id.in_(fahrer_ids))
+        if eindeutig:
+            am_fahrzeug = and_(am_fahrzeug, not_(fahrzeug_person(ZuordnungFahrerFahrzeug.fahrer_id.not_in(fahrer_ids))))
         teile.append(and_(kein_gast, or_(
             karte_person(ZuordnungKarte.fahrer_id.in_(fahrer_ids)),
-            and_(not_(karte_person()), fahrzeug_person(ZuordnungFahrerFahrzeug.fahrer_id.in_(fahrer_ids))))))
+            and_(not_(karte_person()), am_fahrzeug))))
     if gaeste:
         teile.append(gast)
     if ohne:

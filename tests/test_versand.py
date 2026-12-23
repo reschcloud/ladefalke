@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Michael Resch
 # SPDX-License-Identifier: EUPL-1.2
 """Report-Versand: Fahrer:innen-Reports und Zusammenfassung per Mail, Protokoll, Abo, automatischer Versand, Rechte."""
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 from sqlalchemy import select
 
-from app.models import Benutzer, ReportVersand
+from app.models import Benutzer, Fahrer, ReportVersand
 from app.services import app_einstellungen, geheim, mail, versand
 from app.services.auswertung import zeitraum
 from tests.test_benutzer import rollen  # noqa: F401  (Fixture)
@@ -251,3 +251,55 @@ def test_fahrer_kopie_an_mich(rollen, db, daten, mailbereit, schein):  # noqa: F
     an = [n["To"] for _, n in schein.gesendet]
     assert an == ["anna@example.com", "admin@example.com"]  # nie an freie Adressen
     assert schein.gesendet[1][1]["Subject"] == "Kopie: Dein Ladereport 09/2026 (Anna CPO)"
+
+
+def test_abbruch_mitten_im_versand(db, daten, mailbereit, schein, monkeypatch):  # noqa: F811
+    """Fehler bei einer Person oder Neustart mittendrin: Versandtes ist gespeichert, niemand bekommt es doppelt."""
+    from app.models import Fahrzeug, Ladevorgang, ZuordnungFahrerFahrzeug
+    daten["anna"].email = "anna@example.com"
+    dora = Fahrer(name="Dora CPO", email="dora@example.com")
+    fz = Fahrzeug(kennzeichen="CPO-2")
+    db.add_all([dora, fz])
+    db.flush()
+    vorlage = db.scalar(select(Ladevorgang))
+    db.add_all([ZuordnungFahrerFahrzeug(fahrer_id=dora.id, fahrzeug_id=fz.id, gueltig_ab=date(2026, 1, 1)),
+                Ladevorgang(import_id=vorlage.import_id, msp_id=vorlage.msp_id, start=datetime(2026, 9, 9, 8),
+                            ende=datetime(2026, 9, 9, 9), kwh=5, kosten_netto=2, ladeart=vorlage.ladeart,
+                            fahrzeug_id=fz.id, zuordnung_quelle=vorlage.zuordnung_quelle)])
+    db.commit()
+    z, dora_id = zeitraum("monat", 2026, 9), dora.id
+    echt = versand.reports.fahrer
+
+    def kaputt(db_, z_, fid, g=None):
+        if fid == dora_id:
+            raise RuntimeError("PDF")
+        return echt(db_, z_, fid, g)
+    monkeypatch.setattr(versand.reports, "fahrer", kaputt)
+    erg = versand.fahrer_senden(db, z, ausgeloest="automatisch", nur_neue=True)
+    assert erg.gesendet == ["Anna CPO"] and "RuntimeError" in erg.fehler[0][1]
+    db.rollback()  # wie bei einem Neustart: nur Gespeichertes bleibt
+    erg = versand.fahrer_senden(db, z, ausgeloest="automatisch", nur_neue=True)
+    assert not erg.gesendet and not erg.fehler and len(schein.gesendet) == 1
+
+
+def test_automatisch_eine_art_scheitert_und_pause(rollen, db, daten, mailbereit, schein, monkeypatch):  # noqa: F811
+    daten["anna"].email = "anna@example.com"
+    admin = db.scalar(select(Benutzer).where(Benutzer.benutzername == "admin"))
+    admin.email, admin.zusammenfassung_abo = "admin@example.com", True
+    app_einstellungen.speichern(db, {"report_auto": "1", "report_auto_fahrer": "1", "report_auto_zusammenfassung": "1",
+                                     "versand_pausiert": "2026-10-01T08:00:00"})
+    db.commit()
+    jetzt = datetime(2026, 10, 6, 9)
+
+    def kaputt(*_):
+        raise RuntimeError("Auswertung")
+    monkeypatch.setattr(versand.reports, "grundlage", kaputt)
+    versand.automatisch_senden(db, jetzt)
+    assert schein.gesendet == []  # pausiert nach einer Wiederherstellung
+    assert "Automatischer Versand pausiert" in rollen["admin"].get("/einstellungen").text
+    assert "pausiert" in rollen["admin"].get("/reports").text
+    assert rollen["operator"].post("/einstellungen/versand-fortsetzen").status_code == 403
+    assert "läuft wieder" in rollen["admin"].post("/einstellungen/versand-fortsetzen").text
+    versand.automatisch_senden(db, jetzt)  # Fahrer:innen-Reports scheitern, die Zusammenfassung geht trotzdem
+    versand.automatisch_senden(db, jetzt)
+    assert [n["To"] for _, n in schein.gesendet] == ["admin@example.com"]

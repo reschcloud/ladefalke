@@ -24,6 +24,9 @@ from app.models import KennungTyp
 from app.parsers.basis import CENT, Ergebnis, Gebuehr, ParserFehler, Rechnung, Vorgang, kwh_runden, stromart_normieren
 
 PFLICHTSPALTEN = {"Rechnungsnummer", "Positionstyp", "Lademedium", "Transaktions ID", "Energie (kWh)"}
+# ohne sie wären alle Kosten still 0 € bzw. die Zeiten unlesbar (die Datei nennt keine Gesamtsumme zum Abgleichen)
+BETRAGSSPALTEN = ("Energiekosten Netto (Euro)", "Blockiergebühr Netto (Euro)", "Datum Ladestart", "Uhrzeit Ladestart",
+                  "Datum Ladeende", "Uhrzeit Ladeende")
 # nicht in die Rohdaten übernehmen (Personen- und Kundendaten)
 OHNE = {"Kundennummer", "Umsatzsteuer-ID", "Fahrer Bezeichnung", "Fahrer Nachname", "Fahrer Vorname",
         "Personalnummer", "Fahrzeug Kennzeichen", "Fahrzeug Kilometerstand", "Fahrzeug Kilometerstand Datum"}
@@ -63,7 +66,7 @@ def _ust(posten, z: dict, *spalten: str) -> None:
     """USt. einer Position: Satz und Land laut Zeile („Mehrwertsteuersatz“, „Leistungserbringungsland“), Betrag =
     Brutto − Netto der Kostenspalten (Brutto centgenau wie in der Rechnung)."""
     satz = (z.get("Mehrwertsteuersatz") or "").strip()
-    if not satz:
+    if not satz or any(f"{s} Brutto (Euro)" not in z for s in spalten):  # ohne Brutto: USt. wird geschätzt
         return
     brutto = _cent(sum((_betrag(z.get(f"{s} Brutto (Euro)")) for s in spalten), Decimal(0)))
     netto = posten.kosten_netto if isinstance(posten, Vorgang) else posten.betrag_netto
@@ -76,6 +79,8 @@ def parsen(pfad: Path, dateiname: str | None = None) -> Ergebnis:
         zeilen = list(csv.DictReader(f, delimiter=";"))
     if not zeilen:
         raise ParserFehler("Die CSV-Datei enthält keine Positionen.")
+    if fehlen := [s for s in BETRAGSSPALTEN if s not in zeilen[0]]:
+        raise ParserFehler(f"Spalten fehlen: {', '.join(fehlen)} – hat sich das Exportformat geändert?")
     r = Rechnung()
     warnungen: list[str] = []
     ergebnis = Ergebnis(rechnung=r, warnungen=warnungen)
@@ -110,6 +115,9 @@ def parsen(pfad: Path, dateiname: str | None = None) -> Ergebnis:
                 rohdaten={"rechnung": r.nummer, "land": land, "csv": {k: v for k, v in z.items()
                                                                       if v and k not in OHNE}}))
             _ust(ergebnis.vorgaenge[-1], z, "Energiekosten", "Blockiergebühr")
+            if ergebnis.vorgaenge[-1].kwh and not any((z.get(s) or "").strip() for s in BETRAGSSPALTEN[:2]):
+                warnungen.append(f"Ladevorgang {z['Datum Ladestart']} {z['Uhrzeit Ladestart']}: kein Betrag angegeben "
+                                 "– mit 0 € übernommen.")
             if not karte:
                 warnungen.append(f"Ladevorgang {z['Datum Ladestart']} {z['Uhrzeit Ladestart']}: "
                                  "Ladekarte nicht gefunden.")

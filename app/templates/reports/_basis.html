@@ -334,7 +334,7 @@ SPDX-License-Identifier: EUPL-1.2
   <tbody>
   {% for name, s in eintraege %}
     <tr><td>{{ name }}</td><td class="r">{{ s.anzahl }}</td><td class="r">{{ s.kwh | zahl(0) }}</td>
-      <td class="r">{{ s.kosten | geld }}</td><td class="r">{{ s.preis | zahl(2) if s.preis is not none else "–" }}</td></tr>
+      <td class="r">{% if s.kosten_geschaetzt %}≈ {% endif %}{{ s.kosten | geld }}</td><td class="r">{{ s.preis | zahl(2) if s.preis is not none else "–" }}</td></tr>
   {% else %}
     <tr><td colspan="5">{{ leer }}</td></tr>
   {% endfor %}

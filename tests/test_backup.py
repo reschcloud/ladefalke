@@ -166,3 +166,48 @@ def test_vor_update(db, ablage):
     db.execute(text("UPDATE alembic_version SET version_num = 'zukunft123'"))
     with pytest.raises(backup.BackupFehler, match="neuer als diese App-Version"):
         backup.vor_update(db)
+
+
+def test_wiederherstellen_scheitert_ohne_verlust(db, ablage, tmp_path, monkeypatch):
+    """Ein kaputter Dump lässt Datenbank und Originaldateien, wie sie waren (eine Transaktion)."""
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    monkeypatch.setattr(einstellungen(), "upload_dir", str(uploads))
+    datei = backup.erstellen(db)
+    (uploads / "seither.pdf").write_bytes(b"x")
+    basis = make_url(einstellungen().database_url)
+    ziel = basis.set(database=f"{basis.database}_wh2")
+    url = ziel.render_as_string(hide_password=False)
+    admin = create_engine(basis.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f'DROP DATABASE IF EXISTS "{ziel.database}" WITH (FORCE)'))
+        conn.execute(text(f'CREATE DATABASE "{ziel.database}"'))
+    motor = create_engine(ziel)
+    try:
+        with motor.begin() as conn:
+            conn.execute(text("CREATE TABLE bestand (id int)"))
+        motor.dispose()
+        echt = backup.subprocess.run
+
+        def kaputt(befehl, **kw):
+            ergebnis = echt(befehl, **kw)
+            if befehl[0] == "pg_restore":  # Fehler erst ganz am Ende des Einspielens
+                with open(befehl[befehl.index("-f") + 1], "a") as f:
+                    f.write("\nSELECT * FROM gibt_es_nicht;\n")
+            return ergebnis
+        monkeypatch.setattr(backup.subprocess, "run", kaputt)
+        with pytest.raises(backup.BackupFehler, match="unverändert"):
+            backup.wiederherstellen(datei, datenbank_url=url)
+        with motor.connect() as conn:
+            assert conn.scalar(text("SELECT count(*) FROM bestand")) == 0  # noch da
+            assert conn.scalar(text("SELECT to_regclass('public.ladevorgang')")) is None
+        assert (uploads / "seither.pdf").exists()
+        monkeypatch.setattr(backup.subprocess, "run", echt)
+        assert any("pausiert" in z for z in backup.wiederherstellen(datei, datenbank_url=url))
+        with motor.connect() as conn:
+            assert conn.scalar(text("SELECT wert FROM einstellung WHERE schluessel = 'versand_pausiert'"))
+    finally:
+        motor.dispose()
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{ziel.database}" WITH (FORCE)'))
+        admin.dispose()

@@ -11,6 +11,10 @@
   eingegebene Adressen; Fahrer:innen-Reports nur an die Person selbst, auf Wunsch mit Kopie an die Absender:in.
 - Jede Mail ein Eintrag in `report_versand` (auch Fehler). Der automatische Versand schickt jedem Empfänger je Report
   und Zeitraum höchstens einmal (auch nach einem Fehler kein endloses Wiederholen – manuell geht es jederzeit).
+- Der Eintrag wird sofort nach jeder Mail gespeichert (Commit): Bricht der Versand mittendrin ab (Fehler, Neustart),
+  bekommt niemand dieselbe Mail noch einmal. Ein Fehler bei einer Person hält die übrigen nicht auf.
+- Nach dem Einspielen einer Sicherung ruht der automatische Versand (Einstellung `versand_pausiert`), bis ein Admin
+  ihn fortsetzt: Der Sicherung fehlen die seither verschickten Mails, die sonst alle noch einmal hinausgingen.
 - Mailtexte in Du-Form, Gruß „Dein Ladefalke“; der Zeitraum im Betreff.
 """
 import logging
@@ -46,10 +50,20 @@ class Ergebnis:
 
 def _protokoll(db: Session, art: str, z: Zeitraum, name: str, an: str, erfolg: bool, fehler: str | None,
                ausgeloest: str, von: int | None, fahrer_id: int | None = None, benutzer_id: int | None = None) -> None:
+    """Versandeintrag samt allem Offenen sofort speichern (Commit) – die Mail lässt sich nicht zurückholen."""
     db.add(ReportVersand(art=art, zeitraum_art=z.art, zeitraum_von=z.von, zeitraum_bis=z.bis, zeitraum_label=z.label,
                          fahrer_id=fahrer_id, benutzer_id=benutzer_id, empfaenger_name=name, an=an,
                          gesendet_am=_jetzt(), erfolg=erfolg, fehler=fehler, ausgeloest=ausgeloest, ausgeloest_von=von))
-    db.flush()
+    db.commit()
+
+
+def fehlergrund(db: Session, e: Exception) -> str:
+    """Meldung für Protokoll und Oberfläche; Unerwartetes (z. B. PDF nicht erstellbar) zusätzlich ins Log."""
+    if isinstance(e, mail.MailFehler):
+        return str(e)
+    db.rollback()  # nach einem Datenbankfehler ist die Transaktion sonst unbrauchbar; Versandtes ist gespeichert
+    log.error("Versand: unerwarteter Fehler", exc_info=e)
+    return f"Unerwarteter Fehler ({type(e).__name__}) – siehe Log der App."
 
 
 def _gruss(db: Session) -> str:
@@ -176,9 +190,9 @@ def report_senden(db: Session, art: str, z, benutzer_ids: list[int], adressen: l
         text = f"{anrede}\n\nanbei {was}.{(' ' + satz) if satz else ''}\n\nViele Grüße\n{gruss}"
         try:
             mail.senden(db, adresse, betreff, text, anhaenge)
-        except mail.MailFehler as e:
-            ergebnis.fehler.append((name, str(e)))
-            _protokoll(db, art, z, name, adresse, False, str(e), ausgeloest, von, benutzer_id=bid)
+        except Exception as e:  # noqa: BLE001
+            ergebnis.fehler.append((name, grund := fehlergrund(db, e)))
+            _protokoll(db, art, z, name, adresse, False, grund, ausgeloest, von, benutzer_id=bid)
         else:
             ergebnis.gesendet.append(name)
             _protokoll(db, art, z, name, adresse, True, None, ausgeloest, von, benutzer_id=bid)
@@ -210,9 +224,9 @@ def fahrer_senden(db: Session, z: Zeitraum, fahrer_ids: list[int] | None = None,
             pdf = reports.fahrer(db, z, fid, g)
             mail.senden(db, person.email, betreff, text,
                         [(reports.dateiname(z, "report", person.name), pdf, "application/pdf")])
-        except mail.MailFehler as e:
-            ergebnis.fehler.append((person.name, str(e)))
-            _protokoll(db, "fahrer", z, person.name, person.email, False, str(e), ausgeloest, von, fahrer_id=fid)
+        except Exception as e:  # noqa: BLE001
+            ergebnis.fehler.append((person.name, grund := fehlergrund(db, e)))
+            _protokoll(db, "fahrer", z, person.name, person.email, False, grund, ausgeloest, von, fahrer_id=fid)
         else:
             ergebnis.gesendet.append(person.name)
             _protokoll(db, "fahrer", z, person.name, person.email, True, None, ausgeloest, von, fahrer_id=fid)
@@ -220,9 +234,9 @@ def fahrer_senden(db: Session, z: Zeitraum, fahrer_ids: list[int] | None = None,
                 try:
                     mail.senden(db, kopie_an.email, f"Kopie: {betreff} ({person.name})", text,
                                 [(reports.dateiname(z, "report", person.name), pdf, "application/pdf")])
-                except mail.MailFehler as e:
-                    ergebnis.fehler.append((f"Kopie ({person.name})", str(e)))
-                    _protokoll(db, "fahrer", z, f"Kopie: {person.name}", kopie_an.email, False, str(e), ausgeloest,
+                except Exception as e:  # noqa: BLE001
+                    ergebnis.fehler.append((f"Kopie ({person.name})", grund := fehlergrund(db, e)))
+                    _protokoll(db, "fahrer", z, f"Kopie: {person.name}", kopie_an.email, False, grund, ausgeloest,
                                von, benutzer_id=kopie_an.id)
                 else:
                     _protokoll(db, "fahrer", z, f"Kopie: {person.name}", kopie_an.email, True, None, ausgeloest, von,
@@ -251,9 +265,9 @@ def zusammenfassung_senden(db: Session, z: Zeitraum, benutzer_ids: list[int], au
         betreff, text = zusammenfassung_text(b, z, gesamt, gruss)
         try:
             mail.senden(db, b.email, betreff, text, [(reports.dateiname(z, "zusammenfassung"), pdf, "application/pdf")])
-        except mail.MailFehler as e:
-            ergebnis.fehler.append((b.name, str(e)))
-            _protokoll(db, "zusammenfassung", z, b.name, b.email, False, str(e), ausgeloest, von, benutzer_id=b.id)
+        except Exception as e:  # noqa: BLE001
+            ergebnis.fehler.append((b.name, grund := fehlergrund(db, e)))
+            _protokoll(db, "zusammenfassung", z, b.name, b.email, False, grund, ausgeloest, von, benutzer_id=b.id)
         else:
             ergebnis.gesendet.append(b.name)
             _protokoll(db, "zusammenfassung", z, b.name, b.email, True, None, ausgeloest, von, benutzer_id=b.id)
@@ -321,9 +335,9 @@ def aufgaben_senden(db: Session, benutzer_ids: list[int], ausgeloest: str = "man
         try:
             mail.senden(db, b.email, betreff, text,
                         [(f"{datei_praefix()}-offene-aufgaben-{stand.von:%Y-%m-%d}.pdf", pdf, "application/pdf")])
-        except mail.MailFehler as e:
-            ergebnis.fehler.append((b.name, str(e)))
-            _protokoll(db, "aufgaben", stand, b.name, b.email, False, str(e), ausgeloest, von, benutzer_id=b.id)
+        except Exception as e:  # noqa: BLE001
+            ergebnis.fehler.append((b.name, grund := fehlergrund(db, e)))
+            _protokoll(db, "aufgaben", stand, b.name, b.email, False, grund, ausgeloest, von, benutzer_id=b.id)
         else:
             ergebnis.gesendet.append(b.name)
             _protokoll(db, "aufgaben", stand, b.name, b.email, True, None, ausgeloest, von, benutzer_id=b.id)
@@ -406,62 +420,55 @@ def automatisch_faellig(e, jetzt: datetime) -> bool:
     return (jetzt.day, jetzt.hour, jetzt.minute) >= (e.report_auto_tag, stunde, minute)
 
 
+def _versandart(db: Session, was: str, senden) -> None:
+    """Eine Versandart ausführen; scheitert sie, laufen die übrigen trotzdem. `senden` liefert das Ergebnis oder
+    None (niemand abonniert)."""
+    try:
+        erg = senden()
+        db.commit()
+        if erg is not None and (erg.gesendet or erg.fehler):
+            log.info(erg.text(was))
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        log.exception("Automatischer Versand fehlgeschlagen: %s", was)
+
+
+def automatisch_senden(db: Session, jetzt: datetime) -> None:
+    """Fällige Reports verschicken: offene Aufgaben und Zuordnungen nach ihrem Zeitplan; ist der Versandtermin im
+    laufenden Monat erreicht, die Reports der fälligen Zeiträume an alle, die sie noch nicht automatisch bekamen."""
+    e = app_einstellungen.laden(db)
+    if e.versand_pausiert or mail.konfiguration(db).fehlt:
+        return
+
+    def abonniert(spalte: str) -> list[int]:
+        return list(db.scalars(select(Benutzer.id).where(getattr(Benutzer, spalte), Benutzer.aktiv)))
+
+    def an_abo(spalte: str, senden):
+        return lambda: senden(abo) if (abo := abonniert(spalte)) else None
+
+    auto = {"ausgeloest": "automatisch", "nur_neue": True}
+    if aufgaben_faellig(e, jetzt):
+        _versandart(db, "Offene Aufgaben", an_abo("aufgaben_abo", lambda abo: aufgaben_senden(
+            db, abo, nur_wenn_offen=e.aufgaben_auto_nur_offen, **auto)))
+    if zuordnungen_faellig(e, jetzt):
+        _versandart(db, "Zuordnungen am Stichtag", an_abo("zuordnungen_abo", lambda abo: report_senden(
+            db, "zuordnungen", stand_heute(jetzt.date()), abo, **auto)))
+    if not automatisch_faellig(e, jetzt):
+        return
+    for z in faellige_zeitraeume(jetzt, e.report_auto_laengere):
+        if e.report_auto_fahrer:
+            _versandart(db, f"Fahrer:innen-Reports {z.label}", lambda: fahrer_senden(db, z, **auto))
+        if e.report_auto_zusammenfassung:
+            _versandart(db, f"Zusammenfassung {z.label}",
+                        an_abo("zusammenfassung_abo", lambda abo: zusammenfassung_senden(db, z, abo, **auto)))
+        for art, an in (("karten_cpo", e.report_auto_karten_cpo), ("flottenbilanz", e.report_auto_flottenbilanz)):
+            if an:
+                _versandart(db, f"{TITEL[art]} {z.label}",
+                            an_abo(ABO[art], lambda abo: report_senden(db, art, z, abo, **auto)))
+
+
 def automatisch_pruefen() -> None:
-    """Vom Taktgeber minütlich: offene Aufgaben nach ihrem Zeitplan; ist der Versandtermin im laufenden Monat erreicht,
-    die Reports der fälligen Zeiträume an alle schicken, die sie noch nicht automatisch bekommen haben."""
+    """Vom Taktgeber minütlich aufgerufen."""
     from app.db import SessionLocal
-    jetzt = _jetzt()
     with SessionLocal() as db:
-        e = app_einstellungen.laden(db)
-        if mail.konfiguration(db).fehlt:
-            return
-        if aufgaben_faellig(e, jetzt):
-            try:
-                abo = list(db.scalars(select(Benutzer.id).where(Benutzer.aufgaben_abo, Benutzer.aktiv)))
-                if abo:
-                    erg = aufgaben_senden(db, abo, ausgeloest="automatisch", nur_neue=True,
-                                          nur_wenn_offen=e.aufgaben_auto_nur_offen)
-                    if erg.gesendet or erg.fehler:
-                        log.info(erg.text("Offene Aufgaben"))
-                db.commit()
-            except Exception:  # noqa: BLE001
-                db.rollback()
-                log.exception("Automatischer Versand der offenen Aufgaben fehlgeschlagen")
-        if zuordnungen_faellig(e, jetzt):
-            try:
-                abo = list(db.scalars(select(Benutzer.id).where(Benutzer.zuordnungen_abo, Benutzer.aktiv)))
-                if abo:
-                    erg = report_senden(db, "zuordnungen", stand_heute(jetzt.date()), abo, ausgeloest="automatisch",
-                                        nur_neue=True)
-                    if erg.gesendet or erg.fehler:
-                        log.info(erg.text("Zuordnungen am Stichtag"))
-                db.commit()
-            except Exception:  # noqa: BLE001
-                db.rollback()
-                log.exception("Automatischer Versand der Zuordnungen fehlgeschlagen")
-        if not automatisch_faellig(e, jetzt):
-            return
-        for z in faellige_zeitraeume(jetzt, e.report_auto_laengere):
-            try:
-                if e.report_auto_fahrer:
-                    erg = fahrer_senden(db, z, ausgeloest="automatisch", nur_neue=True)
-                    if erg.gesendet or erg.fehler:
-                        log.info(erg.text(f"Fahrer:innen-Reports {z.label}"))
-                if e.report_auto_zusammenfassung:
-                    abo = list(db.scalars(select(Benutzer.id).where(Benutzer.zusammenfassung_abo, Benutzer.aktiv)))
-                    if abo:
-                        erg = zusammenfassung_senden(db, z, abo, ausgeloest="automatisch", nur_neue=True)
-                        if erg.gesendet or erg.fehler:
-                            log.info(erg.text(f"Zusammenfassung {z.label}"))
-                for art, an in (("karten_cpo", e.report_auto_karten_cpo), ("flottenbilanz", e.report_auto_flottenbilanz)):
-                    if not an:
-                        continue
-                    abo = list(db.scalars(select(Benutzer.id).where(getattr(Benutzer, ABO[art]), Benutzer.aktiv)))
-                    if abo:
-                        erg = report_senden(db, art, z, abo, ausgeloest="automatisch", nur_neue=True)
-                        if erg.gesendet or erg.fehler:
-                            log.info(erg.text(f"{TITEL[art]} {z.label}"))
-                db.commit()
-            except Exception:  # noqa: BLE001
-                db.rollback()
-                log.exception("Automatischer Report-Versand für %s fehlgeschlagen", z.label)
+        automatisch_senden(db, _jetzt())

@@ -238,7 +238,7 @@ def liste(request: Request, von: str = "", bis: str = "", msp_id: list[str] = Qu
     else:
         bereich = ""
     summen = db.execute(select(func.count(), func.coalesce(func.sum(Ladevorgang.kwh), 0),
-                               func.coalesce(func.sum(Ladevorgang.kosten), 0))
+                               func.coalesce(func.sum(Ladevorgang.kosten), 0), func.bool_or(kosten_dienst.ist_geschaetzt()))
                         .where(*bedingungen_liste)).one()
     sortierung = "-".join(sortierung_lesen(sortierung)) if sortierung else ""
     vorgaenge = db.scalars(_abfrage(bedingungen_liste, sortierung).limit(MAX_ZEILEN)).all()
@@ -251,7 +251,7 @@ def liste(request: Request, von: str = "", bis: str = "", msp_id: list[str] = Qu
         wert = "" if (spalte, richtung) == ("zeit", "ab") else f"{spalte}-{richtung}"
         return "/ladevorgaenge?" + urlencode({k: w for k, w in {**filter_werte, "bereich": bereich,
                                                                 "sortierung": wert}.items() if w}, doseq=True)
-    anzahl, kwh, kosten = summen
+    anzahl, kwh, kosten, summe_geschaetzt = summen
     # Zeitraumzeile wie im Dashboard: Links und Auswahl behalten alle übrigen Filter
     uebrige = {k: w for k, w in {**filter_werte, "sortierung": sortierung}.items()
                if k not in ZEITRAUM_SCHLUESSEL and w}
@@ -259,6 +259,7 @@ def liste(request: Request, von: str = "", bis: str = "", msp_id: list[str] = Qu
     request.session["ladevorgaenge_liste"] = "/ladevorgaenge" + (f"?{request.url.query}" if request.url.query else "")
     liste_kontext = {
         "vorgaenge": vorgaenge, "anzahl": anzahl, "summe_kwh": Decimal(kwh), "summe_kosten": Decimal(kosten),
+        "summe_geschaetzt": summe_geschaetzt,
         "durchschnitt": (Decimal(kosten) / Decimal(kwh)) if kwh else None, "max_zeilen": MAX_ZEILEN,
         "bereich": bereich,
         "export_parameter": urlencode({**filter_werte, "bereich": bereich, "sortierung": sortierung}, doseq=True),

@@ -254,7 +254,7 @@ def test_oberflaeche_ablauf(angemeldet, db):
 
 
 def test_unbekanntes_format(angemeldet):
-    antwort = angemeldet.post("/import", files={"datei_upload": ("x.txt", b"irgendwas", "text/plain")})
+    antwort = angemeldet.post("/import", files={"datei_upload": ("x.csv", b"irgendwas", "text/csv")})
     assert antwort.status_code == 200
     assert "Dateiformat nicht erkannt" in antwort.text
     assert antwort.text.count("Dateiformat nicht erkannt") == 1
@@ -306,13 +306,13 @@ def test_mehrfach_upload_und_der_reihe_nach(angemeldet, db):
         ("datei_upload", ("oktober.csv", CSV, "text/csv")),
         ("datei_upload", ("november.csv", _zweite_csv(), "text/csv")),
         ("datei_upload", ("oktober-kopie.csv", CSV, "text/csv")),  # gleiche Datei nochmal
-        ("datei_upload", ("notiz.txt", b"irgendwas", "text/plain")),
+        ("datei_upload", ("notiz.csv", b"irgendwas", "text/csv")),
     ])
     assert str(antwort.url).endswith("/import")
     text = antwort.text
     assert "oktober.csv: Vorschau angelegt (has.to.be CSV (Wallboxen))" in text  # ohne Datenbanknummer
     assert "oktober-kopie.csv: liegt bereits als offene Vorschau vor" in text
-    assert "notiz.txt: Vorschau angelegt" in text and "Format nicht erkannt" in text
+    assert "notiz.csv: Vorschau angelegt" in text and "Format nicht erkannt" in text
     assert "Offene Vorschauen (3)" in text
     assert text.count('class="punkt"') == 1  # nur „Import“, noch nichts importiert
     erste = int(text.split("Der Reihe nach prüfen")[0].rsplit('href="/import/', 1)[1].split('"')[0])
@@ -352,7 +352,7 @@ def test_alle_vorschauen_verwerfen(angemeldet, db):
     db.commit()
     angemeldet.post("/import", files=[
         ("datei_upload", ("november.csv", _zweite_csv(), "text/csv")),
-        ("datei_upload", ("notiz.txt", b"irgendwas", "text/plain"))])
+        ("datei_upload", ("notiz.csv", b"irgendwas", "text/csv"))])
     pfade = [datei(imp) for imp in db.scalars(select(Import).where(Import.status == ImportStatus.vorschau))]
     assert len(pfade) == 2 and all(p.exists() for p in pfade)
 
@@ -389,15 +389,15 @@ def test_sehr_viele_dateien_passen_in_die_sitzung(angemeldet, db):
     """Die Sitzung liegt im Cookie (Browser verwerfen ihn ab ~4 KB): auch bei Hunderten Dateien muss er klein bleiben,
     sonst fehlen Hinweiskasten und Meldungen."""
     for i in range(150):
-        inhalt = f"bekannt-{i}".encode()
+        inhalt = f"%PDF-bekannt-{i}".encode()
         db.add(Import(dateiname=f"rechnung-mit-recht-langem-dateinamen-{i:03}.pdf", datei_pfad=f"x{i}.pdf",
                       datei_hash=hashlib.sha256(inhalt).hexdigest(), ladeart=Ladeart.oeffentlich,
                       status=ImportStatus.abgeschlossen, importiert_am=datetime.now(timezone.utc), warnungen=[]))
     db.commit()
-    dateien = [("datei_upload", (f"erneut-hochgeladen-{i:03}.pdf", f"bekannt-{i}".encode(), "application/pdf"))
+    dateien = [("datei_upload", (f"erneut-hochgeladen-{i:03}.pdf", f"%PDF-bekannt-{i}".encode(), "application/pdf"))
                for i in range(150)]
-    dateien += [("datei_upload", (f"neue-datei-mit-ebenfalls-langem-namen-{i:03}.txt", f"neu-{i}".encode(),
-                                  "text/plain")) for i in range(60)]
+    dateien += [("datei_upload", (f"neue-datei-mit-ebenfalls-langem-namen-{i:03}.csv", f"neu-{i}".encode(),
+                                  "text/csv")) for i in range(60)]
 
     antwort = angemeldet.post("/import", files=dateien, follow_redirects=False)
     assert len(antwort.headers["set-cookie"]) < 3500

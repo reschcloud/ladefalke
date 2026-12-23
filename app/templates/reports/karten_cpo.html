@@ -55,13 +55,13 @@ SPDX-License-Identifier: EUPL-1.2
         <tbody>
         {% for p in d.personen %}
           <tr class="person"><td><strong>{{ p.name }}</strong></td><td class="r">{{ p.summe.kwh | zahl(0) }}</td>
-            <td class="r">{{ p.summe.kosten | geld }}</td><td class="r">{{ p.summe.preis | zahl(2) if p.summe.preis is not none else "–" }}</td>
+            <td class="r">{% if p.summe.kosten_geschaetzt %}≈ {% endif %}{{ p.summe.kosten | geld }}</td><td class="r">{{ p.summe.preis | zahl(2) if p.summe.preis is not none else "–" }}</td>
             {% set z = sp.cpo_person(d.code, p.schluessel) %}
             <td class="r">{% if z.wahl %}<strong class="warnung">{{ z.wahl | geld }}</strong>{% endif %}</td>
             <td class="r">{% if z.fehlt %}<strong>{{ z.fehlt | geld }}</strong>{% endif %}</td></tr>
           {% for k, ks in p.karten_liste %}
           <tr><td class="eingerueckt">{{ karte(k, p.fahrer.id if p.fahrer else none) }}</td><td class="r">{{ ks.kwh | zahl(0) }}</td>
-            <td class="r">{{ ks.kosten | geld }}</td><td class="r">{{ ks.preis | zahl(2) if ks.preis is not none else "–" }}</td>
+            <td class="r">{% if ks.kosten_geschaetzt %}≈ {% endif %}{{ ks.kosten | geld }}</td><td class="r">{{ ks.preis | zahl(2) if ks.preis is not none else "–" }}</td>
             {% set z = sp.cpo_zeile(d.code, p.schluessel, k) %}
             <td class="r">{{ z.wahl | geld if z.wahl else "" }}</td><td class="r">{{ z.fehlt | geld if z.fehlt else "" }}</td></tr>
           {% endfor %}
@@ -110,7 +110,7 @@ SPDX-License-Identifier: EUPL-1.2
   <tbody>
   {% for d in uebrige %}
     <tr><td>{{ cpo_name(d.code) }}</td><td class="r">{{ d.summe.anzahl }}</td><td class="r">{{ d.summe.kwh | zahl(0) }}</td>
-      <td class="r">{{ d.summe.kosten | geld }}</td><td class="r">{{ d.summe.preis | zahl(2) if d.summe.preis is not none else "–" }}</td>
+      <td class="r">{% if d.summe.kosten_geschaetzt %}≈ {% endif %}{{ d.summe.kosten | geld }}</td><td class="r">{{ d.summe.preis | zahl(2) if d.summe.preis is not none else "–" }}</td>
       <td>{{ d.msp | map(attribute=0) | join(", ") }}</td></tr>
   {% endfor %}
   </tbody>

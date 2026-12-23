@@ -44,7 +44,7 @@ SPDX-License-Identifier: EUPL-1.2
     {% if pro_tag is not none %}<small class="pro-tag" title="Ø Ladevorgänge je Tag über {{ a.zeitraum.tage_bisher }} Tage">Ø {{ pro_tag | schnitt }} pro Tag</small>{% endif %}
     {% if d.code %}<small>{{ vorgaenge_link() }} alle anzeigen</small>{% endif %}</div>
   <div class="kachel"><span class="kachel-zahl">{{ b.geschaetzt_hinweis(s) }}{{ s.kwh | zahl(0) }}</span><span>kWh</span></div>
-  <div class="kachel"><span class="kachel-zahl">{{ s.kosten | geld(0) }}</span><span>Kosten</span></div>
+  <div class="kachel"><span class="kachel-zahl">{% if s.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ s.kosten | geld(0) }}</span><span>Kosten</span></div>
   <div class="kachel"><span class="kachel-zahl">{{ icon("geld") }}{{ s.preis | zahl(2) if s.preis is not none else "–" }}</span><span>Ø €/kWh</span></div>
   {% set spar = sp.cpo_summe(d.code) %}
   <div class="kachel"><span class="kachel-zahl">{{ spar.summe | geld(0) }}</span><span>Sparpotenzial
@@ -68,7 +68,7 @@ SPDX-License-Identifier: EUPL-1.2
           <a href="/auswertungen/fahrer/{{ p.fahrer.id }}?{{ parameter }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</td>
         <td class="rechts">{{ p.summe.anzahl }}</td>
         <td class="rechts">{{ b.geschaetzt_hinweis(p.summe) }}{{ p.summe.kwh | zahl(0) }}</td>
-        <td class="rechts"><strong>{{ p.summe.kosten | geld }}</strong></td>
+        <td class="rechts"><strong>{% if p.summe.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ p.summe.kosten | geld }}</strong></td>
         <td class="rechts">{{ p.summe.preis | zahl(2) if p.summe.preis is not none else "–" }}</td>
         {{ spar_zellen(sp.cpo_person(d.code, p.schluessel), tooltip=false) }}
         <td class="rechts">{{ vorgaenge_link(p) }}</td>
@@ -79,7 +79,7 @@ SPDX-License-Identifier: EUPL-1.2
           {{ m.karte(a.karte(k), k, fahrer_id=p.fahrer.id if p.fahrer else none) }}</td>
         <td class="rechts">{{ ks.anzahl }}</td>
         <td class="rechts">{{ b.geschaetzt_hinweis(ks) }}{{ ks.kwh | zahl(0) }}</td>
-        <td class="rechts">{{ ks.kosten | geld }}</td>
+        <td class="rechts">{% if ks.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ ks.kosten | geld }}</td>
         <td class="rechts">{{ ks.preis | zahl(2) if ks.preis is not none else "–" }}</td>
         {{ spar_zellen(sp.cpo_zeile(d.code, p.schluessel, k)) }}
         <td class="rechts">{{ vorgaenge_link(p, k) if k }}</td>
@@ -108,7 +108,7 @@ SPDX-License-Identifier: EUPL-1.2
         <td>{{ msp_name }}{% if ist_massstab %} <span class="marker">günstigster</span>{% endif %}
           {%- if ms.kwh < mindest %} <small title="Unter {{ mindest | zahl(0) }} kWh – zählt nicht als Maßstab">wenig Daten</small>{% endif %}</td>
         <td class="rechts">{{ ms.anzahl }}</td><td class="rechts">{{ ms.kwh | zahl(0) }}</td>
-        <td class="rechts">{{ ms.kosten | geld }}</td>
+        <td class="rechts">{% if ms.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ ms.kosten | geld }}</td>
         <td class="rechts">{{ ms.preis | zahl(2) if ms.preis is not none else "–" }}</td></tr>
     {% endfor %}
     </tbody>

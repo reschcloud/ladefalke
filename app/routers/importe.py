@@ -6,16 +6,16 @@ Ablauf in drei Schritten (Schrittanzeige auf Import- und Vorschauseite): ① Dat
 bestätigen („Datei x von y“) → ③ abgeschlossen. Ein Durchgang (Sitzung, `DURCHGANG`) merkt sich die bestätigten bzw.
 verworfenen Vorschauen seit dem letzten Hochladen; nach der letzten offenen Vorschau geht es zurück auf die
 Import-Seite mit einem Abschlusskasten (Summen, Ladevorgänge zum späteren Zuordnen, Links)."""
-import mimetypes
 import re
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from starlette.datastructures import UploadFile as StarletteUploadFile
+from starlette.datastructures import FormData, UploadFile as StarletteUploadFile
 
+from app import schutz
 from app.db import get_db
 from app.formatierung import decimal_lesen
 from app.models import Gebuehr, Import, ImportStatus, Ladeart, Ladekarte, Ladevorgang, Msp, ZuordnungKarte
@@ -23,7 +23,7 @@ from app.parsers import PARSER
 from app.services import parser_verwaltung
 from app.routers import pauschalen
 from app.services.importe import (BereitsImportiert, ImportFehler, KartenEntscheidung, bestaetigen, datei, hochladen,
-                                  loeschen, naechste_vorschau, offene_vorschauen, vorschau_berechnen, wieder_pruefen,
+                                  loeschen, naechste_vorschau, offene_vorschauen, sperren, vorschau_berechnen, wieder_pruefen,
                                   zurueckstellen)
 from app.services import kartenanzeige, stromart
 from app.services.offen import ohne_fahrzeug_bedingungen
@@ -162,12 +162,11 @@ def liste(request: Request, pauschalen_jahr: str = "", abschluss: str = "", db: 
 
 
 @router.post("")
-async def hochladen_route(request: Request, db: Session = Depends(get_db)):
+def hochladen_route(request: Request, formular: FormData = Depends(schutz.formular_lesen),
+                    db: Session = Depends(get_db)):
     """Eine oder mehrere Dateien hochladen; je Datei entsteht eine Vorschau, die einzeln bearbeitet wird."""
-    formular = await request.form()
     # leeres Dateifeld kommt als Text an – nur echte Dateien übernehmen
-    dateien = [(d.filename, await d.read()) for d in formular.getlist("datei_upload")
-               if isinstance(d, StarletteUploadFile) and d.filename]
+    dateien = [d for d in formular.getlist("datei_upload") if isinstance(d, StarletteUploadFile) and d.filename]
     if not dateien:
         return _liste(request, db, "Bitte mindestens eine Datei auswählen.", 422)
     _durchgang_neu(request)
@@ -175,9 +174,10 @@ async def hochladen_route(request: Request, db: Session = Depends(get_db)):
     schon_offen = set(offene_vorschauen(db))
     ergebnisse = []  # (Dateiname, Import oder None, Fehlermeldung oder None)
     bekannt = []  # IDs bereits importierter Dateien: übersprungen, auf der Import-Seite gesammelt angezeigt
-    for name, inhalt in dateien:
+    for d in dateien:
+        name = d.filename
         try:
-            imp = hochladen(db, name, inhalt)
+            imp = hochladen(db, name, schutz.datei_lesen(d))  # einzeln lesen: nie alle Dateien zugleich im Speicher
             db.commit()
             ergebnisse.append((name, imp, None))
         except BereitsImportiert as e:
@@ -284,9 +284,10 @@ def einstellungen_speichern(request: Request, import_id: int, parser_key: str = 
 
 
 @router.post("/{import_id}/bestaetigen")
-async def bestaetigen_route(request: Request, import_id: int, db: Session = Depends(get_db)):
+def bestaetigen_route(request: Request, import_id: int, formular: FormData = Depends(schutz.formular_lesen),
+                      db: Session = Depends(get_db)):
+    sperren(db)  # vor dem Laden: gleichzeitige Importe warten und sehen danach den neuen Stand
     imp = _laden(db, import_id)
-    formular = await request.form()
     # Je unbekannter Karte: karte_<n>_kennung, karte_<n>_aktion (anlegen|ignorieren), _bezeichnung, _gast
     entscheidungen = {}
     for schluessel, kennung in formular.items():
@@ -313,6 +314,7 @@ async def bestaetigen_route(request: Request, import_id: int, db: Session = Depe
 def zurueckstellen_route(request: Request, import_id: int, notiz: str = Form(""), db: Session = Depends(get_db)):
     """Vorschau auf die Merkliste „Zurückgestellt“ (z. B. nicht lesbar, später als Pauschale erfassen); weiter mit
     der nächsten Datei wie beim Bestätigen."""
+    sperren(db)
     imp = _laden(db, import_id)
     try:
         zurueckstellen(imp, notiz)
@@ -326,6 +328,7 @@ def zurueckstellen_route(request: Request, import_id: int, notiz: str = Form("")
 
 @router.post("/{import_id}/wieder-pruefen")
 def wieder_pruefen_route(request: Request, import_id: int, db: Session = Depends(get_db)):
+    sperren(db)
     imp = _laden(db, import_id)
     try:
         wieder_pruefen(imp)
@@ -339,6 +342,7 @@ def wieder_pruefen_route(request: Request, import_id: int, db: Session = Depends
 @router.post("/vorschauen/loeschen")
 def alle_vorschauen_loeschen(request: Request, db: Session = Depends(get_db)):
     """Alle offenen Vorschauen auf einmal verwerfen (samt hochgeladener Dateien) und den Durchgang abschließen."""
+    sperren(db)
     vorschauen = db.scalars(select(Import).where(Import.status == ImportStatus.vorschau).order_by(Import.id)).all()
     if not vorschauen:
         meldung(request, "Keine offenen Vorschauen vorhanden.", "warnung")
@@ -359,6 +363,7 @@ def alle_vorschauen_loeschen(request: Request, db: Session = Depends(get_db)):
 
 @router.post("/{import_id}/loeschen")
 def loeschen_route(request: Request, import_id: int, db: Session = Depends(get_db)):
+    sperren(db)
     imp = _laden(db, import_id)
     status, import_id, dateiname = imp.status, imp.id, imp.dateiname
     war_vorschau = status == ImportStatus.vorschau
@@ -378,14 +383,12 @@ def loeschen_route(request: Request, import_id: int, db: Session = Depends(get_d
 
 @router.get("/{import_id}/datei")
 def originaldatei(import_id: int, anzeigen: str = "", db: Session = Depends(get_db)):
-    """Originaldatei herunterladen; `anzeigen=1`: im Browser öffnen (z. B. PDF in neuem Tab)."""
+    """Originaldatei herunterladen; `anzeigen=1`: im Browser öffnen (nur PDF und CSV, sonst Download)."""
     imp = _laden(db, import_id)
     pfad = datei(imp)
     if not pfad.exists():
         raise HTTPException(404, "Originaldatei nicht mehr vorhanden")
-    medientyp = mimetypes.guess_type(imp.dateiname)[0] or "application/octet-stream"
-    return FileResponse(pfad, filename=imp.dateiname, media_type=medientyp,
-                        content_disposition_type="inline" if anzeigen else "attachment")
+    return schutz.datei_antwort(pfad, imp.dateiname, bool(anzeigen))
 
 
 @router.get("/{import_id}/vorschaubild")

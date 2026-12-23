@@ -50,8 +50,9 @@ def test_datenbank():
 @pytest.fixture(autouse=True)
 def seitencache_leeren():
     """Gemerkte Seiten (services/seitencache.py) nicht von einem Test in den nächsten mitnehmen."""
-    from app.services import seitencache
+    from app.services import anmeldebremse, seitencache
     seitencache.ungueltig_machen()
+    anmeldebremse.zuruecksetzen()
     yield
 
 

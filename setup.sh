@@ -153,6 +153,8 @@ app_url() {
 
 # Backup = the app's own backup (database and uploads, in data/backups/, never cleaned up
 # automatically) plus .env and compose.yaml, tied together in backups/NAME-<time>.tar.gz.
+# "./setup.sh backup" puts the app's backup itself into the archive, so that this one file is
+# enough on another system; before an update or rollback the archive only names it.
 app_backup() {  # runs the backup tool in the running app, or in a one-off container
   $COMPOSE exec -T app python -m werkzeuge.backup "$@" 2>&1 \
     || $COMPOSE run --rm -T app python -m werkzeuge.backup "$@" 2>&1
@@ -165,7 +167,15 @@ backup_create() {
   file="backups/$1-$(date +%Y%m%d-%H%M%S).tar.gz"
   tmp=$(mktemp -d)
   cp .env compose.yaml "$tmp/" && printf '%s\n' "$inner" >"$tmp/app-backup"
-  tar czf "$file" -C "$tmp" .env compose.yaml app-backup || { rm -rf "$tmp" "$file"; return 1; }
+  set -- "$1" .env compose.yaml app-backup
+  if [ "$1" = "$APP_SLUG" ]; then
+    inner=$(basename "$inner")
+    cp "data/backups/$inner" "$tmp/" || { rm -rf "$tmp"; warn "Could not read data/backups/$inner."; return 1; }
+    set -- "$@" "$inner"
+  fi
+  shift
+  # the archive contains .env: never readable for others, not even while it is written
+  (umask 077 && tar czf "$file" -C "$tmp" "$@") || { rm -rf "$tmp" "$file"; return 1; }
   rm -rf "$tmp"
   chmod 600 "$file"
   printf '%s' "$file"
@@ -174,14 +184,19 @@ backup_restore() {  # the old release with the database from before the update
   tmp=$(mktemp -d)
   tar xzf "$1" -C "$tmp" || { rm -rf "$tmp"; return 1; }
   inner=$(cat "$tmp/app-backup")
-  if [ ! -e "data/backups/$(basename "$inner")" ]; then
+  name=$(basename "$inner")
+  if [ ! -e "data/backups/$name" ] && [ -e "$tmp/$name" ]; then
+    cp "$tmp/$name" data/backups/ || { rm -rf "$tmp"; return 1; }
+  fi
+  if [ ! -e "data/backups/$name" ]; then
     rm -rf "$tmp"; warn "The app backup $inner is missing in data/backups/."; return 1
   fi
   cp "$tmp/.env" .env && cp "$tmp/compose.yaml" compose.yaml
   rm -rf "$tmp"
   $COMPOSE pull "$SERVICE"
   $COMPOSE stop "$SERVICE"   # the old release does not start while the database is newer
-  $COMPOSE run --rm -T "$SERVICE" python -m werkzeuge.backup wiederherstellen "$inner" --ueberschreiben
+  $COMPOSE run --rm -T "$SERVICE" python -m werkzeuge.backup wiederherstellen "$inner" --ueberschreiben \
+    --ohne-sicherung   # cmd_rollback has just made one (older releases ignore the option)
 }
 # ================================================================ end of app configuration
 

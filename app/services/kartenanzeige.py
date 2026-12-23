@@ -146,6 +146,18 @@ def eindeutig_machen(anzeigen) -> None:
             a.zusatz = _ende(a.karte.kennung)
 
 
+def namen_fuer_person(anzeigen: list[Anzeige], fahrer_id: int) -> dict[int, str]:
+    """Eindeutige Namen „MSP · persönlich“ je Karten-ID aus Sicht einer Person. Dort heißen verschiedene Karten oft
+    gleich (zwei Karten desselben MSP am selben Fahrzeug): dann kommt das Ende der Kennung dazu, notfalls die ganze."""
+    def name(a: Anzeige, zusatz: str | None) -> str:
+        return f"{a.msp} · {a.relativ(fahrer_id)}{' …' + zusatz if zusatz else ''}"
+    namen = {a.karte.id: name(a, a.zusatz) for a in anzeigen}
+    for genauer in (lambda a: _ende(a.karte.kennung), lambda a: a.karte.kennung):
+        zaehler = Counter(namen.values())
+        namen |= {a.karte.id: name(a, genauer(a)) for a in anzeigen if zaehler[namen[a.karte.id]] > 1}
+    return namen
+
+
 def fuer_zeitraum(db: Session, karten, von: date, bis: date) -> dict[int, Anzeige]:
     """Anzeige je Karten-ID für einen Zeitraum; Hauptzuordnung = die mit den meisten Ladevorgängen darin."""
     karten = {k.id: k for k in karten if k is not None}

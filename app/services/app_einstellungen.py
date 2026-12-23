@@ -82,6 +82,7 @@ STANDARD = {
     # Reports: TLP-Kennzeichnung (Traffic Light Protocol 2.0) in der Fußzeile der PDFs; leer = keine
     "report_tlp": "",
     # automatischer Report-Versand (services/versand.py): an/aus, Tag des Folgemonats, Uhrzeit, was verschickt wird
+    "versand_pausiert": "",  # Zeitpunkt (ISO), seit dem der automatische Versand nach einer Wiederherstellung ruht
     "report_auto": "",
     "report_auto_tag": "5",
     "report_auto_uhrzeit": "08:00",
@@ -197,6 +198,7 @@ class AppEinstellungen:
     mail_absender_name: str = "Ladefalke"
     mail_antwort_an: str = ""
     report_tlp: str = ""  # Stufe aus TLP oder leer
+    versand_pausiert: str = ""  # ISO-Zeitpunkt der Wiederherstellung oder leer
     report_auto: bool = False
     report_auto_tag: int = 5
     report_auto_uhrzeit: str = "08:00"
@@ -292,6 +294,7 @@ def aus_werten(werte: dict[str, str]) -> AppEinstellungen:
         mail_benutzer=werte["mail_benutzer"], mail_passwort=werte["mail_passwort"], mail_absender=werte["mail_absender"],
         mail_absender_name=werte["mail_absender_name"], mail_antwort_an=werte["mail_antwort_an"],
         report_tlp=werte["report_tlp"] if werte["report_tlp"] in TLP else "",
+        versand_pausiert=werte["versand_pausiert"],
         report_auto=bool(werte["report_auto"]), report_auto_tag=min(28, max(1, int(werte["report_auto_tag"] or 5))),
         report_auto_uhrzeit=werte["report_auto_uhrzeit"] or "08:00", report_auto_fahrer=bool(werte["report_auto_fahrer"]),
         report_auto_zusammenfassung=bool(werte["report_auto_zusammenfassung"]),

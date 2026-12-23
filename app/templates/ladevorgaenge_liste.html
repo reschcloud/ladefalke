@@ -9,7 +9,7 @@ SPDX-License-Identifier: EUPL-1.2
 <div class="kopf tabellen-kopf">
   <p>
     {% if bereich %}<small>Im Kartenausschnitt:</small> {% endif %}<strong>{{ anzahl }}</strong> Vorgänge · <strong>{{ summe_kwh | zahl(0) }}</strong> kWh ·
-    <strong>{{ summe_kosten | geld }}</strong> Kosten
+    <strong>{% if summe_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ summe_kosten | geld }}</strong> Kosten
     {% if durchschnitt is not none %} · Ø {{ durchschnitt | zahl(2) }} €/kWh{% endif %}
     <br><small>Ohne Gebühren und Pauschalen.</small>
   </p>
@@ -41,7 +41,7 @@ SPDX-License-Identifier: EUPL-1.2
         aria-label="{{ v.land | landname }}">{{ (v.land | flagge) or v.land }}</span>{% else %}–{% endif %}</td>
       <td class="nowrap">{% if v.betreiber_id %}<a href="/ladevorgaenge?betreiber={{ v.betreiber_id | urlencode }}" title="Alle Ladevorgänge dieses CPO">{{ v.betreiber_id }}</a>{% else %}–{% endif %}</td>
       <td class="rechts">{% if v.kwh_geschaetzt %}<abbr class="geschaetzt" title="geschätzt">≈</abbr>&nbsp;{% endif %}{{ v.kwh | zahl(3) }}</td>
-      <td class="rechts">{{ v.kosten | geld }}</td>
+      <td class="rechts">{% if v.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ v.kosten | geld }}</td>
       <td class="rechts">{{ (v.kosten / v.kwh) | zahl(2) if v.kwh else "–" }}</td>
       <td class="stromart">
         {{- m.stromart(v.stromart) }}

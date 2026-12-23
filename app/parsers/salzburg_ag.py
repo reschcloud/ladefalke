@@ -144,7 +144,7 @@ def parsen_text(text: str) -> Ergebnis:
                         ladekosten_pos[karte] += betrag
                     else:
                         ergebnis.gebuehren.append(Gebuehr(
-                            m.group(1), betrag, kartenkennung=karte,
+                            m.group(1), betrag, kartenkennung=karte, rechnung=nr,
                             kartenbezeichnung=f"Salzburg AG {bezeichnungen.get(karte, karte)}",
                             zeitraum_von=zeitraum[0] if zeitraum else None,
                             zeitraum_bis=zeitraum[1] if zeitraum else None))
@@ -209,7 +209,9 @@ def parsen_text(text: str) -> Ergebnis:
             ergebnis.warnungen.append(f"Ladevorgang {v.start:%d.%m.%Y %H:%M}: Transaktionsnummer nicht gefunden.")
         v.standort = (v.standort or "")[:300] or None
     r = ergebnis.rechnung
-    r.nummer = ", ".join(nummern)[:100]
+    while len(", ".join(nummern)) > 100:  # Spaltenbreite: nur ganze Nummern (Gebühren tragen ihre eigene)
+        nummern.pop()
+    r.nummer = ", ".join(nummern)
     r.datum = max(daten) if daten else None
     r.summe_netto = netto_gesamt
     if zeitraeume:

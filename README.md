@@ -137,7 +137,8 @@ nicht beantwortet.
 
 **Hinter einem Reverse Proxy (Echtbetrieb, `TLS=aus`):** Die App spricht HTTP auf Port 8000; der Proxy übernimmt
 HTTPS und reicht `X-Forwarded-For`/`X-Forwarded-Proto` durch. `FORWARDED_ALLOW_IPS` auf die Adresse des Proxys
-setzen (Standard `*`), den Port in `compose.yaml` am besten nur an den Proxy bzw. `127.0.0.1` binden. Beispiel nginx:
+setzen (Standard `*` – damit kann ein Gerät, das die App direkt erreicht, eine falsche Adresse vortäuschen und die
+Anmeldebremse umgehen; ohne `X-Forwarded-For` gelten alle Zugriffe als eine Adresse), den Port in `compose.yaml` am besten nur an den Proxy bzw. `127.0.0.1` binden. Beispiel nginx:
 
 ```nginx
 location / {
@@ -179,7 +180,7 @@ Im Installationsordner:
 ./setup.sh status          # Container, Zustand, installierte und neueste Version
 ./setup.sh update [X.Y.Z]  # auf das neueste bzw. ein bestimmtes Release
 ./setup.sh rollback        # vorige Version mit den Daten von vor dem letzten Update
-./setup.sh backup          # Sicherung (App-Sicherung samt .env und compose.yaml) nach backups/
+./setup.sh backup          # vollständige Sicherung in einer Datei (Daten, .env, compose.yaml) nach backups/
 ./setup.sh help
 # Optionen: --yes (keine Rückfragen, z. B. per Cron), --no-start (nur einrichten)
 ```
@@ -312,6 +313,19 @@ vorkommen, hier aber fehlen oder einen anderen Stand haben. Deren Kopien legt es
 (`<datei>_parser/`); übernommen werden sie nur von Hand (nach `app/parsers/` kopieren, Image neu bauen) – Code aus
 einer Sicherung wird nie automatisch geladen. Ohne `--ueberschreiben` verweigert es das Einspielen in eine
 Datenbank, die schon Ladevorgänge enthält. Danach gelten die Benutzer:innen aus der Sicherung.
+
+Vor dem Einspielen sichert das Kommando den bisherigen Stand (`…-vorher.tar.gz`, wird nie automatisch gelöscht;
+`--ohne-sicherung` schaltet das ab). Schlägt das Einspielen fehl, bleiben Datenbank und Originaldateien, wie sie
+waren. Danach ist der **automatische Mail-Versand pausiert**, damit schon verschickte Reports nicht noch einmal
+hinausgehen: unter Einstellungen → „Versand fortsetzen“.
+
+**Alles in einer Datei:** `./setup.sh backup` legt `backups/ladefalke-<zeit>.tar.gz` an – mit App-Sicherung, `.env` und
+`compose.yaml`. Achtung: `.env` enthält alle Passwörter, auch das der Sicherung; die Datei also geschützt aufbewahren.
+Für einen Umzug auspacken (`tar xzf`), die enthaltene `ladefalke-backup-…` wie oben einspielen und `BACKUP_PASSWORT`
+aus der enthaltenen `.env` verwenden. Die Archive `pre-update-…` enthalten die App-Sicherung nicht, sie nennen sie nur.
+
+**Bestand prüfen:** `docker compose exec app python -m werkzeuge.importe_pruefen` sucht nach doppelt importierten
+Gebühren und Ladevorgängen sowie nach falsch gebuchten Positionen (liest nur, ändert nichts).
 
 ### Geodaten (Karte, Verortung der Ladeorte)
 

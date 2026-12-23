@@ -84,6 +84,7 @@ class Gebuehr:
     zeitraum_bis: date | None = None
     kennung_typ: KennungTyp = KennungTyp.kartennummer  # falls die Karte neu angelegt wird
     kartenbezeichnung: str | None = None  # Vorschlag, falls die Karte neu angelegt wird
+    rechnung: str | None = None  # Nummer der Teilrechnung, falls die Datei mehrere enthält
     ust_betrag: Decimal | None = None  # wie bei Vorgang
     ust_satz: Decimal | None = None
     ust_land: str | None = None
@@ -119,6 +120,11 @@ def ust_setzen(posten: list, satz: Decimal | None, land: str | None, summe: Deci
     for p, b in zip(posten, betraege):
         p.ust_land, p.ust_satz, p.ust_betrag = land, satz, b
     return warnung
+
+
+def nummern(text: str | None) -> set[str]:
+    """Einzelne Rechnungsnummern aus `Rechnung.nummer` (mehrere Teilrechnungen mit Komma getrennt)."""
+    return {n.strip() for n in (text or "").split(",") if n.strip()}
 
 
 @dataclass

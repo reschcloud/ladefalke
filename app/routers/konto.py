@@ -4,6 +4,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Form, Request
 from sqlalchemy.orm import Session
 
+from app import auth
 from app.db import get_db
 from app.formatierung import email_lesen
 from app.services import benutzer as benutzer_service
@@ -33,9 +34,10 @@ def passwort_aendern(request: Request, aktuell: str = Form(""), neu: str = Form(
         return _seite(request, {"aktuell": "Das bisherige Passwort stimmt nicht."}, 422)
     if fehler := benutzer_service.passwort_fehler(neu, wiederholung):
         return _seite(request, {"neu": fehler}, 422)
-    b.passwort_hash = benutzer_service.passwort_hash(neu)
+    benutzer_service.passwort_setzen(b, neu)
     db.commit()
-    meldung(request, "Passwort geändert.")
+    auth.sitzung_beginnen(request, b)  # diese Sitzung bleibt, alle anderen enden
+    meldung(request, "Passwort geändert. Andere Geräte sind damit abgemeldet.")
     return weiter("/konto")
 
 

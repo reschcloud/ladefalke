@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Ladeart, Ladevorgang
 from app.services.aufloesung import personen_filter, stichtag_spalte
+from app.services.kosten import ist_geschaetzt
 
 
 @dataclass
@@ -24,6 +25,7 @@ class Gesamt:
     letzte: datetime | None
     dc_minuten: int | None = None  # Ø Ladedauer DC (angesteckt), nur DC-Ladungen mit kWh
     dc_anzahl: int = 0
+    kosten_geschaetzt: bool = False  # geschätzte USt. in den Kosten (≈)
 
     @property
     def preis(self) -> Decimal | None:
@@ -39,12 +41,13 @@ def _summen(db: Session, *bedingungen) -> Gesamt:
     oeffentlich = case((Ladevorgang.ladeart == Ladeart.oeffentlich, Ladevorgang.kwh), else_=0)
     ist_dc = and_(Ladevorgang.stromart == "DC", Ladevorgang.kwh > 0)
     dc_dauer = case((ist_dc, func.extract("epoch", Ladevorgang.ende - Ladevorgang.start)), else_=None)
-    anzahl, kwh, kosten, kwh_oeff, geschaetzt, erste, letzte, dc_schnitt, dc_anzahl = db.execute(select(
+    anzahl, kwh, kosten, kwh_oeff, geschaetzt, erste, letzte, dc_schnitt, dc_anzahl, ust_ca = db.execute(select(
         func.count(), func.coalesce(func.sum(Ladevorgang.kwh), 0), func.coalesce(func.sum(Ladevorgang.kosten), 0),
         func.coalesce(func.sum(oeffentlich), 0), func.bool_or(Ladevorgang.kwh_geschaetzt), func.min(spalte),
-        func.max(spalte), func.avg(dc_dauer), func.count(dc_dauer)).where(*bedingungen)).one()
+        func.max(spalte), func.avg(dc_dauer), func.count(dc_dauer),
+        func.bool_or(ist_geschaetzt())).where(*bedingungen)).one()
     return Gesamt(anzahl, Decimal(kwh), Decimal(kosten), Decimal(kwh_oeff), bool(geschaetzt), erste, letzte,
-                  round(float(dc_schnitt) / 60) if dc_schnitt is not None else None, dc_anzahl)
+                  round(float(dc_schnitt) / 60) if dc_schnitt is not None else None, dc_anzahl, bool(ust_ca))
 
 
 def ladekarte(db: Session, karte_id: int) -> Gesamt:
@@ -72,8 +75,8 @@ def fahrzeug(db: Session, fahrzeug_id: int) -> Gesamt:
 
 def fahrer(db: Session, fahrer_id: int) -> Gesamt:
     """Ladungen, bei denen die Person gefahren ist (Regel wie überall: Karte der Person, sonst Fahrer:in des
-    Fahrzeugs am Stichtag; Poolfahrzeug zählt für jede)."""
-    return _summen(db, personen_filter([fahrer_id]))
+    Fahrzeugs am Stichtag; Poolfahrzeug ohne persönliche Karte zählt für niemanden, ADR 0007)."""
+    return _summen(db, personen_filter([fahrer_id], eindeutig=True))
 
 
 # ------------------------------------------------------------------ Ø Ladedauer DC (Dashboard, Auswertungen, Reports)
@@ -104,7 +107,7 @@ def ladedauer_dc(db: Session, z, fahrer_id: int | None = None,
     """Ø DC-Ladedauer im Zeitraum `z` – der Flotte, eines Fahrzeugs oder einer Person (dann mit Flottenschnitt)."""
     bedingungen = []
     if fahrer_id is not None:
-        bedingungen.append(personen_filter([fahrer_id]))
+        bedingungen.append(personen_filter([fahrer_id], eindeutig=True))
     if fahrzeug_id is not None:
         bedingungen.append(Ladevorgang.fahrzeug_id == fahrzeug_id)
     eigen, anzahl = _dc(db, z, *bedingungen)

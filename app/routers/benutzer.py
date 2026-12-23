@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
+from app import auth
 from app.formatierung import email_lesen
 from app.db import get_db
 from app.models import Benutzer
@@ -119,8 +120,10 @@ def passwort_setzen(request: Request, benutzer_id: int, passwort: str = Form("")
     if fehler := benutzer_service.passwort_fehler(passwort, wiederholung):
         return _formular(request, b, {"benutzername": b.benutzername, "name": b.name, "rolle": b.rolle,
                                       "aktiv": b.aktiv}, {"passwort": fehler}, 422)
-    b.passwort_hash = benutzer_service.passwort_hash(passwort)
+    benutzer_service.passwort_setzen(b, passwort)
     db.commit()
+    if b.id == request.state.benutzer.id:
+        auth.sitzung_beginnen(request, b)
     meldung(request, f"Neues Passwort für „{b.benutzername}“ gesetzt – bitte sicher weitergeben.")
     return weiter("/benutzer")
 

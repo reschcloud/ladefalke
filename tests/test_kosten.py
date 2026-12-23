@@ -150,3 +150,14 @@ def test_ust_nachtragen(angemeldet, db, daten, monkeypatch):
     assert (v.ust_betrag, v.ust_satz, v.kosten) == (D("1.00"), D(10), D(11))  # 0 % Vorsteuerabzug
     assert db.get(Ladevorgang, daten["v_ausland"].id).ust_land == "DE"  # vorhandene USt. unverändert
     assert "zuletzt am" in angemeldet.get("/einstellungen").text
+
+
+def test_geschaetzte_ust_gekennzeichnet(angemeldet, db, daten):
+    """≈ an Liste, Summe und Kennzahlen, sobald geschätzte USt. in den Kosten steckt; SQL und Python sind sich einig."""
+    alle = db.scalars(select(Ladevorgang)).all()
+    in_sql = set(db.scalars(select(Ladevorgang.id).where(kosten.ist_geschaetzt())))
+    k = kosten.kontext(db)
+    assert in_sql == {v.id for v in alle if v.kosten_geschaetzt}
+    assert in_sql == {v.id for v in alle if kosten.fuer_vorgang(k, v).geschaetzt_in_kosten}
+    seite = angemeldet.get(f"/ladevorgaenge?{SEP}").text
+    assert ('title="enthält geschätzte USt."' in seite) is bool(in_sql)

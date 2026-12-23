@@ -16,6 +16,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import schutz
 from app.config import heute
 from app.models import Fahrer, Fuehrerscheinkontrolle, RichtlinieFassung, RichtlinieKenntnisnahme, RichtlinieReset
 from app.services import protokoll
@@ -121,6 +122,8 @@ def fassung_hochladen(db: Session, dateiname: str, inhalt: bytes, bezeichnung: s
         raise NachweisFehler("Bitte die PDF-Datei der Fuhrparkrichtlinie auswählen.")
     if not inhalt.startswith(b"%PDF-"):
         raise NachweisFehler("Die Fuhrparkrichtlinie muss ein PDF sein.")
+    if fehler := schutz.zu_gross(inhalt):
+        raise NachweisFehler(fehler)
     if not bezeichnung:
         raise NachweisFehler("Bitte eine Bezeichnung angeben, z. B. „Fassung 3/2027“.")
     if gueltig_ab is None:
@@ -224,6 +227,10 @@ def bericht(db: Session, von: date, bis: date, e) -> Bericht:
         b.fassungen, b.resets, b.aktuelle_fassung = fassungen(db), resets(db), aktuelle_fassung(db)
     b.zeilen.sort(key=lambda z: (z.datum, z.fahrer.name.lower(), z.art))
     reset = letzter_reset(db) if b.richtlinie else None
+    # bestätigt ist die beim Eintragen gespeicherte Fassung – nicht die, die heute für das Datum gälte (eine später
+    # hochgeladene, rückdatierte Fassung hat niemand bestätigt)
+    letzte = {k.fahrer_id: k for k in db.scalars(select(RichtlinieKenntnisnahme).order_by(
+        RichtlinieKenntnisnahme.datum, RichtlinieKenntnisnahme.id))} if b.richtlinie else {}
     for f in db.scalars(select(Fahrer).where(Fahrer.aktiv).order_by(Fahrer.name, Fahrer.id)):
         s = Stand(f)
         if b.fuehrerschein:
@@ -233,8 +240,7 @@ def bericht(db: Session, von: date, bis: date, e) -> Bericht:
             n = naechste_kenntnisnahme(f, e, reset)
             s.naechste_kenntnisnahme = None if n == NIE else n
             s.stufe_kenntnisnahme = "" if n == NIE else einstufen(n, e.richtlinie_vorwarnung_tage)
-            if f.richtlinie_kenntnisnahme:
-                fassung = fassung_am(db, f.richtlinie_kenntnisnahme)
-                s.kenntnisnahme_fassung = fassung.bezeichnung if fassung else None
+            if (k := letzte.get(f.id)) is not None and k.fassung is not None:
+                s.kenntnisnahme_fassung = k.fassung.bezeichnung
         b.stand.append(s)
     return b

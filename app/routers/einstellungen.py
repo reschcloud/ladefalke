@@ -10,8 +10,9 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
+from starlette.datastructures import FormData
 
-from app import auth
+from app import auth, schutz
 from app.db import get_db
 from app.formatierung import anzahl as anzahl_text, datum, datum_lesen, decimal_lesen, email_lesen, zahl
 from app.config import einstellungen as konfiguration
@@ -47,6 +48,7 @@ def _anzeige(e: app_einstellungen.AppEinstellungen) -> dict:
         "plausibel_dc_max_kw": zahl(e.plausibel_dc_max_kw, 0),
         "schaetzung_ac_kw": zahl(e.schaetzung_ac_kw, 1), "schaetzung_dc_kw": zahl(e.schaetzung_dc_kw, 1),
         "schaetzung_obergrenze_kwh": zahl(e.schaetzung_obergrenze_kwh, 1),
+        "versand_pausiert": e.versand_pausiert,
         **{feld: str(getattr(e, feld)) for feld in GANZZAHLEN},
         **{feld: getattr(e, feld) for feld in FEATURES},
         "backup_zeitplan": e.backup_zeitplan, "backup_wochentag": str(e.backup_wochentag), "backup_uhrzeit": e.backup_uhrzeit,
@@ -381,6 +383,15 @@ def update_pruefen_jetzt(request: Request, db: Session = Depends(get_db)):
 
 # ------------------------------------------------------------------ Spritpreise (nur Admin)
 
+@router.post("/versand-fortsetzen", dependencies=[Depends(auth.admin_erforderlich)])
+def versand_fortsetzen(request: Request, db: Session = Depends(get_db)):
+    """Automatischen Versand nach dem Einspielen einer Sicherung wieder aufnehmen (services/versand.py)."""
+    app_einstellungen.speichern(db, {"versand_pausiert": ""})
+    db.commit()
+    meldung(request, "Automatischer Versand läuft wieder.")
+    return weiter("/einstellungen#reports")
+
+
 @router.post("/oil-bulletin/laden", dependencies=[Depends(auth.admin_erforderlich)])
 def oil_bulletin_laden(request: Request, db: Session = Depends(get_db)):
     """Spritpreise jetzt aus dem EU Weekly Oil Bulletin laden (Download)."""
@@ -394,13 +405,16 @@ def oil_bulletin_laden(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/oil-bulletin/hochladen", dependencies=[Depends(auth.admin_erforderlich)])
-async def oil_bulletin_hochladen(request: Request, db: Session = Depends(get_db)):
+def oil_bulletin_hochladen(request: Request, formular: FormData = Depends(schutz.formular_lesen),
+                           db: Session = Depends(get_db)):
     """Historien-Datei des Oil Bulletin hochladen (wenn der Download nicht geht oder abgeschaltet ist)."""
-    formular = await request.form()
     datei = formular.get("datei")
-    inhalt = await datei.read() if hasattr(datei, "read") else b""
+    inhalt = schutz.datei_lesen(datei)
     if not inhalt:
         meldung(request, "Bitte die Datei des Oil Bulletin auswählen.", "fehler")
+        return weiter("/einstellungen#tankkosten")
+    if zu_gross := schutz.zu_gross(inhalt):
+        meldung(request, zu_gross, "fehler")
         return weiter("/einstellungen#tankkosten")
     try:
         ergebnis = oil_bulletin.laden_und_uebernehmen(db, "datei", inhalt)
@@ -587,15 +601,15 @@ def richtlinie_datei(fassung_id: int, db: Session = Depends(get_db)):
     pfad = upload_verzeichnis() / fassung.datei_pfad
     if not pfad.exists():
         raise HTTPException(404, "Datei nicht mehr vorhanden")
-    return FileResponse(pfad, filename=fassung.dateiname, media_type="application/pdf", content_disposition_type="inline")
+    return schutz.datei_antwort(pfad, fassung.dateiname, True)
 
 
 @router.post("/richtlinie", dependencies=[Depends(auth.admin_erforderlich)])
-async def richtlinie_hochladen(request: Request, db: Session = Depends(get_db)):
+def richtlinie_hochladen(request: Request, formular: FormData = Depends(schutz.formular_lesen),
+                         db: Session = Depends(get_db)):
     """Neue Fassung hochladen; die Rückfrage „alle neu bestätigen?“ ist Pflicht (ja = zurücksetzen)."""
-    formular = await request.form()
     datei = formular.get("datei")
-    inhalt = await datei.read() if hasattr(datei, "read") else b""
+    inhalt = schutz.datei_lesen(datei)
     antwort = str(formular.get("zuruecksetzen", ""))
     try:
         fassung, anzahl = nachweise.fassung_hochladen(

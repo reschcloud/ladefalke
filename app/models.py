@@ -9,7 +9,7 @@ import enum
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import (Boolean, CheckConstraint, Date, DateTime, Enum, ForeignKey, Index, Numeric, String, Text,
+from sqlalchemy import (Boolean, CheckConstraint, Date, DateTime, Enum, ForeignKey, Index, Integer, Numeric, String, Text,
                         UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -379,6 +379,12 @@ class Ladevorgang(Base):
     ust_land: Mapped[str | None] = mapped_column(String(2))
     # tatsächliche Kosten = netto + nicht abziehbare USt. (services/kosten.py; beim Speichern berechnet)
     kosten: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+
+    @property
+    def kosten_geschaetzt(self) -> bool:
+        """Steckt geschätzte USt. in den Kosten (Rechnung ohne USt.-Angabe)? Dann ≈; als SQL: kosten.ist_geschaetzt."""
+        return self.ust_betrag is None and self.ust_land != "RC" and self.kosten is not None \
+            and self.kosten != self.kosten_netto
     standort: Mapped[str | None] = mapped_column(String(300))
     ladepunkt: Mapped[str | None] = mapped_column(String(100))  # wie in der Datei (EVSE-ID oder Wallbox-Nummer)
     evse_id: Mapped[str | None] = mapped_column(String(60))  # normiert, z. B. „AT*MER*E000001*02“ (services/evse.py)
@@ -473,6 +479,8 @@ class Benutzer(Base):
     fristen_abo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     rolle: Mapped[str] = mapped_column(String(10))
     passwort_hash: Mapped[str] = mapped_column(String(300))
+    # steht auch im Sitzungs-Cookie; ein neues Passwort zählt ihn hoch und beendet so alle Sitzungen (Migration 0046)
+    sitzungsstand: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     aktiv: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     theme: Mapped[str] = mapped_column(String(10), default="auto", server_default="auto")
     # vorausgewählter Zeitraum (Dashboard, Auswertungen, Reports), Migration 0030

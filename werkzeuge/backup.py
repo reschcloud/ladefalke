@@ -5,9 +5,11 @@
     docker compose exec app python -m werkzeuge.backup erstellen
     docker compose exec app python -m werkzeuge.backup liste
     docker compose exec -it app python -m werkzeuge.backup wiederherstellen /data/backups/<datei> [--ueberschreiben]
+        [--ohne-sicherung]
     python -m werkzeuge.backup vor-update   (start.sh: Sicherung, wenn Migrationen anstehen)
 
-Wiederherstellen ersetzt Datenbank und Originaldateien. Verschlüsselte Sicherungen: Passwort aus BACKUP_PASSWORT
+Wiederherstellen ersetzt Datenbank und Originaldateien; der bisherige Stand wird vorher gesichert (nicht mit
+--ohne-sicherung), der automatische Mail-Versand ruht danach, bis ein Admin ihn fortsetzt. Verschlüsselte Sicherungen: Passwort aus BACKUP_PASSWORT
 oder Eingabe (dafür `-it`). Danach die App neu starten: docker compose restart app.
 """
 import getpass
@@ -44,7 +46,8 @@ def main(argumente: list[str]) -> int:
             passwort = None
             if backup.ist_verschluesselt(pfad):
                 passwort = einstellungen().backup_passwort or getpass.getpass("Passwort der Sicherung: ")
-            for zeile in backup.wiederherstellen(pfad, passwort, ueberschreiben="--ueberschreiben" in argumente):
+            for zeile in backup.wiederherstellen(pfad, passwort, ueberschreiben="--ueberschreiben" in argumente,
+                                                 vorher_sichern="--ohne-sicherung" not in argumente):
                 print(zeile)
     except backup.BackupFehler as e:
         print(f"Fehler: {e}")

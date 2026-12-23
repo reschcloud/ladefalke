@@ -11,9 +11,10 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
+from app import schutz
 from app.config import einstellungen
 from app.formatierung import anzahl as anzahl_text, datum, geld, wurde
 from app.models import (Fahrer, Fahrzeug, Gebuehr, Import, ImportStatus, KennungTyp, Ladeart, Ladekarte, Ladeort, Ladevorgang,
@@ -39,6 +40,12 @@ class BereitsImportiert(ImportFehler):
     def __init__(self, text: str, import_: "Import"):
         super().__init__(text)
         self.import_ = import_
+
+
+def sperren(db: Session) -> None:
+    """Import-Änderungen nacheinander ausführen (bis zum Commit): Zwei gleichzeitige Bestätigungen würden sonst
+    dieselben Vorgänge und Gebühren jeweils noch nicht sehen und doppelt schreiben."""
+    db.execute(text("SELECT pg_advisory_xact_lock(4712)"))
 
 
 def upload_verzeichnis() -> Path:
@@ -86,6 +93,11 @@ def _strompreis_vorbelegung(msp: Msp | None, parser_key: str | None, ladeart: La
 def hochladen(db: Session, dateiname: str, inhalt: bytes) -> Import:
     if not inhalt:
         raise ImportFehler("Die Datei ist leer.")
+    if fehler := schutz.zu_gross(inhalt):
+        raise ImportFehler(fehler)
+    if not inhalt.startswith(b"%PDF-") and not (dateiname.lower().endswith(".csv") and schutz.ist_text(inhalt)):
+        raise ImportFehler("Nur PDF- und CSV-Dateien lassen sich importieren.")
+    sperren(db)
     datei_hash = hashlib.sha256(inhalt).hexdigest()
     if fertig := db.scalar(select(Import).where(Import.datei_hash == datei_hash,
                                                 Import.status == ImportStatus.abgeschlossen)):
@@ -215,9 +227,25 @@ def _ist_duplikat(db: Session, msp_id: int | None, v: basis.Vorgang, karte: Lade
     else:
         # ohne kWh: geschätzte kWh hängen vom Fahrzeug ab und können sich später ändern
         q = q.where(Ladevorgang.start == v.start, Ladevorgang.ende == v.ende)
-        q = q.where(Ladevorgang.ladekarte_id == karte.id if karte else
-                    Ladevorgang.roh_kartenkennung == v.kartenkennung)
+        # mit „ignorieren“ importierte Vorgänge haben keine Karte, auch wenn sie inzwischen angelegt ist
+        roh = Ladevorgang.roh_kartenkennung == v.kartenkennung
+        q = q.where(or_(Ladevorgang.ladekarte_id == karte.id, and_(Ladevorgang.ladekarte_id.is_(None), roh))
+                    if karte else roh)
     return db.scalar(q.limit(1)) is not None
+
+
+def _frueher_importiert(db: Session, imp: Import, nummern: set[str]) -> dict[str, Import]:
+    """Rechnungsnummer → früherer Import desselben MSP. Ein PDF kann mehrere Teilrechnungen enthalten (Salzburg AG:
+    „60000002, 60000003“) – verglichen wird jede Nummer einzeln."""
+    if not nummern or not imp.msp_id:
+        return {}
+    ergebnis = {}
+    for frueher in db.scalars(select(Import).where(
+            Import.msp_id == imp.msp_id, Import.rechnungsnummer.is_not(None),
+            Import.status == ImportStatus.abgeschlossen, Import.id != imp.id).order_by(Import.id)):
+        for nummer in nummern & basis.nummern(frueher.rechnungsnummer):
+            ergebnis.setdefault(nummer, frueher)
+    return ergebnis
 
 
 def vorschau_berechnen(db: Session, imp: Import) -> Vorschau:
@@ -296,9 +324,8 @@ def vorschau_berechnen(db: Session, imp: Import) -> Vorschau:
                     (kartenperson, fahrzeug)
 
     r = ergebnis.rechnung
-    frueher = db.scalar(select(Import).where(
-        Import.msp_id == imp.msp_id, Import.rechnungsnummer == r.nummer, Import.status == ImportStatus.abgeschlossen,
-        Import.id != imp.id)) if r.nummer and imp.msp_id else None
+    nummern = basis.nummern(r.nummer)
+    frueher = _frueher_importiert(db, imp, nummern | {g.rechnung for g in ergebnis.gebuehren if g.rechnung})
     for g in ergebnis.gebuehren:
         if g.kartenkennung and g.kartenkennung not in karten:
             # Karte nur mit Gebühr (z. B. Grundgebühr ohne Ladevorgang) – ebenfalls zum Anlegen anbieten
@@ -308,7 +335,7 @@ def vorschau_berechnen(db: Session, imp: Import) -> Vorschau:
                 karte=_karte_finden(db, imp.msp_id, g.kartenkennung, None))
         karte = (karten[g.kartenkennung].karte if g.kartenkennung
                  else _karte_finden(db, imp.msp_id, None, g.vertragsnummer))
-        vs.gebuehren.append(GebuehrVorschau(g=g, karte=karte, duplikat=frueher is not None))
+        vs.gebuehren.append(GebuehrVorschau(g=g, karte=karte, duplikat=bool(frueher.keys() & ({g.rechnung} if g.rechnung else nummern))))
     vs.karten = sorted(karten.values(), key=lambda k: (k.karte is not None, k.kennung.lower()))
 
     # ---------------------------------------------------------------- Plausibilität
@@ -321,8 +348,8 @@ def vorschau_berechnen(db: Session, imp: Import) -> Vorschau:
             sum((x.g.betrag_netto for x in vs.gebuehren), Decimal(0))
         if abs(positionen - r.summe_netto) > Decimal("0.01"):
             vs.warnungen.append(f"Summe der Positionen {positionen} € ≠ Rechnungssumme netto {r.summe_netto} €.")
-    if frueher is not None:
-        vs.warnungen.append(f"Rechnung {r.nummer} wurde bereits mit der Datei {frueher.dateiname} importiert (andere "
+    for nummer, alt in sorted(frueher.items()):
+        vs.warnungen.append(f"Rechnung {nummer} wurde bereits mit der Datei {alt.dateiname} importiert (andere "
                             "Datei, z. B. PDF statt CSV): ihre Gebühren werden übersprungen, Ladevorgänge nur "
                             "übernommen, soweit sie noch fehlen.")
     return vs

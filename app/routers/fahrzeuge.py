@@ -211,10 +211,10 @@ async def _maut_formular(request: Request) -> dict:
 
 
 @router.post("/neu")
-async def neu(request: Request, kennzeichen: str = Form(""), modell: str = Form(""), notiz: str = Form(""),
-              aktiv: str | None = Form(None), leasing_beginn: str = Form(""), leasing_ende: str = Form(""),
-              db: Session = Depends(get_db)):
-    werte = _werte(kennzeichen, modell, notiz, aktiv, leasing_beginn, leasing_ende, await _maut_formular(request))
+def neu(request: Request, kennzeichen: str = Form(""), modell: str = Form(""), notiz: str = Form(""),
+        aktiv: str | None = Form(None), leasing_beginn: str = Form(""), leasing_ende: str = Form(""),
+        maut: dict = Depends(_maut_formular), db: Session = Depends(get_db)):
+    werte = _werte(kennzeichen, modell, notiz, aktiv, leasing_beginn, leasing_ende, maut)
     fehler = _pruefen(db, werte, None)
     daten = _daten(db, werte, fehler)
     if fehler:
@@ -234,11 +234,11 @@ def detail(request: Request, fahrzeug_id: int, ab: str = "", bis: str = "", db: 
 
 
 @router.post("/{fahrzeug_id}")
-async def bearbeiten(request: Request, fahrzeug_id: int, kennzeichen: str = Form(""), modell: str = Form(""),
-                     notiz: str = Form(""), aktiv: str | None = Form(None), leasing_beginn: str = Form(""),
-                     leasing_ende: str = Form(""), db: Session = Depends(get_db)):
+def bearbeiten(request: Request, fahrzeug_id: int, kennzeichen: str = Form(""), modell: str = Form(""),
+               notiz: str = Form(""), aktiv: str | None = Form(None), leasing_beginn: str = Form(""),
+               leasing_ende: str = Form(""), maut: dict = Depends(_maut_formular), db: Session = Depends(get_db)):
     fz = _laden(db, fahrzeug_id)
-    werte = _werte(kennzeichen, modell, notiz, aktiv, leasing_beginn, leasing_ende, await _maut_formular(request))
+    werte = _werte(kennzeichen, modell, notiz, aktiv, leasing_beginn, leasing_ende, maut)
     fehler = _pruefen(db, werte, fz.id)
     daten = _daten(db, werte, fehler)
     if fehler:

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import event, select, update
+from sqlalchemy import and_, event, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Gebuehr, Ladeart, Ladevorgang, Steuersatz
@@ -84,6 +84,12 @@ def berechnen(k: Kontext, netto: Decimal, ust_betrag: Decimal | None, ust_satz: 
     wirksam = abzug if ust_land == k.firmenland else Decimal(0)
     kosten = _cent(netto + ust * (1 - wirksam / 100))
     return Ergebnis(kosten, ust, satz, ust_land, geschaetzt and bool(ust), wirksam)
+
+
+def ist_geschaetzt():
+    """SQL-Bedingung wie `Ladevorgang.kosten_geschaetzt`: geschätzte USt. erhöht die Kosten."""
+    return and_(Ladevorgang.ust_betrag.is_(None), Ladevorgang.ust_land.is_distinct_from(REVERSE_CHARGE),
+                Ladevorgang.kosten != Ladevorgang.kosten_netto)
 
 
 def fuer_vorgang(k: Kontext, v: Ladevorgang) -> Ergebnis:

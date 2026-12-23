@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth
+from app import auth, schutz
 from app.config import einstellungen
 from app.db import get_db
 from app.services import aktualisierung, aufloesung, backup, fristen_mail, geodaten, hostinfo, kosten, neuschaetzung, offen, oil_bulletin, parser_verwaltung, protokoll, syslog, ust_nachtrag, versand  # noqa: F401  (kosten, neuschaetzung, protokoll: Ereignisse beim Speichern)
@@ -54,6 +54,7 @@ async def lebenszyklus(_app: FastAPI):
 
 
 app = FastAPI(title="Ladefalke", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lebenszyklus)
+app.add_middleware(schutz.AnfrageGrenze)  # innerhalb der Sitzung: Grenze hängt an der Anmeldung
 app.add_middleware(SessionMiddleware, secret_key=einstellungen().secret_key,
                    session_cookie="ladekosten_session", max_age=12 * 3600, same_site="lax",
                    https_only=einstellungen().cookie_secure)
@@ -62,8 +63,10 @@ app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 @app.middleware("http")
 async def download_signal(request, call_next):
     """Downloads mit „download_kennung“ (PDF-Reports, base.html): Cookie mit der Kennung setzen, sobald die Datei
-    fertig ist – das Skript blendet dann die Lade-Animation aus. Nur Buchstaben und Ziffern."""
+    fertig ist – das Skript blendet dann die Lade-Animation aus. Nur Buchstaben und Ziffern. Dazu die
+    Sicherheits-Header (schutz.py)."""
     antwort = await call_next(request)
+    schutz.kopfzeilen_setzen(antwort)
     kennung = request.query_params.get("download_kennung", "")
     if kennung.isalnum() and len(kennung) <= 16 and "attachment" in antwort.headers.get("content-disposition", ""):
         antwort.set_cookie("ladefalke_download", kennung, max_age=60, path="/", samesite="lax", httponly=False,

@@ -8,23 +8,21 @@ nicht gelesen; Anzeige unter /import/pauschalen/{id}/datei.
 Teil der Import-Seite: die Übersicht steht dort im Abschnitt „Pauschalen“ (`uebersicht`), Anlegen und Bearbeiten
 unter /import/pauschalen/…; die frühere Adresse /pauschalen leitet dorthin um.
 """
-import mimetypes
 from decimal import Decimal
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import extract, select
 from sqlalchemy.orm import Session
 
+from app import schutz
 from app.config import heute
 from app.db import get_db
 from app.formatierung import decimal_lesen, monat_lesen, zahl
 from app.models import Ladeart, Pauschale
 from app.services.importe import datei_ablegen, datei_frei, upload_verzeichnis
 from app.web import meldung, render, weiter
-
-DATEI_MAX = 20 * 1024 * 1024  # Bytes – Rechnungs-PDFs sind weit kleiner
 
 router = APIRouter(prefix="/import/pauschalen")
 alt = APIRouter()  # frühere Adresse (Lesezeichen)
@@ -81,13 +79,13 @@ def _pruefen(db: Session, werte: dict, pauschale_id: int | None) -> tuple[dict, 
     return fehler, daten
 
 
-async def _pdf_lesen(datei: UploadFile | None, fehler: dict) -> tuple[str, bytes] | None:
+def _pdf_lesen(datei: UploadFile | None, fehler: dict) -> tuple[str, bytes] | None:
     """Hochgeladene PDF (Name, Inhalt) oder None, wenn keine gewählt; ungültige Dateien als Fehler."""
     if datei is None or not datei.filename:
         return None
-    inhalt = await datei.read(DATEI_MAX + 1)
-    if len(inhalt) > DATEI_MAX:
-        fehler["datei"] = "Die Datei ist zu groß (höchstens 20 MB)."
+    inhalt = schutz.datei_lesen(datei)
+    if zu_gross := schutz.zu_gross(inhalt):
+        fehler["datei"] = zu_gross
     elif not inhalt.startswith(b"%PDF-"):
         fehler["datei"] = "Bitte eine PDF-Datei wählen."
     else:
@@ -146,13 +144,13 @@ def neu_formular(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/neu")
-async def neu(request: Request, monat: str = Form(""), bezeichnung: str = Form(""), kwh: str = Form(""),
-              betrag_netto: str = Form(""), anzahl: str = Form(""), ladeart: str = Form("privat"),
-              notiz: str = Form(""), datei: UploadFile | None = File(None), db: Session = Depends(get_db)):
+def neu(request: Request, monat: str = Form(""), bezeichnung: str = Form(""), kwh: str = Form(""),
+        betrag_netto: str = Form(""), anzahl: str = Form(""), ladeart: str = Form("privat"),
+        notiz: str = Form(""), datei: UploadFile | None = File(None), db: Session = Depends(get_db)):
     werte = {"monat": monat, "bezeichnung": bezeichnung, "kwh": kwh, "betrag_netto": betrag_netto,
              "anzahl": anzahl, "ladeart": ladeart, "notiz": notiz}
     fehler, daten = _pruefen(db, werte, None)
-    pdf = await _pdf_lesen(datei, fehler)
+    pdf = _pdf_lesen(datei, fehler)
     if fehler:
         return _formular(request, None, werte, _datei_hinweis(fehler, pdf), 422, _bisherige_bezeichnungen(db))
     p = Pauschale(**daten)
@@ -177,9 +175,7 @@ def datei_anzeigen(pauschale_id: int, db: Session = Depends(get_db)):
     pfad = upload_verzeichnis() / p.datei_pfad if p.datei_pfad else None
     if pfad is None or not pfad.exists():
         raise HTTPException(404, "Keine Rechnung hinterlegt")
-    return FileResponse(pfad, filename=p.datei_name or "rechnung.pdf",
-                        media_type=mimetypes.guess_type(p.datei_name or "x.pdf")[0] or "application/pdf",
-                        content_disposition_type="inline")
+    return schutz.datei_antwort(pfad, p.datei_name or "rechnung.pdf", True)
 
 
 @router.get("/{pauschale_id}/vorschaubild")
@@ -210,15 +206,15 @@ def bearbeiten_formular(request: Request, pauschale_id: int, db: Session = Depen
 
 
 @router.post("/{pauschale_id}")
-async def bearbeiten(request: Request, pauschale_id: int, monat: str = Form(""), bezeichnung: str = Form(""),
-                     kwh: str = Form(""), betrag_netto: str = Form(""), anzahl: str = Form(""),
-                     ladeart: str = Form("privat"), notiz: str = Form(""), datei: UploadFile | None = File(None),
-                     datei_entfernen: str = Form(""), db: Session = Depends(get_db)):
+def bearbeiten(request: Request, pauschale_id: int, monat: str = Form(""), bezeichnung: str = Form(""),
+               kwh: str = Form(""), betrag_netto: str = Form(""), anzahl: str = Form(""),
+               ladeart: str = Form("privat"), notiz: str = Form(""), datei: UploadFile | None = File(None),
+               datei_entfernen: str = Form(""), db: Session = Depends(get_db)):
     p = _laden(db, pauschale_id)
     werte = {"monat": monat, "bezeichnung": bezeichnung, "kwh": kwh, "betrag_netto": betrag_netto,
              "anzahl": anzahl, "ladeart": ladeart, "notiz": notiz}
     fehler, daten = _pruefen(db, werte, p.id)
-    pdf = await _pdf_lesen(datei, fehler)
+    pdf = _pdf_lesen(datei, fehler)
     if fehler:
         return _formular(request, p, werte, _datei_hinweis(fehler, pdf), 422, _bisherige_bezeichnungen(db))
     for feld, wert in daten.items():

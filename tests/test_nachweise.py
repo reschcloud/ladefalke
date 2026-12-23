@@ -191,3 +191,15 @@ def test_nachweis_direkt_in_den_aufgaben(angemeldet, db, ablage):
     assert angemeldet.post(f"/aufgaben/nachweis/unbekannt/{f.id}").status_code == 404
     app_einstellungen.speichern(db, {"feature_fuehrerschein": "", "feature_richtlinie": ""})
     assert angemeldet.post(f"/aufgaben/nachweis/kontrolle/{f.id}").status_code == 404
+
+
+def test_stand_zeigt_bestaetigte_fassung(angemeldet, db, ablage):
+    """Eine später hochgeladene, rückdatierte Fassung gilt nicht als bestätigt."""
+    app_einstellungen.speichern(db, {"feature_richtlinie": "1"})
+    tag = heute()
+    f = _person(db, "Fassung Fritz")
+    _hochladen(angemeldet, "Alt", "nein", tag - timedelta(days=100))
+    nachweise.kenntnisnahme_eintragen(db, f, tag - timedelta(days=5))
+    _hochladen(angemeldet, "Neu", "nein", tag - timedelta(days=10), PDF + b"neu")
+    b = nachweise.bericht(db, tag - timedelta(days=30), tag, app_einstellungen.laden(db))
+    assert next(s for s in b.stand if s.fahrer.id == f.id).kenntnisnahme_fassung == "Alt"

@@ -42,3 +42,5 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0032](0032-update-check.md) | Update check: daily, only releases with an image, switchable in the UI and in .env | accepted | 09.12.2026 |
 | [0033](0033-design-principles.md) | Follow the shared design principles, with Pico.css as the base | accepted | 09.12.2026 |
 | [0034](0034-evidence-log-and-policy-versions.md) | Licence checks and fleet policy acknowledgements as an evidence log, resets as events | accepted | 10.12.2026 |
+| [0035](0035-http-protection-and-sessions.md) | Protect uploads, responses and logins inside the app, sessions end with the password | accepted | 23.12.2026 |
+| [0036](0036-restore-atomic-self-contained-backup.md) | Restore atomically, pause mail afterwards, and make `setup.sh backup` self-contained (amends 0031) | accepted | 23.12.2026 |

@@ -7,8 +7,10 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from starlette.datastructures import FormData
 
 from app.formatierung import datei_praefix
+from app import schutz
 from app.db import get_db
 from app.models import Benutzer, Fahrer
 from app.routers.auswertungen import zeitraum_navigation
@@ -49,7 +51,7 @@ def seite(request: Request, art: str = Depends(art_vorgabe), jahr: str = "", nr:
     from app.services import sparpotenzial
     return render(request, "reports.html", {"a": a, "personen": personen, "hervor": hervor, "ohne": ohne,
                                             "sp": sparpotenzial.berechnen(db, a),
-                                            "tlp": tlp, "tlp_bedeutung": TLP[tlp][0] if tlp else "",
+                                            "versand_pausiert": e.versand_pausiert, "tlp": tlp, "tlp_bedeutung": TLP[tlp][0] if tlp else "",
                                             "mail_fehlt": mail.konfiguration(db).fehlt, "zuletzt": zuletzt,
                                             "zuletzt_je": zuletzt_je, "zuletzt_adressen": versand.zuletzt_adressen(db),
                                             "benutzer": benutzer, "protokoll": versand.protokoll(db),
@@ -195,12 +197,12 @@ def _senden(request: Request, db: Session, z, ausfuehren, was: str, anker: str):
 
 
 @router.post("/fahrer/senden")
-async def fahrer_senden(request: Request, art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "",
-                        bis: str = "", db: Session = Depends(get_db)):
+def fahrer_senden(request: Request, art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "",
+                  bis: str = "", formular: FormData = Depends(schutz.formular_lesen),
+                  db: Session = Depends(get_db)):
     """Versanddialog Fahrer:innen-Reports: an die angehakten Personen (nur an deren eigene Adresse), auf Wunsch je
     Report eine Kopie an die angemeldete Benutzer:in."""
     z = _zeitraum(db, art, jahr, nr, von, bis)
-    formular = await request.form()
     ids = [int(x) for x in formular.getlist("fahrer_id") if str(x).isdigit()]
     if not ids:
         meldung(request, "Bitte mindestens eine Fahrer:in auswählen.", "fehler")
@@ -213,15 +215,15 @@ async def fahrer_senden(request: Request, art: str = Depends(art_vorgabe), jahr:
 
 
 @router.post("/{report}/senden")
-async def report_senden(request: Request, report: str, art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "",
-                        bis: str = "", db: Session = Depends(get_db)):
+def report_senden(request: Request, report: str, art: str = Depends(art_vorgabe), jahr: str = "", nr: str = "", von: str = "",
+                  bis: str = "", formular: FormData = Depends(schutz.formular_lesen),
+                  db: Session = Depends(get_db)):
     """Versanddialog: Report (zusammenfassung, karten_cpo, sparmassnahmen, flottenbilanz, nachweise, aufgaben, zuordnungen) einmalig an ausgewählte
     Benutzer:innen und frei eingegebene Adressen."""
     if report not in versand.TITEL or report == "fahrer":
         raise HTTPException(404, "Unbekannter Report")
     z = _zeitraum(db, art, jahr, nr, von, bis)
     anker = "#" + {"karten_cpo": "karten-cpo", "aufgaben": "offene-aufgaben"}.get(report, report)
-    formular = await request.form()
     ids = [int(x) for x in formular.getlist("benutzer_id") if str(x).isdigit()]
     adressen, ungueltig = versand.adressen_lesen(str(formular.get("adressen", "")))
     if ungueltig:

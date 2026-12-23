@@ -229,13 +229,13 @@ def fahrer(db: Session, z: Zeitraum, fahrer_id: int, g: Grundlage | None = None)
         vorher.append((vz, alt.summe if alt else FahrerZeile(person).summe))
     spalte = Ladevorgang.start
     eigene_orte = karte.aus_bedingungen(db, [and_(Ladevorgang.ladeart == Ladeart.oeffentlich, zeitbedingung(spalte, z)),
-                                             personen_filter([fahrer_id])])
+                                             personen_filter([fahrer_id], eindeutig=True)])
     return _pdf("reports/fahrer.html", z=z, zeile=zeile, person=person, vergleich=vergleichen(zeile.summe, vorher),
                 sortiert=lambda d, n=None: sorted(d.items(), key=lambda e: -e[1].kosten)[:n],
                 dia=diagramme, heatmap=_heatmap(eigene_orte),
                 flottenschnitt=flotte, dc=_ladedauer_dc(db, z, fahrer_id), tlp=einst.report_tlp, schnitt=a.schnitt(zeile),
                 dc_oeffentlich=diagramme.dc_oeffentlich(db, z,
-                                                        personen_filter([fahrer_id])),
+                                                        personen_filter([fahrer_id], eindeutig=True)),
                 gegen_flotte=(zeile.summe.preis / flotte - 1) if flotte and zeile.summe.preis is not None else None,
                 rang=oeffentlich.rang(fahrer_id) if oeffentlich else None, topliste=oeffentlich,
                 msp_verteilung=diagramme.aus_summen(list(zeile.msp.items())),

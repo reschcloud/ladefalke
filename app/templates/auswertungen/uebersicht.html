@@ -25,7 +25,7 @@ SPDX-License-Identifier: EUPL-1.2
 {% macro summenzellen(s) %}
   <td class="rechts" data-wert="{{ s.anzahl }}">{{ s.anzahl }}</td>
   <td class="rechts" data-wert="{{ s.kwh }}">{{ b.geschaetzt_hinweis(s) }}{{ s.kwh | zahl(0) }}</td>
-  <td class="rechts" data-wert="{{ s.kosten }}">{{ s.kosten | geld }}{% if s.gebuehren %}<br><small>inkl. {{ s.gebuehren | geld }} Gebühren</small>{% endif %}</td>
+  <td class="rechts" data-wert="{{ s.kosten }}">{% if s.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ s.kosten | geld }}{% if s.gebuehren %}<br><small>inkl. {{ s.gebuehren | geld }} Gebühren</small>{% endif %}</td>
   <td class="rechts" data-wert="{{ s.preis if s.preis is not none else '' }}">{{ s.preis | zahl(2) if s.preis is not none else "–" }}</td>
 {% endmacro %}
 
@@ -85,7 +85,7 @@ SPDX-License-Identifier: EUPL-1.2
         {% for p in d.nur_personen[:5] %}
           <li><span class="name">{{ m.symbol("person", "Person") }} <a href="/auswertungen/fahrer/{{ p.fahrer.id }}?{{ parameter }}">{{ p.name }}</a></span>
             <strong class="preis" title="Ø €/kWh">{{ p.summe.preis | zahl(2) if p.summe.preis is not none else "–" }} €/kWh</strong>
-            <span class="betrag">{{ p.summe.kosten | geld }}</span>
+            <span class="betrag">{% if p.summe.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ p.summe.kosten | geld }}</span>
             <span class="karten">{% for k, ks in p.karten_liste %}<span class="karten-chip" title="{{ ks.kosten | geld }}, Ø {{ ks.preis | zahl(2) if ks.preis is not none else '–' }} €/kWh">
               {%- if k %}{% set ka = a.karte(k) %}{{ ka.relativ(p.fahrer.id) if ka else (k.bezeichnung or k.kennung) }}{% if ka and ka.zusatz %} …{{ ka.zusatz }}{% endif %} <small>{{ k.msp.name }}</small>{% else %}ohne Karte{% endif %}</span>{% endfor %}</span></li>
         {% endfor %}
@@ -177,7 +177,7 @@ SPDX-License-Identifier: EUPL-1.2
           <td>{{ m.karte(a.karte(k.karte), k.karte) }}</td>
           <td class="rechts">{{ k.summe.anzahl }}</td>
           <td class="rechts">{{ k.summe.kwh | zahl(0) }}</td>
-          <td class="rechts">{{ k.summe.kosten | geld }}{% if k.summe.gebuehren %}<br><small>inkl. {{ k.summe.gebuehren | geld }} Gebühren</small>{% endif %}</td>
+          <td class="rechts">{% if k.summe.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ k.summe.kosten | geld }}{% if k.summe.gebuehren %}<br><small>inkl. {{ k.summe.gebuehren | geld }} Gebühren</small>{% endif %}</td>
         </tr>
       {% else %}
         <tr><td colspan="{{ 5 if mit_rang else 4 }}">Keine.</td></tr>

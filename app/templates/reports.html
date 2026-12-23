@@ -65,6 +65,8 @@ SPDX-License-Identifier: EUPL-1.2
 {% endmacro %}
 {% set p = parameter %}
 <h1>Reports</h1>
+{% if versand_pausiert %}<p class="meldung meldung-warnung">{{ icon("warnung") }} Der automatische Versand ist seit dem
+  Einspielen einer Sicherung pausiert – fortsetzen unter <a href="/einstellungen">Einstellungen</a>.</p>{% endif %}
 {{ b.zeitraumwahl(a, zurueck, vor, arten, arten_links, basis, teile=teile, jahre=jahre,
                   versteckt=[("fahrer", hervor)] if hervor else []) }}
 <p><small>PDF-Reports für {{ a.zeitraum.label }} ({{ a.zeitraum.von | datum }} – {{ a.zeitraum.bis | datum }}),
@@ -187,7 +189,7 @@ SPDX-License-Identifier: EUPL-1.2
       <tr id="fahrer-{{ f.id }}"{% if f.id == hervor %} class="hervorgehoben"{% endif %}>
         <td><a href="/auswertungen/fahrer/{{ f.id }}?{{ p }}">{{ f.name }}</a></td>
         <td class="rechts">{{ zl.summe.anzahl }}</td><td class="rechts">{{ zl.summe.kwh | zahl(0) }}</td>
-        <td class="rechts">{{ zl.summe.kosten | geld }}</td>
+        <td class="rechts">{% if zl.summe.kosten_geschaetzt %}<abbr class="geschaetzt" title="enthält geschätzte USt.">≈</abbr>&nbsp;{% endif %}{{ zl.summe.kosten | geld }}</td>
         <td class="rechts">{{ zl.summe.preis | zahl(2) if zl.summe.preis is not none else "–" }}</td>
         <td>{% if f.email %}<span title="{{ f.email }}">{{ icon("email") }}</span>{% else %}<a href="/stammdaten/fahrer/{{ f.id }}" title="Keine E-Mail-Adresse. Bitte bei der Person eintragen."><small>fehlt</small></a>{% endif %}</td>
         <td>{% if z %}<small title="{{ 'automatisch' if z.ausgeloest == 'automatisch' else 'manuell' }} an {{ z.an }}">{{ z.gesendet_am.strftime("%d.%m.%Y") }}</small>{% else %}<small>–</small>{% endif %}</td>

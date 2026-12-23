@@ -882,12 +882,9 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
         alle_karten |= {k for pz in personen.values() for k in pz.karten_roh if k}
         karten_anzeige = kartenanzeige.fuer_zeitraum(db, alle_karten, z.von, z.bis)
         for pz in personen.values():
-            for k, s in sorted(pz.karten_roh.items(), key=lambda e: -e[1].kosten):
-                if k is None:
-                    pz.karten["ohne Karte"] = s
-                else:
-                    a = karten_anzeige[k.id]
-                    pz.karten[f"{a.msp} · {a.relativ(pz.fahrer.id)}{' …' + a.zusatz if a.zusatz else ''}"] = s
+            namen = kartenanzeige.namen_fuer_person([karten_anzeige[k.id] for k in pz.karten_roh if k], pz.fahrer.id)
+            pz.karten = {namen[k.id] if k else "ohne Karte": s
+                         for k, s in sorted(pz.karten_roh.items(), key=lambda e: -e[1].kosten)}
     karten_zeilen = sorted(karten_nutzung.values(),
                            key=lambda k: (-k.summe.anzahl, -k.summe.kwh, k.karte.kennung.lower()))
 

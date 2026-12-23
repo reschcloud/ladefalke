@@ -49,6 +49,12 @@ def passwort_pruefen(passwort: str, gespeichert: str) -> bool:
     return hmac.compare_digest(neu, bytes.fromhex(wert))
 
 
+def passwort_setzen(b: Benutzer, passwort: str) -> None:
+    """Neues Passwort; alle bestehenden Sitzungen dieses Kontos enden damit (auth.login_erforderlich)."""
+    b.passwort_hash = passwort_hash(passwort)
+    b.sitzungsstand = (b.sitzungsstand or 0) + 1
+
+
 _ATTRAPPE = passwort_hash(secrets.token_hex(8))  # gleiche Rechenzeit, wenn es den Benutzer nicht gibt
 
 
@@ -91,7 +97,8 @@ def admin_setzen(db: Session, benutzername: str, passwort: str | None = None) ->
                      passwort_hash=passwort_hash(passwort))
         db.add(b)
     else:
-        b.rolle, b.aktiv, b.passwort_hash = "admin", True, passwort_hash(passwort)
+        b.rolle, b.aktiv = "admin", True
+        passwort_setzen(b, passwort)
     db.flush()
     return b, passwort, neu
 

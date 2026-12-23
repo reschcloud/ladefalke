@@ -15,7 +15,9 @@ Daneben liegt `<name>.json` mit dem Manifest unverschlüsselt (für die Liste; e
 Verschlüsselung: ist BACKUP_PASSWORT gesetzt, wird das Archiv mit AES-256-GCM verschlüsselt (Schlüssel per scrypt).
 Zeitplan (Einstellungen): aus / täglich / wöchentlich zu einer Uhrzeit; automatische Sicherungen über die Anzahl
 „behalten“ hinaus werden gelöscht, manuelle bleiben. Stand des letzten automatischen Laufs in `status.json`.
-Wiederherstellen nur per Kommando (werkzeuge/backup.py), nie über die Oberfläche.
+Wiederherstellen nur per Kommando (werkzeuge/backup.py), nie über die Oberfläche: vorher eine Sicherung des
+bisherigen Stands, dann die Datenbank in einer Transaktion – schlägt es fehl, bleibt alles wie zuvor. Danach ruht der
+automatische Versand, bis ein Admin ihn fortsetzt (services/versand.py).
 """
 import hashlib
 import io
@@ -116,6 +118,7 @@ def manifest(db: Session, art: str, verschluesselt: bool) -> dict:
     }
 
 
+VOR_WIEDERHERSTELLUNG = "vor Wiederherstellung"  # Stand, den wiederherstellen() ersetzt (nie aufgeräumt)
 VOR_UPDATE = "vor Update"  # Art der Sicherung, die start.sh vor anstehenden Migrationen anlegt (nie aufgeräumt)
 
 
@@ -150,7 +153,8 @@ def erstellen(db: Session, art: str = "manuell", passwort: str | None = None, zu
     passwort = einstellungen().backup_passwort if passwort is None else passwort
     ziel = verzeichnis()
     ziel.mkdir(parents=True, exist_ok=True)
-    basis = PRAEFIX + _jetzt().strftime("%Y-%m-%d_%H%M%S") + {"automatisch": "-auto", VOR_UPDATE: "-update"}.get(art, "")
+    basis = PRAEFIX + _jetzt().strftime("%Y-%m-%d_%H%M%S") + {"automatisch": "-auto", VOR_UPDATE: "-update",
+                                                                      VOR_WIEDERHERSTELLUNG: "-vorher"}.get(art, "")
     name, n = basis, 1
     while any(ziel.glob(name + ".*")):  # zwei Sicherungen in derselben Sekunde
         n += 1
@@ -305,29 +309,61 @@ def protokollieren(db: Session, aktion: str, name: str, felder: dict | None = No
     protokoll.eintragen(db, aktion, "backup", name, felder=felder)
 
 
-def _wiederherstellung_protokollieren(url: str, m: dict) -> None:
-    """Nach dem Einspielen: Eintrag in der wiederhergestellten Datenbank und an Syslog (Warnung)."""
+def _wiederherstellung_abschliessen(url: str, m: dict) -> bool:
+    """Nach dem Einspielen: Eintrag in der wiederhergestellten Datenbank und an Syslog (Warnung), automatischen
+    Versand pausieren. Liefert, ob das gelungen ist."""
     from sqlalchemy.orm import Session as Sitzung
-    from app.services import protokoll, syslog
+    from app.services import app_einstellungen, protokoll, syslog
     motor = create_engine(url)
     try:
         with Sitzung(motor) as db:
             syslog.laden(db)
             protokoll.eintragen(db, "wiederhergestellt", "backup", f"Sicherung vom {m['datum']} ({m['art']})",
                                 felder={"App-Version": [None, m.get("app_version")]}, kontext_text="Kommandozeile")
+            app_einstellungen.speichern(db, {"versand_pausiert": _jetzt().isoformat(timespec="seconds")})
             db.commit()
         syslog.warten(5)
+        return True
     except Exception:  # noqa: BLE001 – die Wiederherstellung selbst ist gelungen
-        log.exception("Wiederherstellung nicht protokolliert")
+        log.exception("Wiederherstellung nicht protokolliert, automatischer Versand nicht pausiert")
+        return False
     finally:
         motor.dispose()
 
 
 # ------------------------------------------------------------------ Wiederherstellen
 
+def _datenbank_ersetzen(url: str, dump: Path) -> None:
+    """Schema leeren und Dump einspielen – in einer Transaktion: Bei jedem Fehler bleibt der bisherige Stand."""
+    argumente, umgebung = _pg(url)
+    skript = dump.with_suffix(".sql")
+    try:
+        subprocess.run(["pg_restore", "--no-owner", "--no-privileges", "-f", str(skript), str(dump)],
+                       env=umgebung, check=True, capture_output=True, text=True)
+        subprocess.run(["psql", "-X", "-q", "--single-transaction", "-v", "ON_ERROR_STOP=1", *argumente,
+                        "-c", "DROP SCHEMA public CASCADE", "-c", "CREATE SCHEMA public", "-f", str(skript)],
+                       env=umgebung, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as e:
+        raise BackupFehler(f"Einspielen fehlgeschlagen, der bisherige Stand ist unverändert: {e.stderr.strip()[-2000:]}") from None
+
+
+def _dateien_einspielen(quelle: Path, uploads: Path) -> set[str]:
+    """Originaldateien aus der Sicherung dazulegen (jede erst vollständig unter anderem Namen); liefert ihre Namen."""
+    uploads.mkdir(parents=True, exist_ok=True)
+    namen = set()
+    for datei in quelle.iterdir() if quelle.is_dir() else []:
+        if datei.is_file():
+            entsteht = uploads / f".{datei.name}.entsteht"
+            shutil.copy2(datei, entsteht)
+            os.replace(entsteht, uploads / datei.name)
+            namen.add(datei.name)
+    return namen
+
+
 def wiederherstellen(pfad: Path, passwort: str | None = None, ueberschreiben: bool = False,
-                     datenbank_url: str | None = None) -> list[str]:
+                     datenbank_url: str | None = None, vorher_sichern: bool = True) -> list[str]:
     """Spielt eine Sicherung ein: Datenbank und Originaldateien werden ersetzt. Liefert einen Bericht (Zeilen).
+    `vorher_sichern`: enthält die Datenbank schon Daten, zuerst eine Sicherung davon anlegen.
     Parser aus der Sicherung werden nur neben die Sicherung gelegt und verglichen, nie geladen."""
     from alembic.config import Config
     from alembic.script import ScriptDirectory
@@ -370,36 +406,32 @@ def wiederherstellen(pfad: Path, passwort: str | None = None, ueberschreiben: bo
                     text("SELECT count(*) FROM ladevorgang")) > 0
                 if vorhanden and not ueberschreiben:
                     raise BackupFehler("Die Datenbank enthält bereits Daten – zum Ersetzen --ueberschreiben angeben.")
-                conn.execute(text("DROP SCHEMA public CASCADE"))
-                conn.execute(text("CREATE SCHEMA public"))
         finally:
             motor.dispose()
-        argumente, umgebung = _pg(url)
-        try:
-            subprocess.run(["pg_restore", "--no-owner", "--no-privileges", "--exit-on-error",
-                            *argumente, str(inhalt / "datenbank.dump")],
-                           env=umgebung, check=True, capture_output=True, text=True)
-        except subprocess.CalledProcessError as e:
-            raise BackupFehler(f"pg_restore fehlgeschlagen: {e.stderr.strip()}") from None
+        if vorhanden and vorher_sichern and url == einstellungen().database_url:
+            from app.db import SessionLocal
+            try:
+                with SessionLocal() as db:
+                    bisher = erstellen(db, VOR_WIEDERHERSTELLUNG)
+            except Exception as e:  # noqa: BLE001 – z. B. Platte voll: lieber nichts ersetzen
+                raise BackupFehler(f"Der bisherige Stand ließ sich nicht sichern, nichts geändert ({e}). Trotzdem "
+                                   "einspielen: --ohne-sicherung.") from None
+            bericht.append(f"Bisheriger Stand gesichert: {bisher}")
+        # Originaldateien zuerst dazulegen (Namen = Prüfsumme des Inhalts, nichts wird verändert), dann die Datenbank
+        uploads = Path(einstellungen().upload_dir)
+        namen = _dateien_einspielen(inhalt / "uploads", uploads)
+        _datenbank_ersetzen(url, inhalt / "datenbank.dump")
         bericht.append("Datenbank eingespielt: " + ", ".join(f"{n} {k}" for k, n in m["anzahlen"].items()) + ".")
         if aelter:
             from alembic import command
             command.upgrade(Config("alembic.ini"), "head")
             bericht.append(f"Datenbank von Stand {m['datenbankstand']} auf {skripte.get_current_head()} angehoben.")
 
-        # Originaldateien ersetzen
-        uploads = Path(einstellungen().upload_dir)
-        uploads.mkdir(parents=True, exist_ok=True)
+        # Erst jetzt die Originaldateien entfernen, die nicht zur Sicherung gehören
         for alt in uploads.iterdir():
-            if alt.is_file():
+            if alt.is_file() and alt.name not in namen:
                 alt.unlink()
-        quelle = inhalt / "uploads"
-        anzahl = 0
-        for datei in quelle.iterdir() if quelle.is_dir() else []:
-            if datei.is_file():
-                shutil.copy2(datei, uploads / datei.name)
-                anzahl += 1
-        bericht.append(f"{anzahl} Originaldateien wiederhergestellt.")
+        bericht.append(f"{len(namen)} Originaldateien wiederhergestellt.")
 
         # Parser vergleichen und nur ablegen
         jetzt_installiert = installierte_parser()
@@ -418,6 +450,10 @@ def wiederherstellen(pfad: Path, passwort: str | None = None, ueberschreiben: bo
                            "Image neu bauen (Code aus Sicherungen wird nie automatisch geladen).")
         else:
             bericht.append("Parser: gleicher Stand wie in der Sicherung.")
-    _wiederherstellung_protokollieren(url, m)
+    if _wiederherstellung_abschliessen(url, m):
+        bericht.append("Der automatische Mail-Versand ist pausiert – fortsetzen unter Einstellungen.")
+    else:
+        bericht.append("Achtung: Der automatische Mail-Versand ließ sich nicht pausieren (siehe Log) – bereits "
+                       "verschickte Reports können noch einmal hinausgehen.")
     bericht.append("Fertig. Bitte die App neu starten (docker compose restart app).")
     return bericht
