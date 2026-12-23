@@ -1,6 +1,6 @@
 # 0011 – AC/DC ohne Rechnungsangabe über eine feste Vorrangkette
 
-- **Status:** angenommen
+- **Status:** ersetzt durch [0038](0038-msp-default-before-power.md)
 - **Entschieden:** 25.11.2026
 
 ## Kontext

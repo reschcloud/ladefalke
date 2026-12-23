@@ -69,7 +69,7 @@ SPDX-License-Identifier: EUPL-1.2
   <thead><tr><th>Fahrzeug</th><th>Zeitraum ohne Fahrer:in</th><th class="r">Dauer</th><th class="r">Ladevorgänge ohne Fahrer:in</th></tr></thead>
   <tbody>
   {% for l in luecken %}
-    <tr><td>{{ l.fahrzeug.kennzeichen }}</td>
+    <tr><td>{{ l.fahrzeug.bezeichnung }}</td>
       <td>{% if l.offen %}seit {{ l.von | datum }}{% if not l.endlos %} bis {{ l.bis | datum }}{% endif %} <span class="warnung">(aktuell)</span>
         {%- else %}{{ l.von | datum }} – {{ l.bis | datum }}{% if l.kuenftig %} (künftig){% endif %}{% endif %}</td>
       <td class="r">{{ l.tage | spanne("nominativ") }}</td><td class="r">{{ l.ladevorgaenge or "" }}</td></tr>
@@ -84,7 +84,7 @@ SPDX-License-Identifier: EUPL-1.2
   <thead><tr><th>Fahrzeug</th><th>Befund</th><th>Zeitraum</th></tr></thead>
   <tbody>
   {% for b in karten_befunde %}
-    <tr><td>{{ b.fahrzeug.kennzeichen }}</td>
+    <tr><td>{{ b.fahrzeug.bezeichnung }}</td>
       <td>{% if b.art == "ausserhalb" %}<span class="warnung">Karte {{ b.zuordnung.ladekarte.bezeichnung or b.zuordnung.ladekarte.kennung }}
         außerhalb des Leasings</span>{% else %}{{ b.anzahl_text }}{% endif %}</td>
       <td>{% if b.offen %}seit {{ b.von | datum }}{% if b.bis %} bis {{ b.bis | datum }}{% endif %} <span class="warnung">(aktuell)</span>
@@ -116,7 +116,7 @@ SPDX-License-Identifier: EUPL-1.2
 </table>
 {{ gekuerzt(gruppen) }}
 <p class="klein">Meist fehlt eine Zuordnung der Karte zu einer Person oder einem Fahrzeug (Stammdaten → Ladekarten) oder
-  die Person hatte am Ladetag kein Fahrzeug. Gastkarten zählen nicht.</p>
+  die Person hatte am Ladetag kein Fahrzeug. Gäste zählen nicht.</p>
 {% endif %}
 
 {% if gebuehren %}
@@ -142,7 +142,7 @@ SPDX-License-Identifier: EUPL-1.2
   {% for v, grund in unplausibel[:max_zeilen] %}
     <tr><td>{{ v.start | datumzeit }}</td>
       <td>{% if v.ladekarte and v.karte_anzeige %}{{ r.karte(v.karte_anzeige) }}{% elif v.ladekarte %}{{ v.ladekarte.kennung }}{% else %}{{ v.roh_kartenkennung or "–" }}{% endif %}</td>
-      <td>{{ v.fahrzeug.kennzeichen if v.fahrzeug else "–" }}</td><td class="r">{{ v.kwh | zahl(3) }}</td>
+      <td>{{ v.fahrzeug.bezeichnung if v.fahrzeug else "–" }}</td><td class="r">{{ v.kwh | zahl(3) }}</td>
       <td class="klein">{{ grund }}</td></tr>
   {% endfor %}
   </tbody>

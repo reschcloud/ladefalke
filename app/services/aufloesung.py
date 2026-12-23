@@ -57,12 +57,12 @@ def fahrer_beim_laden(db: Session, karte: Ladekarte | None, fahrzeug: Fahrzeug |
 
 
 def personen_beim_laden(db: Session, vorgaenge) -> dict[int, list[Fahrer] | None]:
-    """Person(en) je Ladevorgang für Listen, Regel wie `fahrer_beim_laden`: None = Gastkarte, [] = unbekannt,
+    """Person(en) je Ladevorgang für Listen, Regel wie `fahrer_beim_laden`: None = Gäste, [] = unbekannt,
     mehrere = Poolfahrzeug ohne personengebundene Karte."""
     cache: dict[tuple, list[Fahrer]] = {}
     ergebnis: dict[int, list[Fahrer] | None] = {}
     for v in vorgaenge:
-        if v.ladekarte is not None and v.ladekarte.ist_gastkarte:
+        if v.ist_gast:
             ergebnis[v.id] = None
             continue
         schluessel = (v.ladekarte_id, v.fahrzeug_id, stichtag(v.start))
@@ -75,11 +75,11 @@ def personen_beim_laden(db: Session, vorgaenge) -> dict[int, list[Fahrer] | None
 def personen_filter(fahrer_ids, gaeste: bool = False, ohne: bool = False, eindeutig: bool = False):
     """SQL-Bedingung auf Ladevorgang nach Person beim Laden – gleiche Regel wie `fahrer_beim_laden`
     (Stichtag Ladebeginn): personengebundene Karte → deren Person, sonst die Fahrer:innen des Fahrzeugs (Pool: jede).
-    `fahrer_ids`: Liste von IDs oder Unterabfrage (z. B. Namenssuche); `gaeste`: Gastkarten; `ohne`: keine Person
+    `fahrer_ids`: Liste von IDs oder Unterabfrage (z. B. Namenssuche); `gaeste`: Topf „Gäste“; `ohne`: keine Person
     ermittelbar. `eindeutig`: Ladungen eines Poolfahrzeugs ohne persönliche Karte zählen für niemanden – für alles, was
     einer Person zugerechnet wird (ADR 0007); für Listenfilter gilt „Pool: jede“. None, wenn nichts gewählt ist."""
     tag = cast(stichtag_spalte(), Date)
-    gast = Ladevorgang.ladekarte.has(Ladekarte.ist_gastkarte)
+    gast = Ladevorgang.ist_gast
     kein_gast = not_(gast)
 
     def karte_person(*bedingung):
@@ -118,6 +118,13 @@ def fahrzeug_setzen(v: Ladevorgang, fahrzeug: Fahrzeug | None, quelle: Zuordnung
     v.fahrzeug_id = fahrzeug.id if fahrzeug else None
     v.fahrzeug = fahrzeug
     v.zuordnung_quelle = quelle
+    v.gast = False
+
+
+def gaesten_zuweisen(v: Ladevorgang) -> None:
+    """Von Hand in den Topf „Gäste“ (ADR 0037): kein Fahrzeug, bleibt auch bei „neu zuordnen“."""
+    fahrzeug_setzen(v, None, ZuordnungQuelle.manuell)
+    v.gast = True
 
 
 def vorgang_aktualisieren(db: Session, v: Ladevorgang) -> bool:

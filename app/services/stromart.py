@@ -6,20 +6,21 @@ Herkunft (`Ladevorgang.stromart_quelle`) in der Reihenfolge des Vorrangs:
 1. „rechnung“ – vom Parser,
 2. „manuell“ – auf der Detailseite oder unter „Aufgaben“ gesetzt (auch bewusst „keine Angabe“),
 3. „cpo“ – laut CPO-Liste (Einstellungen; Betreiber bietet nur AC oder nur DC an, z. B. Ionity = DC),
-4. „leistung“ – aus der Ø-Leistung (kWh / angesteckte Dauer) über die Plausibilitätsgrenzen: ab der AC-Grenze DC,
-   unter der DC-Grenze AC; nicht bei geschätzten kWh oder ohne Dauer,
-5. „vorgabe“ – Vorgabe des MSP (beim Import oder nachträglich unter „Aufgaben“).
-3 und 4 werden beim Import bestimmt und rückwirkend neu bestimmt (`neu_bestimmen`), wenn sich CPO-Liste oder Grenzen
-ändern; 1 und 2 bleiben dabei immer unangetastet. Eine von 3/4 verdrängte MSP-Vorgabe bleibt in den Rohdaten
-(`stromart_vorgabe`) und gilt wieder, wenn keine Regel mehr greift. Gesetzte Werte zählen wie Rechnungsangaben
+4. „vorgabe“ – Vorgabe des MSP (beim Import gewählt, nachträglich unter „Aufgaben“ oder beim Neubestimmen),
+5. „leistung“ – aus der Ø-Leistung (kWh / angesteckte Dauer) über die Plausibilitätsgrenzen: ab der AC-Grenze DC,
+   unter der DC-Grenze AC; nicht bei geschätzten kWh oder ohne Dauer.
+3 bis 5 (ADR 0038) werden beim Import bestimmt und rückwirkend neu bestimmt (`neu_bestimmen`), wenn sich CPO-Liste
+oder Grenzen ändern; 1 und 2 bleiben dabei immer unangetastet. Eine von 3 verdrängte Vorgabe bleibt in den Rohdaten
+(`stromart_vorgabe`) und gilt wieder, wenn der Eintrag wegfällt. Gesetzte Werte zählen wie Rechnungsangaben
 (Ladeprofil, Schätzgrundlage, Plausibilität). Ohne Angabe erscheinen Vorgänge unter „Aufgaben“.
 """
+import logging
 import re
 from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import CpoStromart, Ladevorgang
 
@@ -45,6 +46,8 @@ def vorschlag(kw, e) -> tuple[str | None, str]:
     Nur ein Vorschlag – übernommen wird er erst durch ausdrückliches Setzen. Liefert (Stromart, Begründung)."""
     if kw is None:
         return None, "keine Leistung (geschätzte kWh oder keine Dauer)"
+    if e.plausibel_ac_max_kw <= kw < e.plausibel_dc_min_kw:  # widersprüchlich gespeichert: beides wäre unplausibel
+        return None, f"Ø {kw:.1f} kW – die Grenzen für AC und DC widersprechen sich".replace(".", ",")
     if kw >= e.plausibel_ac_max_kw:
         return "DC", f"Ø {kw:.1f} kW ≥ {e.plausibel_ac_max_kw} kW – als AC unplausibel".replace(".", ",")
     if kw < e.plausibel_dc_min_kw:
@@ -119,12 +122,14 @@ def leistung_kw(kwh, geschaetzt: bool, start: datetime | None, ende: datetime | 
     return Decimal(kwh) / (Decimal((ende - start).total_seconds()) / 3600)
 
 
-def bestimmen(betreiber_id: str | None, kw: Decimal | None, regeln: dict[str, CpoStromart], e) \
-        -> tuple[str, str, str] | None:
-    """Stromart ohne Rechnungsangabe: zuerst CPO-Liste, dann Ø-Leistung. Liefert (Stromart, Quelle, Begründung)
-    oder None, wenn keine Regel greift (dann gilt die Vorgabe des MSP, falls es eine gibt)."""
+def bestimmen(betreiber_id: str | None, kw: Decimal | None, regeln: dict[str, CpoStromart], e,
+              vorgabe: str | None = None) -> tuple[str, str, str] | None:
+    """Stromart ohne Rechnungsangabe: CPO-Liste, dann `vorgabe` des MSP, dann Ø-Leistung. Liefert (Stromart, Quelle,
+    Begründung) oder None, wenn nichts greift."""
     if eintrag := cpo_eintrag(regeln, betreiber_id):
         return eintrag.stromart, "cpo", f"CPO-Liste: {eintrag.name}"
+    if vorgabe in STROMARTEN:
+        return vorgabe, "vorgabe", "Vorgabe des MSP"
     art, grund = vorschlag(kw, e)
     if art:
         return art, "leistung", grund
@@ -137,30 +142,42 @@ def neu_bestimmbar():
 
 
 def neu_bestimmen(db: Session, *bedingungen) -> int:
-    """Stromart aller Vorgänge ohne Rechnungsangabe und ohne manuelle Entscheidung neu bestimmen (CPO-Liste, dann
-    Ø-Leistung, sonst die bisherige Vorgabe des MSP). Liefert die Anzahl geänderter Vorgänge. Einzeln über die Objekte,
+    """Stromart aller Vorgänge ohne Rechnungsangabe und ohne manuelle Entscheidung neu bestimmen: CPO-Liste,
+    Vorgabe (die beim Vorgang gemerkte, sonst die heutige des MSP), Ø-Leistung. Liefert die Anzahl geänderter Vorgänge. Einzeln über die Objekte,
     damit Neuschätzung und Protokoll (Sammeleintrag) beim Commit greifen."""
     from app.services.app_einstellungen import laden
     e, regeln = laden(db), cpo_regeln(db)
     anzahl = 0
     for v in db.scalars(select(Ladevorgang).where(
-            neu_bestimmbar(), *bedingungen)):
+            neu_bestimmbar(), *bedingungen).options(selectinload(Ladevorgang.msp))):
         roh = dict(v.rohdaten or {})
-        if v.stromart_quelle == "vorgabe":  # Vorgabe des MSP merken – sie gilt wieder, wenn keine Regel greift
+        if v.stromart_quelle == "vorgabe":  # merken – gilt wieder, wenn ein Eintrag der CPO-Liste wegfällt
             roh["stromart_vorgabe"] = v.stromart
-        r = bestimmen(v.betreiber_id, leistung_kw(v.kwh, v.kwh_geschaetzt, v.start, v.ende), regeln, e)
-        if r:
-            neu = r[:2]
-        elif roh.get("stromart_vorgabe") in STROMARTEN:
-            neu = (roh["stromart_vorgabe"], "vorgabe")
-        else:
-            neu = (None, None)
+        r = bestimmen(v.betreiber_id, leistung_kw(v.kwh, v.kwh_geschaetzt, v.start, v.ende), regeln, e,
+                       wert(roh.get("stromart_vorgabe")) or v.msp.stromart_standard)
+        neu = r[:2] if r else (None, None)
         if (v.stromart, v.stromart_quelle) != neu:
             v.stromart, v.stromart_quelle = neu
             anzahl += 1
         if roh != (v.rohdaten or {}):
             v.rohdaten = roh
     return anzahl
+
+
+def beim_start() -> None:
+    """Einmal nach dem Update: Bestand nach der neuen Reihenfolge bestimmen (Vorgabe des MSP vor Ø-Leistung, ADR 0038)."""
+    from app.db import SessionLocal
+    from app.models import Einstellung
+    from app.services import app_einstellungen, protokoll
+    with SessionLocal() as db:
+        if db.get(Einstellung, "stromart_reihenfolge") is not None:
+            return
+        with protokoll.kontext(db, "AC/DC neu bestimmt (Vorgabe des MSP vor Ø-Leistung)"):
+            anzahl = neu_bestimmen(db)
+            with protokoll.still(db, Einstellung):  # nur ein Merker, keine Änderung durch Benutzer:innen
+                app_einstellungen.speichern(db, {"stromart_reihenfolge": "0038"})
+            db.commit()
+        logging.getLogger(__name__).info("AC/DC nach neuer Reihenfolge bestimmt, %s Ladevorgänge geändert", anzahl)
 
 
 def betroffen(db: Session) -> int:

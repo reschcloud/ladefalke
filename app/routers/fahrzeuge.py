@@ -223,7 +223,7 @@ def neu(request: Request, kennzeichen: str = Form(""), modell: str = Form(""), n
     fz = Fahrzeug(**daten)
     db.add(fz)
     db.commit()
-    meldung(request, f"Fahrzeug {fz.kennzeichen} angelegt.")
+    meldung(request, f"Fahrzeug {fz.bezeichnung} angelegt.")
     return weiter(f"/stammdaten/fahrzeuge/{fz.id}")
 
 
@@ -247,7 +247,7 @@ def bearbeiten(request: Request, fahrzeug_id: int, kennzeichen: str = Form(""), 
     for feld, wert in daten.items():
         setattr(fz, feld, wert)
     db.commit()
-    meldung(request, f"Fahrzeug {fz.kennzeichen} gespeichert.")
+    meldung(request, f"Fahrzeug {fz.bezeichnung} gespeichert.")
     return weiter(f"/stammdaten/fahrzeuge/{fz.id}")
 
 
@@ -303,7 +303,7 @@ def ohne_fahrer(request: Request, fahrzeug_id: int, ab: str = Form(""), bis: str
                                         "neu_zuordnen": neu_zuordnen})
     n = sum(neu_zuordnen_fahrer(db, fid, ab_datum, None) for fid in ausgetragen) if neu_zuordnen else 0
     db.commit()
-    meldung(request, f"Fahrzeug {fz.kennzeichen} ist {zeitraum(ab_datum, bis_datum)} ohne Fahrer:in.")
+    meldung(request, f"Fahrzeug {fz.bezeichnung} ist {zeitraum(ab_datum, bis_datum)} ohne Fahrer:in.")
     if n:
         meldung(request, f"{anzahl_text(n, 'Ladevorgang')} (bereits importiert) {wurde(n)} neu zugeordnet.")
     for h in hinweise:
@@ -316,7 +316,7 @@ def aktivieren(request: Request, fahrzeug_id: int, db: Session = Depends(get_db)
     obj = _laden(db, fahrzeug_id)
     obj.aktiv = True
     db.commit()
-    meldung(request, f"{f"Fahrzeug {obj.kennzeichen}"} ist wieder aktiv.")
+    meldung(request, f"{f"Fahrzeug {obj.bezeichnung}"} ist wieder aktiv.")
     return weiter(f"/stammdaten/fahrzeuge/{obj.id}")
 
 
@@ -326,9 +326,9 @@ def loeschen(request: Request, fahrzeug_id: int, db: Session = Depends(get_db)):
     if _ist_referenziert(db, fz.id):
         fz.aktiv = False
         db.commit()
-        meldung(request, f"Fahrzeug {fz.kennzeichen} deaktiviert – es bleibt mit seinen Daten in allen Auswertungen.")
+        meldung(request, f"Fahrzeug {fz.bezeichnung} deaktiviert – es bleibt mit seinen Daten in allen Auswertungen.")
         return weiter(f"/stammdaten/fahrzeuge/{fz.id}")
     db.delete(fz)
     db.commit()
-    meldung(request, f"Fahrzeug {fz.kennzeichen} gelöscht.")
+    meldung(request, f"Fahrzeug {fz.bezeichnung} gelöscht.")
     return weiter("/stammdaten/fahrzeuge")

@@ -24,7 +24,7 @@ SPDX-License-Identifier: EUPL-1.2
   <p><strong>Hinweise</strong> <small>(kein sicherer Fehler – bitte prüfen)</small></p>
   <ul>
     {% if st.fahrzeuge_ohne %}<li>Fahrzeuge mit Zuordnung, aber ohne Ladung:
-      {% for fz in st.fahrzeuge_ohne %}<a href="/stammdaten/fahrzeuge/{{ fz.id }}">{{ fz.kennzeichen }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endif %}
+      {% for fz in st.fahrzeuge_ohne %}<a href="/stammdaten/fahrzeuge/{{ fz.id }}">{{ fz.kennzeichen }}</a>{{ m.modell(fz) }}{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endif %}
     {% if st.fahrer_ohne %}<li>Fahrer:innen mit Fahrzeug oder Karte, aber ohne Ladung:
       {% for f in st.fahrer_ohne %}<a href="/stammdaten/fahrer/{{ f.id }}">{{ f.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endif %}
     {% if st.ohne_fahrzeug %}<li><a href="/aufgaben#ohne-fahrzeug">{{ st.ohne_fahrzeug | anzahl("Ladevorgang") }} ohne Fahrzeug</a></li>{% endif %}

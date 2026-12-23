@@ -54,17 +54,22 @@ def leistung(v: Ladevorgang) -> Decimal | None:
     return leistung_kw(v.kwh, v.kwh_geschaetzt, v.start, v.ende)
 
 
+def _grenze(kw: Decimal) -> str:
+    """Grenze wie eingestellt: „12“, „11,6“ – gerundet wäre die Meldung irreführend."""
+    return zahl(kw, max(0, -kw.normalize().as_tuple().exponent))
+
+
 def unplausibel_grund(v: Ladevorgang, e: AppEinstellungen) -> str | None:
     """Begründung, wenn AC/DC-Angabe und Leistung nicht zusammenpassen (unabhängig von „ausgenommen“)."""
     kw = leistung(v)
     if kw is None or v.stromart not in STROMARTEN:
         return None
     if v.stromart == "AC" and kw >= e.plausibel_ac_max_kw:
-        return f"AC mit {zahl(kw, 1)} kW – plausibel nur unter {zahl(e.plausibel_ac_max_kw, 0)} kW"
+        return f"AC mit {zahl(kw, 1)} kW – plausibel nur unter {_grenze(e.plausibel_ac_max_kw)} kW"
     if v.stromart == "DC" and kw < e.plausibel_dc_min_kw:
-        return f"DC mit nur {zahl(kw, 1)} kW – plausibel erst ab {zahl(e.plausibel_dc_min_kw, 0)} kW"
+        return f"DC mit nur {zahl(kw, 1)} kW – plausibel erst ab {_grenze(e.plausibel_dc_min_kw)} kW"
     if v.stromart == "DC" and kw >= e.plausibel_dc_max_kw:
-        return f"DC mit {zahl(kw, 0)} kW – plausibel nur unter {zahl(e.plausibel_dc_max_kw, 0)} kW"
+        return f"DC mit {zahl(kw, 0)} kW – plausibel nur unter {_grenze(e.plausibel_dc_max_kw)} kW"
     return None
 
 

@@ -78,7 +78,7 @@ def berechnen(db: Session, stichtag: date) -> Daten:
     # inaktive Personen nur, solange ihnen noch Karten zugeordnet sind (sonst fehlten diese im Report)
     for f in db.scalars(select(Fahrer).where(or_(Fahrer.aktiv, Fahrer.id.in_(karten_je_fahrer))).order_by(Fahrer.name)):
         fahrzeuge = sorted(fahrzeuge_je_fahrer.get(f.id, []), key=lambda fz: fz.kennzeichen)
-        zeile = Zeile(f.name if f.aktiv else f"{f.name} (inaktiv)", [fz.kennzeichen for fz in fahrzeuge])
+        zeile = Zeile(f.name if f.aktiv else f"{f.name} (inaktiv)", [fz.bezeichnung for fz in fahrzeuge])
         for k in karten_je_fahrer.get(f.id, []):
             zeile.hinzu(KarteEintrag(k))
         for fz in fahrzeuge:

@@ -528,7 +528,7 @@ class Auswertung:
     msp: list[tuple[str, Summe]]
     fahrzeuge_summe: Summe
     nicht_zugeordnet: Summe  # Ladevorgänge ohne Fahrzeug (ohne Gäste)
-    gaeste: Summe  # Ladevorgänge und Gebühren von Gastkarten
+    gaeste: Summe  # Ladevorgänge und Gebühren von Gastkarten, von Hand zugewiesene Ladevorgänge
     gebuehren_nicht_zuordenbar: Summe
     pauschalen: Summe
     topliste: Topliste
@@ -756,7 +756,7 @@ class _Rechner:
                                      selectinload(Ladevorgang.ladekarte), selectinload(Ladevorgang.ladeort))):
             werte = self._werte(v)
             self._nach_ort_und_anbieter(v, werte)
-            if v.ladekarte is not None and v.ladekarte.ist_gastkarte:  # auch mit eingetragenem Fahrzeug (ADR 0012)
+            if v.ist_gast:  # auch mit eingetragenem Fahrzeug (ADR 0012, 0037)
                 self.gaeste.vorgang(*werte)
                 if self.mit_personen:
                     self._cpo_buchen(v, werte, "gaeste")
@@ -826,7 +826,7 @@ class _Rechner:
                 self.m_personen[monat].setdefault(fahrer[0].id, FahrerZeile(fahrer[0])).summe.vorgang(*werte)
             if oeffentlich:
                 pz.summe_oeffentlich.vorgang(*werte)
-            pz.fahrzeuge[v.fahrzeug.kennzeichen if v.fahrzeug else "ohne Fahrzeug"].vorgang(*werte)
+            pz.fahrzeuge[v.fahrzeug.bezeichnung if v.fahrzeug else "ohne Fahrzeug"].vorgang(*werte)
             pz.msp[v.msp.name].vorgang(*werte)
             pz.standorte[v.standort or "unbekannt"].vorgang(*werte)
             pz.karten_roh[v.ladekarte].vorgang(*werte)

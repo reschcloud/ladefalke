@@ -50,7 +50,7 @@ SPDX-License-Identifier: EUPL-1.2
         {%- elif v.profil_ausgenommen %} <small title="aus dem Ladeprofil ausgenommen">ausgen.</small>{% endif -%}
       </td>
       <td>{{ v.ladeart.label }}</td>
-      <td>{% if v.fahrzeug %}<a href="/stammdaten/fahrzeuge/{{ v.fahrzeug.id }}">{{ v.fahrzeug.kennzeichen }}</a>{% elif personen[v.id] is none %}Gäste{% else %}–{% endif %}
+      <td>{% if v.fahrzeug %}<a href="/stammdaten/fahrzeuge/{{ v.fahrzeug.id }}">{{ v.fahrzeug.kennzeichen }}</a>{{ m.modell(v.fahrzeug) }}{% elif personen[v.id] is none %}Gäste{% else %}–{% endif %}
         {%- if personen[v.id] %}<br><small class="person">{{ m.person(personen[v.id]) }}</small>{% endif %}</td>
     </tr>
   {% else %}

@@ -17,7 +17,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import auth, schutz
 from app.config import einstellungen
 from app.db import get_db
-from app.services import aktualisierung, aufloesung, backup, fristen_mail, geodaten, hostinfo, kosten, neuschaetzung, offen, oil_bulletin, parser_verwaltung, protokoll, syslog, ust_nachtrag, versand  # noqa: F401  (kosten, neuschaetzung, protokoll: Ereignisse beim Speichern)
+from app.services import aktualisierung, aufloesung, backup, fristen_mail, geodaten, hostinfo, kosten, neuschaetzung, offen, oil_bulletin, parser_verwaltung, protokoll, stromart, syslog, ust_nachtrag, versand  # noqa: F401  (kosten, neuschaetzung, protokoll: Ereignisse beim Speichern)
 from app.routers import (auswertungen, benutzer, dashboard, einstellungen as einstellungen_router, fahrer, fahrzeuge,
                          importe, konto, ladekarten, ladevorgaenge, msp, pauschalen, protokoll as protokoll_router, reports,
                          sparpotenzial, zu_klaeren, zuordnungen)
@@ -62,6 +62,7 @@ async def lebenszyklus(_app: FastAPI):
     parser_verwaltung.beim_start()  # MSP für neu installierte Parser anlegen
     aufloesung.stichtag_festlegen()  # Stichtag fest Ladebeginn (früher wählbar): einmal neu zuordnen
     kosten.beim_start()  # tatsächliche Kosten nachtragen (nach Migration 0031)
+    stromart.beim_start()  # AC/DC: Vorgabe des MSP vor Ø-Leistung (ADR 0038), Bestand einmal neu bestimmen
     aktualisierung.beim_start()  # zuletzt gefundenes Release für den Hinweis „Update verfügbar“
     ust_nachtrag.beim_start()  # USt. aus den Originalrechnungen nachtragen (einmal, im Hintergrund)
     takt = asyncio.create_task(taktgeber())

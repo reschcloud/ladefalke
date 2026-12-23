@@ -8,7 +8,7 @@ SPDX-License-Identifier: EUPL-1.2
 {% block inhalt %}
 <p class="nav-leiste">{{ m.nav_knopf(zurueck, "← Zurück") }}</p>
 {% call m.titel("zuordnung", "h1") %}Zeitraum „ohne Fahrer:in“ bearbeiten{% endcall %}
-<p><a href="/stammdaten/fahrzeuge/{{ o.fahrzeug.id }}">{{ o.fahrzeug.kennzeichen }}</a> ist bewusst niemandem zugeordnet ·
+<p><a href="/stammdaten/fahrzeuge/{{ o.fahrzeug.id }}">{{ o.fahrzeug.kennzeichen }}</a>{{ m.modell(o.fahrzeug) }} ist bewusst niemandem zugeordnet ·
   {{ m.zeitraum_zelle(o) }}</p>
 <form method="post" class="formular" action="{{ request.url.path }}?zurueck={{ zurueck | urlencode }}">
   {% if fehler %}<p class="meldung meldung-fehler" role="alert">{{ fehler }}</p>{% endif %}

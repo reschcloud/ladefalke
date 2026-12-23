@@ -191,3 +191,60 @@ def test_fruehere_adresse_leitet_um(angemeldet):
     assert antwort.status_code == 301 and antwort.headers["location"] == "/aufgaben?roh=X"
     text = angemeldet.get("/aufgaben").text
     assert "<h1>Aufgaben</h1>" in text and 'class="kacheln aufgaben-uebersicht"' in text
+
+
+# ------------------------------------------------------------------ Gäste von Hand (ADR 0037)
+
+def test_den_gaesten_zuweisen(angemeldet, db, basis):
+    """Auch bei persönlicher Karte: Topf „Gäste“, keine Aufgabe, keiner Person zugerechnet, bleibt beim Neuzuordnen."""
+    from app.services import app_einstellungen
+    from app.services.aufloesung import neu_zuordnen, personen_beim_laden
+    from app.services.auswertung import auswerten, zeitraum
+    from app.services.ladevorgaenge import letzte_vorgaenge_von_fahrer
+    erster, zweiter = basis["v"]
+    erster.ladekarte_id = None  # Ladung ohne Kennung
+    db.add(ZuordnungKarte(ladekarte_id=basis["karte"].id, fahrer_id=basis["fahrer"].id, gueltig_ab=date(2026, 1, 1)))
+    db.flush()
+    assert '<option value="gaeste">' in angemeldet.get("/aufgaben").text
+    antwort = angemeldet.post("/aufgaben/zuweisen",
+                              data={"vorgang_ids": [str(erster.id), str(zweiter.id)], "fahrzeug_id": "gaeste"})
+    assert "2 Ladevorgänge manuell den Gästen zugeordnet" in antwort.text and 'id="ohne-fahrzeug"' not in antwort.text
+    neu_zuordnen(db)
+    db.expire_all()
+    for v in (erster, zweiter):
+        assert v.gast and v.ist_gast and v.fahrzeug_id is None and v.zuordnung_quelle == ZuordnungQuelle.manuell
+    assert set(personen_beim_laden(db, [erster, zweiter]).values()) == {None}
+    assert letzte_vorgaenge_von_fahrer(db, basis["fahrer"].id) == []
+    a = auswerten(db, zeitraum("monat", 2026, 9), app_einstellungen.laden(db))
+    assert a.gaeste.anzahl == 2 and a.nicht_zugeordnet.anzahl == 0 and a.fahrer_zeile(basis["fahrer"].id) is None
+    liste = angemeldet.get("/ladevorgaenge?fahrer=gaeste").text
+    assert f"/ladevorgaenge/{erster.id}" in liste and f"/ladevorgaenge/{zweiter.id}" in liste
+
+
+def test_gast_am_ladevorgang_setzen_und_aufheben(angemeldet, db, basis):
+    v = basis["v"][0]
+    seite = angemeldet.post(f"/ladevorgaenge/{v.id}", data={"fahrzeug_id": "gaeste"}).text
+    assert "manuell den Gästen zugeordnet" in seite and '<option value="gaeste" selected>' in seite
+    angemeldet.post(f"/ladevorgaenge/{v.id}", data={"fahrzeug_id": str(basis["fz"].id)})
+    db.refresh(v)
+    assert not v.gast and v.fahrzeug_id == basis["fz"].id
+    angemeldet.post(f"/ladevorgaenge/{v.id}", data={"fahrzeug_id": "gaeste"})
+    angemeldet.post(f"/ladevorgaenge/{v.id}", data={"fahrzeug_id": "auto"})
+    db.refresh(v)
+    assert not v.gast and v.zuordnung_quelle == ZuordnungQuelle.keine
+
+
+def test_modell_beim_kennzeichen(angemeldet, db, basis):
+    """Überall, wo ein Fahrzeug steht oder gewählt wird, steht das Modell dabei; ohne Modell nur das Kennzeichen."""
+    fz, person, v = basis["fz"], basis["fahrer"], basis["v"][0]
+    fz.modell = "BMW i4"
+    v.fahrzeug_id = fz.id
+    db.add(ZuordnungFahrerFahrzeug(fahrer_id=person.id, fahrzeug_id=fz.id, gueltig_ab=date(2026, 1, 1)))
+    db.flush()
+    db.expire_all()  # v.fahrzeug neu laden
+    zuordnung = angemeldet.get(f"/stammdaten/fahrer/{person.id}").text
+    assert ">W-NEU 1 (BMW i4)</option>" in zuordnung and ">W-NEU 2</option>" in zuordnung
+    assert "W-NEU 1 (BMW i4)" in angemeldet.get("/ladevorgaenge").text  # Filter
+    for seite in (f"/ladevorgaenge?fahrzeug_id={fz.id}", f"/ladevorgaenge/{v.id}", "/stammdaten/fahrer", "/stammdaten/zuordnungen",
+                  f"/import/{basis['imp'].id}"):
+        assert 'W-NEU 1</a> <small class="modell">BMW i4</small>' in angemeldet.get(seite).text, seite

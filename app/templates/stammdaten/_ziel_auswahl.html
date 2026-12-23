@@ -9,7 +9,7 @@ SPDX-License-Identifier: EUPL-1.2
     <optgroup label="Fahrzeuge (fahrzeuggebundene Karte)">
       {% for fz in fahrzeug_liste %}
         {% set wert = "fahrzeug:%d" % fz.id %}
-        <option value="{{ wert }}" {% if werte.get("ziel") == wert %}selected{% endif %}>🚗 {{ fz.kennzeichen }}{% if fz.modell %} ({{ fz.modell }}){% endif %}</option>
+        <option value="{{ wert }}" {% if werte.get("ziel") == wert %}selected{% endif %}>🚗 {{ fz.bezeichnung }}</option>
       {% endfor %}
     </optgroup>
     <optgroup label="Fahrer:innen (personengebundene Karte)">

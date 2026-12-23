@@ -17,7 +17,7 @@ from app.formatierung import datum_lesen
 from app.models import Fahrer, Fahrzeug, Import, Ladeart, Ladekarte, Ladeort, Ladevorgang, Msp, ZuordnungQuelle
 from app.routers.auswertungen import datei_antwort, zeitraum_navigation
 from app.services.auswertung import Zeitraum, vormonat, zeitraum_alles, zeitraum_aus_parametern
-from app.services.aufloesung import (fahrzeug_setzen, person_text, personen_beim_laden, personen_filter,
+from app.services.aufloesung import (fahrzeug_setzen, gaesten_zuweisen, person_text, personen_beim_laden, personen_filter,
                                      stichtag_spalte, vorgang_aktualisieren)
 from app.services import app_einstellungen, karte as kartendaten, kosten as kosten_dienst, stromart as stromart_dienst
 from app.services.app_einstellungen import AppEinstellungen
@@ -303,7 +303,7 @@ def _optionen(db: Session) -> dict[str, list[tuple[str, str]]]:
         "fahrer": [(str(x.id), x.name) for x in db.scalars(select(Fahrer).order_by(Fahrer.name))]
                   + [("gaeste", "Gäste"), ("ohne", "ohne Person")],
         "fahrzeug": [("ohne", "ohne Fahrzeug")]
-                    + [(str(x.id), x.kennzeichen) for x in db.scalars(select(Fahrzeug).order_by(Fahrzeug.kennzeichen))],
+                    + [(str(x.id), x.bezeichnung) for x in db.scalars(select(Fahrzeug).order_by(Fahrzeug.kennzeichen))],
     }
 
 
@@ -381,22 +381,25 @@ def _detail(request: Request, db: Session, v: Ladevorgang, status_code: int = 20
 
 @router.post("/{vorgang_id}")
 def fahrzeug_aendern(request: Request, vorgang_id: int, fahrzeug_id: str = Form(""), db: Session = Depends(get_db)):
-    """fahrzeug_id: ID (manuell setzen) oder „auto“ (automatisch ermitteln)."""
+    """fahrzeug_id: ID (manuell setzen), „gaeste“ (Topf „Gäste“) oder „auto“ (automatisch ermitteln)."""
     v = db.get(Ladevorgang, vorgang_id)
     if v is None:
         raise HTTPException(404, "Ladevorgang nicht gefunden")
-    if v.ladekarte is not None and v.ladekarte.ist_gastkarte and fahrzeug_id != "auto":
+    if v.ladekarte is not None and v.ladekarte.ist_gastkarte and fahrzeug_id.isdigit():
         meldung(request, "Ladungen mit Gastkarten zählen zu „Gäste“ und bekommen kein Fahrzeug. Gehört die Karte zu "
                          "einem Fahrzeug, bitte unter Stammdaten → Ladekarten „Gastkarte“ ausschalten.", "fehler")
         return weiter(f"/ladevorgaenge/{v.id}")
     if fahrzeug_id == "auto":
         v.zuordnung_quelle = ZuordnungQuelle.automatisch
         vorgang_aktualisieren(db, v)
-        text = (f"Fahrzeug automatisch ermittelt: {v.fahrzeug.kennzeichen}." if v.fahrzeug
+        text = (f"Fahrzeug automatisch ermittelt: {v.fahrzeug.bezeichnung}." if v.fahrzeug
                 else "Automatisch kein Fahrzeug ermittelt.")
+    elif fahrzeug_id == "gaeste":
+        gaesten_zuweisen(v)
+        text = "Ladevorgang manuell den Gästen zugeordnet."
     elif fahrzeug_id.isdigit() and (fz := db.get(Fahrzeug, int(fahrzeug_id))):
         fahrzeug_setzen(v, fz, ZuordnungQuelle.manuell)
-        text = f"Ladevorgang manuell Fahrzeug {fz.kennzeichen} zugeordnet."
+        text = f"Ladevorgang manuell Fahrzeug {fz.bezeichnung} zugeordnet."
     else:
         meldung(request, "Bitte eine Auswahl treffen.", "fehler")
         return weiter(f"/ladevorgaenge/{v.id}")

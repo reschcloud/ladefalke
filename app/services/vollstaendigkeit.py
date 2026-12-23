@@ -171,8 +171,10 @@ def pruefen(db: Session, z: Zeitraum, einst: AppEinstellungen, heute: date | Non
         m = _erster(v.start.date())
         if v.fahrzeug_id is not None:
             fz_geladen[m].add(v.fahrzeug_id)
-        elif not (v.ladekarte and v.ladekarte.ist_gastkarte):
+        elif not v.ist_gast:
             ohne_fahrzeug[m] += 1
+        if v.ist_gast:
+            continue
         tag = stichtag(v.start)
         schluessel = (v.ladekarte_id, v.fahrzeug_id, tag)
         if schluessel not in personen_cache:

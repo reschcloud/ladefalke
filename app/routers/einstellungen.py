@@ -298,7 +298,7 @@ def _cpo_liste(db: Session) -> dict:
 
 
 def _stromart_neu(db: Session) -> int:
-    with protokoll.kontext(db, "AC/DC neu bestimmt (CPO-Liste, Ø-Leistung)"):
+    with protokoll.kontext(db, "AC/DC neu bestimmt (CPO-Liste, Vorgabe des MSP, Ø-Leistung)"):
         return stromart.neu_bestimmen(db)
 
 

@@ -18,7 +18,7 @@ def test_rueckfragen_vor_folgenreichen_aktionen():
     from pathlib import Path
     vorlagen = Path(__file__).parent.parent / "app" / "templates"
     aufgaben = (vorlagen / "zu_klaeren.html").read_text()
-    assert 'data-bestaetigen="Markierte Ladevorgänge ({n}) manuell dem gewählten Fahrzeug zuweisen?' in aufgaben
+    assert 'data-bestaetigen="Markierte Ladevorgänge ({n}) manuell wie gewählt zuweisen?' in aufgaben
     einst = (vorlagen / "einstellungen.html").read_text()
     for form in ("cpo-stromart-loeschen-", "steuersatz-loeschen-", "spritpreis-loeschen-"):
         knopf = einst.split(f'form="{form}')[1].split(">")[0]

@@ -886,6 +886,7 @@ html.laedt main { opacity: .5; transition: opacity .3s; }
 }
 
 /* ---------------------------------------------------------------- Pro CPO: Vorschau und Detailseite */
+small.modell { color: var(--pico-muted-color); }
 .titel-zusatz { font-size: 1rem; font-weight: 400; color: var(--pico-muted-color); margin-left: .5rem; }
 .cpo-tabelle tbody + tbody, .cpo-personen tbody + tbody { border-top: 1px solid var(--pico-muted-border-color); }
 .cpo-tabelle td, .cpo-personen td { border-bottom: 0; }

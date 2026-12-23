@@ -95,7 +95,7 @@ SPDX-License-Identifier: EUPL-1.2
   <strong>{{ icon("karte") }} Ladekarten je Fahrzeug</strong>
   <ul>
   {% for b in karten_befunde %}
-    <li><a href="/stammdaten/fahrzeuge/{{ b.fahrzeug.id }}#ladekarten">{{ b.fahrzeug.kennzeichen }}</a>:
+    <li><a href="/stammdaten/fahrzeuge/{{ b.fahrzeug.id }}#ladekarten">{{ b.fahrzeug.kennzeichen }}</a>{{ m.modell(b.fahrzeug) }}:
       {% if b.art == "ausserhalb" %}Karte <a href="/stammdaten/ladekarten/{{ b.zuordnung.ladekarte.id }}">{{ b.zuordnung.ladekarte.bezeichnung or b.zuordnung.ladekarte.kennung }}</a>
         <strong>außerhalb des Leasings</strong> – {% if b.offen %}seit {{ b.von | datum }}{% else %}{{ zeitraum(b.von, b.bis) }}{% endif %}
         <a href="/stammdaten/zuordnungen/karte/{{ b.zuordnung.id }}?zurueck=/aufgaben" role="button" class="outline klein" data-schreiben>Zuordnung anpassen</a>
@@ -118,7 +118,7 @@ SPDX-License-Identifier: EUPL-1.2
   <strong>{{ icon("info") }} Lücken in der Fahrer:innen-Zuordnung</strong>
   <ul>
   {% for l in luecken %}
-    <li><a href="/stammdaten/fahrzeuge/{{ l.fahrzeug.id }}">{{ l.fahrzeug.kennzeichen }}</a>
+    <li><a href="/stammdaten/fahrzeuge/{{ l.fahrzeug.id }}">{{ l.fahrzeug.kennzeichen }}</a>{{ m.modell(l.fahrzeug) }}
       {{ l.text }}{% if l.kuenftig %} <small>(künftig)</small>{% endif %}
       <small>({{ l.tage | spanne("nominativ") }}
         {%- if l.ladevorgaenge %}, <a href="/ladevorgaenge?fahrzeug_id={{ l.fahrzeug.id }}&amp;von={{ l.von.isoformat() }}&amp;bis={{ l.bis.isoformat() }}">{{ l.ladevorgaenge }} {{ "Ladevorgang" if l.ladevorgaenge == 1 else "Ladevorgänge" }}</a> ohne Fahrer:in{% endif %})</small>
@@ -152,9 +152,9 @@ SPDX-License-Identifier: EUPL-1.2
   einer Person, die damals kein Fahrzeug hatte, der Person das Fahrzeug zuordnen – jeweils mit „bereits importierte
   Ladevorgänge neu zuordnen“. Hatte die Person bewusst keinen Dienstwagen: „ohne Dienstwagen“ (gab es ein Ersatz- oder
   Mietauto, dieses als Ersatz-/Mietfahrzeug anlegen und zuordnen). Einzelne Vorgänge lassen sich unten auch manuell
-  zuweisen.</p>
+  einem Fahrzeug oder den Gästen zuweisen.</p>
 {% if gaeste[0] %}
-  <p><small>Nicht enthalten: {{ gaeste[0] | anzahl("Ladevorgang") }} von Gastkarten ({{ gaeste[1] | zahl(0) }} kWh,
+  <p><small>Nicht enthalten: <a href="/ladevorgaenge?fahrer=gaeste">{{ gaeste[0] | anzahl("Ladevorgang") }}</a> von Gästen ({{ gaeste[1] | zahl(0) }} kWh,
     {{ gaeste[2] | geld }}) – sie bleiben bewusst ohne Fahrzeug (Topf „Gäste“).</small></p>
 {% endif %}
 
@@ -209,11 +209,12 @@ SPDX-License-Identifier: EUPL-1.2
   <div class="filterzeile">
     <label>Ausgewählte zuweisen an
       <select name="fahrzeug_id" required>
-        <option value="">– Fahrzeug wählen –</option>
-        {% for fz in fahrzeuge %}<option value="{{ fz.id }}">{{ fz.kennzeichen }}{% if fz.modell %} ({{ fz.modell }}){% endif %}</option>{% endfor %}
+        <option value="">– Fahrzeug oder Gäste wählen –</option>
+        <option value="gaeste">Gäste (kein Fahrzeug)</option>
+        {% for fz in fahrzeuge %}<option value="{{ fz.id }}">{{ fz.bezeichnung }}</option>{% endfor %}
       </select>
     </label>
-    <button type="submit" data-bestaetigen="Markierte Ladevorgänge ({n}) manuell dem gewählten Fahrzeug zuweisen? Sie behalten das Fahrzeug auch bei „neu zuordnen“.">Manuell zuweisen</button>
+    <button type="submit" data-bestaetigen="Markierte Ladevorgänge ({n}) manuell wie gewählt zuweisen? Die Zuweisung bleibt auch bei „neu zuordnen“.">Manuell zuweisen</button>
   </div>
   <div class="tabelle">
   <table class="striped">
@@ -288,7 +289,7 @@ SPDX-License-Identifier: EUPL-1.2
       <td><a href="/ladevorgaenge/{{ v.id }}">{{ v.start | datumzeit }}</a></td>
       <td>{{ v.msp.name }}</td>
       <td>{{ m.karte_vorgang(v, msp=false) }}</td>
-      <td>{% if v.fahrzeug %}<a href="/stammdaten/fahrzeuge/{{ v.fahrzeug.id }}">{{ v.fahrzeug.kennzeichen }}</a>{% else %}–{% endif %}</td>
+      <td>{% if v.fahrzeug %}<a href="/stammdaten/fahrzeuge/{{ v.fahrzeug.id }}">{{ v.fahrzeug.kennzeichen }}</a>{{ m.modell(v.fahrzeug) }}{% else %}–{% endif %}</td>
       <td class="rechts">{{ v.kwh | zahl(3) }}</td>
       <td>{{ icon("warnung") }} {{ grund }}</td>
       <td class="rechts nowrap"><a href="/ladevorgaenge/{{ v.id }}" role="button" data-schreiben class="outline klein">Korrigieren</a>

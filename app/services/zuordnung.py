@@ -175,14 +175,14 @@ def leasing_pruefen(fahrzeug: Fahrzeug, ab: date, bis: date | None) -> tuple[dat
     auf das Leasing-Ende begrenzt. Liefert (wirksames Ende, Hinweise); außerhalb → ZuordnungsFehler."""
     lb, le = fahrzeug.leasing_beginn, fahrzeug.leasing_ende
     if lb and ab < lb:
-        raise ZuordnungsFehler(f"Fahrzeug {fahrzeug.kennzeichen}: Die Zuordnung beginnt vor dem Leasingbeginn "
+        raise ZuordnungsFehler(f"Fahrzeug {fahrzeug.bezeichnung}: Die Zuordnung beginnt vor dem Leasingbeginn "
                                f"{datum(lb)} – Ladekarten nur innerhalb des Leasings zuordnen.")
     if le and ab > le:
-        raise ZuordnungsFehler(f"Fahrzeug {fahrzeug.kennzeichen}: Die Zuordnung beginnt nach dem Leasing-Ende {datum(le)}.")
+        raise ZuordnungsFehler(f"Fahrzeug {fahrzeug.bezeichnung}: Die Zuordnung beginnt nach dem Leasing-Ende {datum(le)}.")
     if le and bis is None:
-        return le, [f"Die Zuordnung endet mit dem Leasing des Fahrzeugs {fahrzeug.kennzeichen} am {datum(le)}."]
+        return le, [f"Die Zuordnung endet mit dem Leasing des Fahrzeugs {fahrzeug.bezeichnung} am {datum(le)}."]
     if le and bis > le:
-        raise ZuordnungsFehler(f"Fahrzeug {fahrzeug.kennzeichen}: Die Zuordnung endet nach dem Leasing-Ende "
+        raise ZuordnungsFehler(f"Fahrzeug {fahrzeug.bezeichnung}: Die Zuordnung endet nach dem Leasing-Ende "
                                f"{datum(le)} – bitte spätestens bis dahin.")
     return bis, []
 
@@ -246,7 +246,7 @@ def fahrer_fahrzeug_zuordnen(db: Session, fahrer: Fahrer, fahrzeug: Fahrzeug, *,
     zu_beenden = _pruefen(_fahrer_perioden(db, fahrer.id), ab, bis, vorperiode_beenden=True)
     hinweise = _ohne_fahrer_kuerzen(db, fahrzeug.id, ab, bis)
     hinweise += _ohne_dienstwagen_kuerzen(db, fahrer.id, ab, bis)
-    hinweise += _beenden(db, zu_beenden, ab, lambda z: f"Fahrzeug {z.fahrzeug.kennzeichen}")
+    hinweise += _beenden(db, zu_beenden, ab, lambda z: f"Fahrzeug {z.fahrzeug.bezeichnung}")
     neu = ZuordnungFahrerFahrzeug(fahrer_id=fahrer.id, fahrzeug_id=fahrzeug.id, gueltig_ab=ab, gueltig_bis=bis)
     db.add(neu)
     db.flush()
@@ -269,7 +269,7 @@ def bisherige_fahrer_austragen(db: Session, fahrzeug: Fahrzeug, ab: date, ausser
     hinweise = []
     for z in andere:
         z.gueltig_bis = ab - timedelta(days=1)
-        hinweise.append(f"{z.fahrer.name} wurde zum {datum(z.gueltig_bis)} aus dem Fahrzeug {fahrzeug.kennzeichen} "
+        hinweise.append(f"{z.fahrer.name} wurde zum {datum(z.gueltig_bis)} aus dem Fahrzeug {fahrzeug.bezeichnung} "
                         "ausgetragen.")
     db.flush()
     return [z.fahrer_id for z in andere], hinweise
@@ -406,7 +406,7 @@ def _gegen_fahrzeuge_pruefen(db: Session, fahrer_id: int, ab: date, bis: date | 
     for z in db.scalars(select(ZuordnungFahrerFahrzeug).where(ZuordnungFahrerFahrzeug.fahrer_id == fahrer_id)):
         if ueberlappt(ab, bis, z.gueltig_ab, z.gueltig_bis):
             raise ZuordnungsFehler(f"Die Person hat {zeitraum(z.gueltig_ab, z.gueltig_bis)} das Fahrzeug "
-                                   f"{z.fahrzeug.kennzeichen} – bitte die Fahrzeug-Zuordnung zuerst anpassen.")
+                                   f"{z.fahrzeug.bezeichnung} – bitte die Fahrzeug-Zuordnung zuerst anpassen.")
 
 
 def _grund(grund: str | None) -> str | None:

@@ -9,10 +9,10 @@ SPDX-License-Identifier: EUPL-1.2
 <p class="nav-leiste">{{ m.nav_knopf(zurueck, "← Zurück") }}</p>
 {% call m.titel("zuordnung", "h1") %}Fahrzeug-Zuordnung bearbeiten{% endcall %}
 <p><a href="/stammdaten/fahrer/{{ z.fahrer.id }}">{{ z.fahrer.name }}</a> fährt
-  <a href="/stammdaten/fahrzeuge/{{ z.fahrzeug.id }}">{{ z.fahrzeug.kennzeichen }}</a> · {{ m.zeitraum_zelle(z) }}</p>
+  <a href="/stammdaten/fahrzeuge/{{ z.fahrzeug.id }}">{{ z.fahrzeug.kennzeichen }}</a>{{ m.modell(z.fahrzeug) }} · {{ m.zeitraum_zelle(z) }}</p>
 <form method="post" class="formular" action="{{ request.url.path }}?zurueck={{ zurueck | urlencode }}">
   {% if fehler %}<p class="meldung meldung-fehler" role="alert">{{ fehler }}</p>{% endif %}
-  {{ m.auswahl("fahrzeug_id", "Fahrzeug", fahrzeuge | optionen("id", "kennzeichen"), werte, {}, pflicht=true) }}
+  {{ m.auswahl("fahrzeug_id", "Fahrzeug", fahrzeuge | optionen("id", "bezeichnung"), werte, {}, pflicht=true) }}
   <div class="grid">
     {{ m.feld("ab", "Gültig ab", werte, {}, typ="date", pflicht=true) }}
     {{ m.feld("bis", "Gültig bis (leer = offen)", werte, {}, typ="date") }}
@@ -28,7 +28,7 @@ SPDX-License-Identifier: EUPL-1.2
   <thead><tr><th>Fahrzeug</th><th>Zeitraum</th><th></th></tr></thead>
   <tbody>
   {% for w in weitere %}
-    <tr><td>{{ m.symbol("auto") }} <a href="/stammdaten/fahrzeuge/{{ w.fahrzeug.id }}">{{ w.fahrzeug.kennzeichen }}</a></td>
+    <tr><td>{{ m.symbol("auto") }} <a href="/stammdaten/fahrzeuge/{{ w.fahrzeug.id }}">{{ w.fahrzeug.kennzeichen }}</a>{{ m.modell(w.fahrzeug) }}</td>
       <td>{{ m.zeitraum_zelle(w) }}</td>
       <td class="rechts"><a href="/stammdaten/zuordnungen/fahrer/{{ w.id }}?zurueck={{ zurueck | urlencode }}" role="button"
         data-schreiben class="outline klein">Bearbeiten</a></td></tr>

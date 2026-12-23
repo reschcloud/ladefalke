@@ -21,7 +21,7 @@ SPDX-License-Identifier: EUPL-1.2
   {% for f, fz in zeilen %}
     <tr>
       <td><a href="/stammdaten/fahrer/{{ f.id }}">{{ f.name }}</a>{% if f.email %} <span class="hat-email" title="E-Mail: {{ f.email }}">{{ icon("email") }}</span>{% endif %}</td>
-      <td>{% if fz %}<a href="/stammdaten/fahrzeuge/{{ fz.id }}">{{ fz.kennzeichen }}</a>{% else %}–{% endif %}</td>
+      <td>{% if fz %}<a href="/stammdaten/fahrzeuge/{{ fz.id }}">{{ fz.kennzeichen }}</a>{{ m.modell(fz) }}{% else %}–{% endif %}</td>
       {% set eigene, ueber_fz, kz = karten_msp[f.id] %}
       <td class="karten-msp">{% for name in eigene %}<span class="msp-marke" title="persönliche Ladekarte">{{ name }}</span>{% endfor %}
         {%- for name in ueber_fz %}<span class="msp-marke fahrzeug" title="über Fahrzeug {{ kz }}">{{ name }}</span>{% endfor %}

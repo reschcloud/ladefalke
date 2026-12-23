@@ -163,7 +163,8 @@ class VorgangVorschau:
     fahrzeug: Fahrzeug | None
     duplikat: bool
     fahrer: list[str] = field(default_factory=list)  # Fahrer:in(nen) am Stichtag des Ladevorgangs
-    # ohne AC/DC der Rechnung: (Stromart, Quelle „cpo“/„leistung“, Begründung) aus CPO-Liste bzw. Ø-Leistung
+    # ohne AC/DC der Rechnung: (Stromart, Quelle „cpo“/„leistung“, Begründung) aus CPO-Liste bzw. Ø-Leistung;
+    # dazwischen steht die beim Importieren gewählte Vorgabe: sie geht vor „leistung“ (ADR 0038)
     stromart_auto: tuple[str, str, str] | None = None
 
     @property
@@ -319,7 +320,7 @@ def vorschau_berechnen(db: Session, imp: Import) -> Vorschau:
         if v.externe_id:
             gesehen.add(v.externe_id)
         auto = None
-        if not v.stromart:  # Rechnung ohne AC/DC: CPO-Liste, dann Ø-Leistung
+        if not v.stromart:  # ohne die Vorgabe: die wird erst beim Importieren gewählt
             betreiber = evse.ermitteln(imp.parser_key, v.ladepunkt, v.rohdaten).betreiber_id or cpo_vorgabe
             auto = stromart.bestimmen(betreiber, stromart.leistung_kw(v.kwh, v.kwh_geschaetzt, v.start, v.ende),
                                       regeln, einst)
@@ -394,8 +395,8 @@ def bestaetigen(db: Session, imp: Import, entscheidungen: dict[str, KartenEntsch
 def _bestaetigen(db: Session, imp: Import, entscheidungen: dict[str, KartenEntscheidung],
                  stromart_vorgabe: str | None = None, stromart_je_vorgang: dict[int, str] | None = None) -> Vorschau:
     """Schreibt den Import. `entscheidungen`: je unbekannter Kartenkennung anlegen oder ignorieren.
-    `stromart_vorgabe`: AC/DC für Vorgänge, deren Rechnung keine Stromart angibt und für die weder CPO-Liste noch
-    Ø-Leistung etwas ergeben (vorbelegt mit der Vorgabe des MSP; services/stromart.py). `stromart_je_vorgang`: in der
+    `stromart_vorgabe`: AC/DC für Vorgänge, deren Rechnung keine Stromart angibt und die nicht in der
+    CPO-Liste stehen; ohne Vorgabe zählt die Ø-Leistung (vorbelegt mit der Vorgabe des MSP; services/stromart.py). `stromart_je_vorgang`: in der
     Vorschau je Vorgang gewählt (Index in `vs.vorgaenge` → AC | DC | keine); weicht die Wahl ab, gilt sie als manuell."""
     if imp.status != ImportStatus.vorschau:
         raise ImportFehler("Dieser Import ist bereits abgeschlossen.")
@@ -436,12 +437,12 @@ def _bestaetigen(db: Session, imp: Import, entscheidungen: dict[str, KartenEntsc
         rohdaten = v.rohdaten
         if v.stromart:
             art, quelle = v.stromart, "rechnung"
-        elif x.stromart_auto:
-            art, quelle = x.stromart_auto[:2]
-            if stromart_vorgabe:  # gewählte Vorgabe merken: gilt, falls die Regel später nicht mehr greift
-                rohdaten = {**(rohdaten or {}), "stromart_vorgabe": stromart_vorgabe}
+        elif stromart_vorgabe and not (x.stromart_auto and x.stromart_auto[1] == "cpo"):
+            art, quelle = stromart_vorgabe, "vorgabe"
         else:
-            art, quelle = stromart_vorgabe, "vorgabe" if stromart_vorgabe else None
+            art, quelle = x.stromart_auto[:2] if x.stromart_auto else (None, None)
+            if stromart_vorgabe:  # merken: gilt, falls der Eintrag der CPO-Liste später wegfällt
+                rohdaten = {**(rohdaten or {}), "stromart_vorgabe": stromart_vorgabe}
         if (wahl := (stromart_je_vorgang or {}).get(i)) and (neu := stromart.wert(wahl)) != art:
             art, quelle = neu, "manuell"  # in der Vorschau geändert; die Angabe der Rechnung bleibt in den Rohdaten
             rohdaten = {**(rohdaten or {}), "stromart_rechnung": v.stromart}

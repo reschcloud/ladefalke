@@ -105,7 +105,7 @@ def _detail(request, db, fahrer, werte, fehler=None, status_code=200, zuordnung_
         zurueck = f"?zurueck=/stammdaten/fahrer/{fahrer.id}"
         ohne_dw = db.scalars(select(FahrerOhneFahrzeug).where(FahrerOhneFahrzeug.fahrer_id == fahrer.id)).all()
         kontext["fahrzeug_mini"] = mini_zeitleiste.berechnen(
-            [mini_zeitleiste.Eintrag(z.gueltig_ab, z.gueltig_bis, z.fahrzeug.kennzeichen,
+            [mini_zeitleiste.Eintrag(z.gueltig_ab, z.gueltig_bis, z.fahrzeug.bezeichnung,
                                      f"/stammdaten/fahrzeuge/{z.fahrzeug.id}",
                                      (z.fahrzeug.modell or "") + (" · Ersatz-/Mietfahrzeug" if z.fahrzeug.ersatzfahrzeug else ""),
                                      f"/stammdaten/zuordnungen/fahrer/{z.id}{zurueck}", art="auto")
@@ -134,7 +134,7 @@ def _detail(request, db, fahrer, werte, fehler=None, status_code=200, zuordnung_
                 karten.append(mini_zeitleiste.Eintrag(
                     ab, bis, f"{zk.ladekarte.msp.name} · {zf.fahrzeug.kennzeichen}",
                     f"/stammdaten/ladekarten/{zk.ladekarte.id}",
-                    f"…{kurz_kennung(zk.ladekarte.kennung)} · über Fahrzeug {zf.fahrzeug.kennzeichen}",
+                    f"…{kurz_kennung(zk.ladekarte.kennung)} · über Fahrzeug {zf.fahrzeug.bezeichnung}",
                     f"/stammdaten/ladekarten/{zk.ladekarte.id}#zuordnungen", art="karte",
                     bearbeiten_text="bei Karte ändern →"))
         kontext["karten_mini"] = mini_zeitleiste.berechnen(karten, heute())
@@ -175,7 +175,7 @@ def liste(request: Request, status: str = "aktiv", db: Session = Depends(get_db)
         ziel.add(z.ladekarte.msp.name)
     karten_msp = {f.id: (sorted(persoenlich.get(f.id, ())),
                          sorted(am_fahrzeug.get(fz.id, set()) - persoenlich.get(f.id, set())) if fz else [],
-                         fz.kennzeichen if fz else None)
+                         fz.bezeichnung if fz else None)
                   for f, fz in zeilen}
     return render(request, "stammdaten/fahrer_liste.html",
                   {"hinweise": fahrzeug_hinweise.fuer_fahrer([f for f, _ in zeilen], e, nachweise.letzter_reset(db)),
@@ -269,7 +269,7 @@ def _pool_hinweis(request, db: Session, fahrer: Fahrer, fahrzeug: Fahrzeug, ab, 
     if not andere:
         return
     namen = ", ".join(sorted({z.fahrer.name for z in andere}))
-    text = f"{fahrzeug.kennzeichen} hat damit {len({z.fahrer_id for z in andere}) + 1} Fahrer:innen (Pool) – außerdem {namen}."
+    text = f"{fahrzeug.bezeichnung} hat damit {len({z.fahrer_id for z in andere}) + 1} Fahrer:innen (Pool) – außerdem {namen}."
     aktion = None
     if not all(z.gueltig_ab < ab for z in andere):
         text += " Bei einem Fahrerwechsel bitte die Zuordnungen bei den anderen Personen anpassen."
@@ -313,7 +313,7 @@ def fahrzeug_zuordnen(request: Request, fahrer_id: int, fahrzeug_id: str = Form(
         n += sum(neu_zuordnen_fahrer(db, fid, ab_datum, None) for fid in ausgetragen)
         neu_info = f"{anzahl_text(n, 'Ladevorgang')} (bereits importiert) {wurde(n)} neu zugeordnet."
     db.commit()
-    meldung(request, f"{fahrer.name} ist ab {ab_datum:%d.%m.%Y} Fahrzeug {fahrzeug.kennzeichen} zugeordnet.")
+    meldung(request, f"{fahrer.name} ist ab {ab_datum:%d.%m.%Y} Fahrzeug {fahrzeug.bezeichnung} zugeordnet.")
     if neu_zuordnen:
         meldung(request, neu_info)
     for h in hinweise:

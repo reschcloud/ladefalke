@@ -202,3 +202,7 @@ def _zusammenhaenge(werte: dict, daten: dict, fehler: dict) -> None:
     if "plausibel_dc_min_kw" in daten and "plausibel_dc_max_kw" in daten and \
             Decimal(daten["plausibel_dc_min_kw"]) >= Decimal(daten["plausibel_dc_max_kw"]):
         fehler["plausibel_dc_max_kw"] = "Die Obergrenze für DC muss über der Untergrenze liegen."
+    if "plausibel_ac_max_kw" in daten and "plausibel_dc_min_kw" in daten and \
+            Decimal(daten["plausibel_ac_max_kw"]) < Decimal(daten["plausibel_dc_min_kw"]):
+        fehler["plausibel_ac_max_kw"] = ("Darf nicht unter „DC unplausibel unter“ liegen – Ladevorgänge dazwischen wären "
+                                         "sowohl als AC als auch als DC unplausibel.")

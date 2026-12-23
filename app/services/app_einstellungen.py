@@ -19,6 +19,7 @@ STANDARD = {
     "firmenland": "AT",
     "vorsteuer_prozent": "100",
     "ust_nachgetragen": "",  # Datum, an dem die USt. aus den Originalrechnungen nachgetragen wurde (ust_nachtrag)
+    "stromart_reihenfolge": "",  # AC/DC des Bestands nach ADR 0038 bestimmt (services/stromart.py, einmal beim Start)
     "fristen_mail_geprueft": "",  # Tag der letzten Prüfung für Frist-Benachrichtigungen (services/fristen_mail.py)
     # Vergleich mit Verbrennern (grobe Schätzungen): Verbrauch E-PKW kWh/100 km und Verbrenner l/100 km (für beide);
     # CO₂e-Einsparung: Schalter, Strommix g CO₂e/kWh, Emission Verbrenner kg CO₂e/l; gesparte Tankkosten: Schalter

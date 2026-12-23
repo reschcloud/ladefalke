@@ -97,7 +97,7 @@ def _detail(request, db, karte, werte, fehler=None, status_code=200, zuordnung_w
     if karte is not None:  # Ladekarte ohne Zuordnung ist kein Fehler: Lücken nur neutral („nicht zugeordnet“)
         kontext["mini"] = mini_zeitleiste.berechnen(
             [mini_zeitleiste.Eintrag(
-                z.gueltig_ab, z.gueltig_bis, z.fahrer.name if z.fahrer else z.fahrzeug.kennzeichen,
+                z.gueltig_ab, z.gueltig_bis, z.fahrer.name if z.fahrer else z.fahrzeug.bezeichnung,
                 f"/stammdaten/fahrer/{z.fahrer_id}" if z.fahrer_id else f"/stammdaten/fahrzeuge/{z.fahrzeug_id}",
                 bearbeiten=f"/stammdaten/zuordnungen/karte/{z.id}?zurueck=/stammdaten/ladekarten/{karte.id}",
                 art="person" if z.fahrer_id else "auto")

@@ -50,7 +50,7 @@ SPDX-License-Identifier: EUPL-1.2
   {% for z in fahrer_zuordnungen %}
     <tr>
       <td><a href="/stammdaten/fahrer/{{ z.fahrer.id }}">{{ z.fahrer.name }}</a></td>
-      <td><a href="/stammdaten/fahrzeuge/{{ z.fahrzeug.id }}">{{ z.fahrzeug.kennzeichen }}</a></td>
+      <td><a href="/stammdaten/fahrzeuge/{{ z.fahrzeug.id }}">{{ z.fahrzeug.kennzeichen }}</a>{{ m.modell(z.fahrzeug) }}</td>
       <td>{{ m.zeitraum_zelle(z) }}</td>
       <td class="rechts"><a href="/stammdaten/zuordnungen/fahrer/{{ z.id }}" role="button" data-schreiben class="outline klein">Bearbeiten</a></td>
     </tr>

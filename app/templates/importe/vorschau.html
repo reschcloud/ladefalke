@@ -20,7 +20,7 @@ SPDX-License-Identifier: EUPL-1.2
   </form>
 </div>
 {% endmacro %}
-{% macro fahrzeug_link(fz) %}<a href="/stammdaten/fahrzeuge/{{ fz.id }}">{{ fz.kennzeichen }}</a>{% endmacro %}
+{% macro fahrzeug_link(fz) %}<a href="/stammdaten/fahrzeuge/{{ fz.id }}">{{ fz.kennzeichen }}</a>{{ m.modell(fz) }}{% endmacro %}
 
 <p class="nav-leiste">{{ m.nav_knopf("/import", "← Import-Übersicht") }}</p>
 {{ s.schritte(2, navigation) }}
@@ -161,24 +161,23 @@ SPDX-License-Identifier: EUPL-1.2
 <article class="bestaetigen-block">
   {% set ohne_rechnung = vs.neue | selectattr("v.stromart", "none") | list %}
   {% set nach_cpo = ohne_rechnung | selectattr("stromart_auto") | selectattr("stromart_auto.1", "equalto", "cpo") | list | length %}
-  {% set nach_leistung = ohne_rechnung | selectattr("stromart_auto") | selectattr("stromart_auto.1", "equalto", "leistung") | list | length %}
-  {% set ohne_stromart = ohne_rechnung | rejectattr("stromart_auto") | list | length %}
+  {% set ohne_stromart = (ohne_rechnung | length) - nach_cpo %}
   {% set standard = imp.msp.stromart_standard if imp.msp else none %}
-  {% if nach_cpo or nach_leistung %}
+  {% if nach_cpo %}
   <p class="stromart-automatisch"><small>AC/DC ohne Angabe der Rechnung automatisch bestimmt:
-    {% if nach_cpo %}<strong>{{ nach_cpo }}</strong> laut CPO-Liste{% endif %}{% if nach_cpo and nach_leistung %}, {% endif %}
-    {% if nach_leistung %}<strong>{{ nach_leistung }}</strong> aus der Ø-Leistung{% endif %}
+    <strong>{{ nach_cpo }}</strong> laut CPO-Liste
     <a href="/einstellungen#cpo-stromart">CPO-Liste</a></small></p>
   {% endif %}
   {% if ohne_stromart %}
-  <label class="stromart-vorgabe">AC/DC für {{ ohne_stromart | anzahl("Ladevorgang") }}, für die weder Rechnung noch CPO-Liste noch Ø-Leistung etwas ergeben
-    <select name="stromart_vorgabe" form="import-bestaetigen">
-      {% for wert, text in [("", "keine Angabe"), ("AC", "AC"), ("DC", "DC")] %}
+  <label class="stromart-vorgabe">AC/DC für {{ ohne_stromart | anzahl("Ladevorgang") }}, für die weder Rechnung noch CPO-Liste etwas ergeben
+    <select name="stromart_vorgabe" form="import-bestaetigen" data-vorgabe-fuer-import>
+      {% for wert, text in [("", "nach Ø-Leistung"), ("AC", "AC"), ("DC", "DC")] %}
         <option value="{{ wert }}" {% if (standard or "") == wert %}selected{% endif %}>{{ text }}</option>
       {% endfor %}
     </select>
     <small>Vorbelegt mit der Vorgabe des {{ MSP }}{% if not standard %} (keine){% endif %}.
-      Ladevorgänge ohne Angabe erscheinen unter „Aufgaben“.</small>
+      „Nach Ø-Leistung“ lässt offen, was keine klare Leistung hat –
+      solche Ladevorgänge erscheinen unter „Aufgaben“.</small>
   </label>
   {% endif %}
   {% if spaeter %}
@@ -190,7 +189,7 @@ SPDX-License-Identifier: EUPL-1.2
           data-erst-speichern-text="Zuerst unter „Ändern“ auf „Übernehmen und neu berechnen“ klicken – die Vorschau zeigt noch die bisherigen Einstellungen.">Importieren</button>
   {# Datenqualität: neue Ladevorgänge vorhanden, keine Hinweise unter „Prüfen“, alle zugeordnet und AC/DC überall
      aus der Rechnung oder der CPO-Liste (nicht nur geschätzt aus der Ø-Leistung oder per Vorgabe) #}
-  {% if vs.neue and not vs.warnungen and not spaeter and not nach_leistung and not ohne_stromart %}
+  {% if vs.neue and not vs.warnungen and not spaeter and not ohne_stromart %}
   <p class="datenqualitaet-ok">{{ icon("ok") }} <span><strong>Daten vollständig</strong>
     <small>keine Auffälligkeiten, alle Ladevorgänge zugeordnet, AC/DC aus Rechnung bzw. CPO-Liste</small></span></p>
   {% endif %}
@@ -220,7 +219,7 @@ SPDX-License-Identifier: EUPL-1.2
     <thead><tr><th class="mit-zeit-info" title="{{ zeit_info }}">Start</th>
                <th class="mit-zeit-info" title="{{ zeit_info }}">Ende</th><th>Karte</th><th>Standort</th><th class="rechts">kWh</th>
                <th class="rechts">Kosten netto</th><th class="rechts">Ø €/kWh</th>
-               <th title="Stromart: aus der Rechnung, sonst CPO-Liste oder Ø-Leistung, sonst die Vorgabe beim Importieren-Knopf – hier änderbar">AC/DC</th>
+               <th title="Stromart: aus der Rechnung, sonst CPO-Liste, sonst die Vorgabe beim Importieren-Knopf, sonst Ø-Leistung – hier änderbar">AC/DC</th>
                <th>Fahrzeug <small>· Fahrer:in beim Laden</small></th><th></th></tr></thead>
     <tbody>
     {% for x in vs.vorgaenge %}
@@ -233,15 +232,19 @@ SPDX-License-Identifier: EUPL-1.2
         <td class="rechts">{{ x.kosten | geld }}</td>
         <td class="rechts">{{ x.preis | zahl(2) if x.preis is not none else "–" }}</td>
         {% set a = x.stromart_auto %}
+        {# hängt von der Vorgabe beim Importieren-Knopf ab – base.html hält Marker und Herkunft beim Ändern aktuell #}
+        {% set offen = not x.v.stromart and not (a and a[1] == "cpo") %}
+        {% set standard = imp.msp.stromart_standard if imp.msp else none %}
+        {% if offen and standard %}{% set a = (standard, "vorgabe", "Vorgabe beim Importieren-Knopf") %}{% endif %}
         {% set art = x.v.stromart or (a[0] if a else none) %}
-        {% set herkunft = "Rechnung" if x.v.stromart else {"cpo": "CPO-Liste", "leistung": "Ø-Leistung"}[a[1]] if a else "Vorgabe" %}
-        <td class="stromart-wahl" title="{{ 'laut Rechnung' if x.v.stromart else a[2] if a else 'keine Regel – es gilt die Vorgabe beim Importieren-Knopf' }}">
-          {%- if x.duplikat %}{{ m.stromart(art, ohne="Vorgabe") }}
-          {%- else %}<span data-stromart-marker data-art="{{ art or '' }}">{{ m.stromart(art, ohne="Vorgabe") }}</span>
+        {% set herkunft = "Rechnung" if x.v.stromart else {"cpo": "CPO-Liste", "vorgabe": "Vorgabe", "leistung": "Ø-Leistung"}[a[1]] if a else "keine Angabe" %}
+        <td class="stromart-wahl" title="{{ 'laut Rechnung' if x.v.stromart else a[2] if a else 'keine Angabe – erscheint unter „Aufgaben“' }}">
+          {%- if x.duplikat %}{{ m.stromart(art) }}
+          {%- else %}<span data-stromart-marker data-art="{{ art or '' }}"{% if offen %} data-leistung="{{ x.stromart_auto[0] if x.stromart_auto else '' }}"{% endif %}>{{ m.stromart(art) }}</span>
           <select name="stromart_{{ loop.index0 }}" data-stromart-wahl aria-label="AC/DC für diesen Ladevorgang">
             <option value="">so lassen</option><option value="AC">AC</option><option value="DC">DC</option>
             <option value="keine">keine Angabe</option></select>
-          <small>{{ herkunft }}</small>{% endif %}</td>
+          <small data-stromart-herkunft>{{ herkunft }}</small>{% endif %}</td>
         <td>{% if x.fahrzeug %}{{ fahrzeug_link(x.fahrzeug) }}{% endif %}
           {%- if x.fahrer %} <small>({{ x.fahrer | join(", ") }})</small>{% endif %}</td>
         <td>{% if x.duplikat %}<small>bereits importiert</small>{% endif %}</td>

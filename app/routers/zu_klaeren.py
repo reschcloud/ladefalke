@@ -15,7 +15,7 @@ from app.routers.fahrer import _nachweis_art
 from app.routers.ladevorgaenge import ladeort_plz_speichern
 from app.services import (app_einstellungen, fristen, kartenanzeige, kartenpruefung, luecken, nachweise, stromart,
                           zuordnung)
-from app.services.aufloesung import fahrzeug_setzen, neu_zuordnen, stichtag_spalte
+from app.services.aufloesung import fahrzeug_setzen, gaesten_zuweisen, neu_zuordnen, stichtag_spalte
 from app.services.ladeprofil import leistung, unplausibel_grund, unplausibel_sql
 from app.services.geokodierung import GENAUIGKEIT, alle_geokodieren, verzeichnis_vorhanden, verzichten, wieder_verorten
 from app.services.offen import ladeorte_offen_bedingungen, ohne_fahrzeug_bedingungen, ursache
@@ -71,7 +71,7 @@ def uebersicht(request: Request, karte_id: str = "", roh: str = "", stromart_msp
 
     gaeste = db.execute(select(func.count(), func.coalesce(func.sum(Ladevorgang.kwh), 0),
                                func.coalesce(func.sum(Ladevorgang.kosten), 0))
-                        .where(Ladevorgang.ladekarte.has(Ladekarte.ist_gastkarte))).one()
+                        .where(Ladevorgang.ist_gast)).one()
     gebuehren = db.scalars(select(Gebuehr).where(Gebuehr.ladekarte_id.is_(None))
                            .options(selectinload(Gebuehr.import_).selectinload(Import.msp))
                            .order_by(Gebuehr.id.desc())).all()
@@ -121,14 +121,20 @@ def uebersicht(request: Request, karte_id: str = "", roh: str = "", stromart_msp
 @router.post("/zuweisen")
 def zuweisen(request: Request, vorgang_ids: list[int] = Form(default=[]), fahrzeug_id: str = Form(""),
              zurueck: str = Form(""), db: Session = Depends(get_db)):
+    """fahrzeug_id: ID oder „gaeste“ (Topf „Gäste“, ADR 0037)."""
+    gaeste = fahrzeug_id == "gaeste"
     fahrzeug = db.get(Fahrzeug, int(fahrzeug_id)) if fahrzeug_id.isdigit() else None
-    if fahrzeug is None or not vorgang_ids:
-        meldung(request, "Bitte Ladevorgänge und ein Fahrzeug auswählen.", "fehler")
+    if (fahrzeug is None and not gaeste) or not vorgang_ids:
+        meldung(request, "Bitte Ladevorgänge und ein Fahrzeug oder „Gäste“ auswählen.", "fehler")
         return weiter(_zurueck(zurueck))
     for v in db.scalars(select(Ladevorgang).where(Ladevorgang.id.in_(vorgang_ids))):
-        fahrzeug_setzen(v, fahrzeug, ZuordnungQuelle.manuell)
+        if gaeste:
+            gaesten_zuweisen(v)
+        else:
+            fahrzeug_setzen(v, fahrzeug, ZuordnungQuelle.manuell)
     db.commit()
-    meldung(request, f"{anzahl_text(len(vorgang_ids), 'Ladevorgang')} manuell Fahrzeug {fahrzeug.kennzeichen} zugeordnet.")
+    ziel = "den Gästen" if gaeste else f"Fahrzeug {fahrzeug.bezeichnung}"
+    meldung(request, f"{anzahl_text(len(vorgang_ids), 'Ladevorgang')} manuell {ziel} zugeordnet.")
     return weiter(_zurueck(zurueck))
 
 

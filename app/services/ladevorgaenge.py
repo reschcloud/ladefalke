@@ -15,6 +15,9 @@ def _mit_fahrer(db: Session, abfrage):
     cache: dict[tuple, list[Fahrer]] = {}
     for v in db.scalars(abfrage.options(selectinload(Ladevorgang.ladekarte), selectinload(Ladevorgang.fahrzeug))
                         .order_by(stichtag_spalte().desc())):
+        if v.ist_gast:
+            yield v, []
+            continue
         tag = stichtag(v.start)
         schluessel = (v.ladekarte_id, v.fahrzeug_id, tag)
         if schluessel not in cache:

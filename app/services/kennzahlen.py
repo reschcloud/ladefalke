@@ -10,7 +10,7 @@ from decimal import Decimal
 from sqlalchemy import and_, case, func, not_, select
 from sqlalchemy.orm import Session
 
-from app.models import Ladeart, Ladekarte, Ladevorgang
+from app.models import Ladeart, Ladevorgang
 from app.services.aufloesung import personen_filter, stichtag_spalte
 from app.services.kosten import ist_geschaetzt
 
@@ -71,9 +71,9 @@ def letzte_je_karte(db: Session) -> dict[int, datetime]:
 
 
 def fahrzeug(db: Session, fahrzeug_id: int) -> Gesamt:
-    """Ohne Gastkarten: deren Ladungen zählen auch mit eingetragenem Fahrzeug zum Topf „Gäste“ (ADR 0012)."""
+    """Ohne Gäste: ihre Ladungen zählen auch mit eingetragenem Fahrzeug zum Topf „Gäste“ (ADR 0012)."""
     return _summen(db, Ladevorgang.fahrzeug_id == fahrzeug_id,
-                   not_(Ladevorgang.ladekarte.has(Ladekarte.ist_gastkarte)))
+                   not_(Ladevorgang.ist_gast))
 
 
 def fahrer(db: Session, fahrer_id: int) -> Gesamt:

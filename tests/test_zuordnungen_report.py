@@ -57,7 +57,7 @@ def test_berechnung(db, flotte):
     assert [m.id for m in d.msp] == sorted([we, dcs], key=lambda i: db.get(Msp, i).name)
     zeilen = {z.name: z for z in d.personen}
     assert "Otto Inaktiv" not in zeilen  # nur aktive
-    assert zeilen["Anna Zett"].zusatz == ["W-POOL 1"]
+    assert zeilen["Anna Zett"].zusatz == ["W-POOL 1 (Pool)"]
     assert _karten(zeilen["Anna Zett"]) == {we: [("ZK-1", None)], dcs: [("ZK-2", "W-POOL 1")]}
     assert _karten(zeilen["Bert Zett"]) == {dcs: [("ZK-2", "W-POOL 1")]}  # Pool; abgelaufene Karte fehlt
     assert _karten(zeilen["Cora Zett"]) == {dcs: [("ZK-3", None)]} and zeilen["Cora Zett"].zusatz == []

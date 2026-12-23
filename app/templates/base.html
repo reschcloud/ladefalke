@@ -304,14 +304,28 @@ SPDX-License-Identifier: EUPL-1.2
       feld.dispatchEvent(new Event("change", { bubbles: true }));
     });
     // Import-Vorschau: AC/DC je Ladevorgang geändert → Marker daneben zeigt die gewählte Stromart („so lassen“: wie vorher)
-    document.addEventListener("change", (e) => {
-      const wahl = e.target.closest?.("[data-stromart-wahl]");
+    const stromartMarker = (wahl) => {
       const marker = wahl?.parentElement.querySelector("[data-stromart-marker] .marker");
       if (!marker) return;
       const art = wahl.value === "" ? wahl.parentElement.querySelector("[data-stromart-marker]").dataset.art
         : wahl.value === "keine" ? "" : wahl.value;
       marker.className = `marker stromart-${art ? art.toLowerCase() : "ohne"}`;
       marker.textContent = art || "?";
+      marker.title = art ? "" : "keine Angabe";
+      if (art) marker.removeAttribute("aria-label"); else marker.setAttribute("aria-label", "keine Angabe");
+    };
+    document.addEventListener("change", (e) => {
+      stromartMarker(e.target.closest?.("[data-stromart-wahl]"));
+      if (!e.target.matches?.("select[data-vorgabe-fuer-import]")) return;
+      // Vorgabe beim Importieren-Knopf geändert: gilt für alle ohne Rechnung und CPO-Liste, sonst die Ø-Leistung
+      document.querySelectorAll("[data-stromart-marker][data-leistung]").forEach((s) => {
+        const zelle = s.parentElement, vorgabe = e.target.value;
+        s.dataset.art = vorgabe || s.dataset.leistung;
+        const herkunft = vorgabe ? "Vorgabe" : s.dataset.leistung ? "Ø-Leistung" : "keine Angabe";
+        zelle.querySelector("[data-stromart-herkunft]").textContent = herkunft;
+        zelle.title = herkunft;
+        stromartMarker(zelle.querySelector("[data-stromart-wahl]"));
+      });
     });
     // Import-Vorschau: Miniatur bzw. „Schließen“ klappt die PDF-Rechnung auf/zu; die PDF lädt erst beim ersten Öffnen
     document.addEventListener("click", (e) => {

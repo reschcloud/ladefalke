@@ -80,7 +80,7 @@ FELDNAMEN = {
     "parser_key": "Parser", "parser_aktiv": "Parser aktiv", "standard_ladeart": "Standard-Ladeart",
     "stromart_standard": "Stromart-Vorgabe", "cpo_standard": "CPO-Vorgabe", "abrechnung_je_karte": "Abrechnung je Karte",
     "stromart": "Stromart", "stromart_quelle": "Stromart-Quelle", "land": "Land", "profil_ausgenommen":
-    "aus Ladeprofil ausgenommen", "zuordnung_quelle": "Zuordnung", "kwh": "kWh", "kwh_geschaetzt": "kWh geschätzt",
+    "aus Ladeprofil ausgenommen", "zuordnung_quelle": "Zuordnung", "gast": "Gäste", "kwh": "kWh", "kwh_geschaetzt": "kWh geschätzt",
     "kosten_netto": "Kosten netto", "betrag_netto": "Betrag netto", "betreiber_id": "CPO", "betreiber_quelle":
     "CPO-Quelle", "evse_id": "EVSE-ID", "adresse": "Adresse", "plz": "PLZ", "ort": "Ort", "plz_manuell": "PLZ (manuell)",
     "ort_manuell": "Ort (manuell)", "lat": "Breite", "lon": "Länge", "genauigkeit": "Verortung", "monat": "Monat",

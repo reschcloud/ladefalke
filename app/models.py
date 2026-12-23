@@ -10,8 +10,9 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (Boolean, CheckConstraint, Date, DateTime, Enum, ForeignKey, Index, Integer, Numeric, String, Text,
-                        UniqueConstraint, func, text)
+                        UniqueConstraint, func, or_, text)
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -215,6 +216,11 @@ class Fahrzeug(Base):
     ersatzfahrzeug: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Grundlage der kWh-Schätzung kommt aus den Daten (services/ladeprofil.py, schaetzgrundlage)
 
+    @property
+    def bezeichnung(self) -> str:
+        """Kennzeichen mit Modell, „S-123AB (BMW i4)“ – für Auswahllisten, Meldungen und Texte (Tabellen: _makros.modell)."""
+        return f"{self.kennzeichen} ({self.modell})" if self.modell else self.kennzeichen
+
 
 class ZuordnungKarte(Base):
     """Ladekarte → Fahrer:in ODER Fahrzeug für einen Zeitraum (gueltig_bis inklusive, NULL = offen)."""
@@ -399,6 +405,8 @@ class Ladevorgang(Base):
     profil_ausgenommen: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     fahrzeug_id: Mapped[int | None] = mapped_column(ForeignKey("fahrzeug.id", ondelete="RESTRICT"), index=True)
     zuordnung_quelle: Mapped[ZuordnungQuelle] = mapped_column(_enum(ZuordnungQuelle, "zuordnung_quelle"))
+    # von Hand den Gästen zugewiesen, z. B. Ladung ohne Kennung (ADR 0037, Migration 0047); auswerten über `ist_gast`
+    gast: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     rohdaten: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
 
     import_: Mapped[Import] = relationship(back_populates="ladevorgaenge")
@@ -406,6 +414,16 @@ class Ladevorgang(Base):
     ladekarte: Mapped[Ladekarte | None] = relationship()
     fahrzeug: Mapped[Fahrzeug | None] = relationship()
     ladeort: Mapped[Ladeort | None] = relationship()
+
+    @hybrid_property
+    def ist_gast(self) -> bool:
+        """Zählt zum Topf „Gäste“: mit einer Gastkarte geladen (ADR 0012) oder von Hand zugewiesen (ADR 0037)."""
+        return bool(self.gast) or (self.ladekarte is not None and self.ladekarte.ist_gastkarte)
+
+    @ist_gast.inplace.expression
+    @classmethod
+    def _ist_gast_sql(cls):
+        return or_(cls.gast, cls.ladekarte.has(Ladekarte.ist_gastkarte))
 
 
 class Gebuehr(Base):

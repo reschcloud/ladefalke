@@ -258,7 +258,7 @@ def anzeigen(request: Request, import_id: int, db: Session = Depends(get_db)):
         "summe_kwh": sum((v.kwh for v in vorgaenge), Decimal(0)),
         "summe_kosten": sum((v.kosten_netto for v in vorgaenge), Decimal(0)),
         "summe_gebuehren": sum((g.betrag_netto for g in gebuehren), Decimal(0)),
-        "ohne_fahrzeug": sum(1 for v in vorgaenge if v.fahrzeug_id is None),
+        "ohne_fahrzeug": sum(1 for v in vorgaenge if v.fahrzeug_id is None and not v.ist_gast),
         "ohne_stromart": sum(1 for v in vorgaenge if v.stromart is None and v.stromart_quelle is None)})
 
 

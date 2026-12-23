@@ -9,7 +9,7 @@ SPDX-License-Identifier: EUPL-1.2
 {% block titel %}{{ fahrzeug.kennzeichen if fahrzeug else "Neues Fahrzeug" }}{% endblock %}
 {% block inhalt %}
 <p class="nav-leiste">{{ m.nav_knopf((blaettern.liste if blaettern else '/stammdaten/fahrzeuge'), "← Alle Fahrzeuge") }}{{ m.blaettern(blaettern) }}</p>
-{% call m.titel("auto", "h1") %}{{ fahrzeug.kennzeichen if fahrzeug else "Neues Fahrzeug" }}{% endcall %}
+{% call m.titel("auto", "h1") %}{{ fahrzeug.kennzeichen if fahrzeug else "Neues Fahrzeug" }}{% if fahrzeug and fahrzeug.modell %}<small class="titel-zusatz">{{ fahrzeug.modell }}</small>{% endif %}{% endcall %}
 {% if fahrzeug %}
 {{ m.querverweise("Auswertung", [
      ("/auswertungen/fahrzeug/%d" % fahrzeug.id, "Vormonat", "Auswertung des Vormonats"),

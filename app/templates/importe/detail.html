@@ -53,7 +53,7 @@ SPDX-License-Identifier: EUPL-1.2
       <td>{{ v.standort or "" }}</td>
       <td class="rechts">{% if v.kwh_geschaetzt %}<abbr class="geschaetzt" title="geschätzt">≈</abbr>&nbsp;{% endif %}{{ v.kwh | zahl(3) }}</td>
       <td class="rechts">{{ v.kosten_netto | geld }}</td>
-      <td>{% if v.fahrzeug %}<a href="/stammdaten/fahrzeuge/{{ v.fahrzeug.id }}">{{ v.fahrzeug.kennzeichen }}</a>{% elif v.ladekarte and v.ladekarte.ist_gastkarte %}Gäste{% else %}–{% endif %}</td>
+      <td>{% if v.fahrzeug %}<a href="/stammdaten/fahrzeuge/{{ v.fahrzeug.id }}">{{ v.fahrzeug.kennzeichen }}</a>{{ m.modell(v.fahrzeug) }}{% elif v.ist_gast %}Gäste{% else %}–{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>

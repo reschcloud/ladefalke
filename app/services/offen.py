@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from fastapi import Depends, Request
-from sqlalchemy import Date, cast, exists, false, func, or_, select
+from sqlalchemy import Date, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import heute
@@ -32,11 +32,10 @@ def ohne_dienstwagen_bedingung():
 
 
 def ohne_fahrzeug_bedingungen():
-    """Offene Ladevorgänge ohne Fahrzeug: außer Gastkarten (bleiben bewusst unzugeordnet) und Ladungen von Personen
+    """Offene Ladevorgänge ohne Fahrzeug: außer Gästen (bleiben bewusst unzugeordnet) und Ladungen von Personen
     „ohne Dienstwagen“ (begründet)."""
     return [Ladevorgang.fahrzeug_id.is_(None),
-            or_(Ladevorgang.ladekarte_id.is_(None),
-                Ladevorgang.ladekarte.has(Ladekarte.ist_gastkarte == false())),
+            ~Ladevorgang.ist_gast,
             ~ohne_dienstwagen_bedingung()]
 
 

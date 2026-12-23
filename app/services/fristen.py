@@ -74,7 +74,7 @@ def ermitteln(db: Session, e: AppEinstellungen, tag: date | None = None) -> list
     grenze_leasing = tag + timedelta(days=e.leasing_vorwarnung_tage)
     for fz in db.scalars(select(Fahrzeug).where(Fahrzeug.aktiv, ~Fahrzeug.ersatzfahrzeug, Fahrzeug.leasing_ende.is_not(None),
                                                 Fahrzeug.leasing_ende <= grenze_leasing)):
-        fristen.append(Frist("leasing", fz.kennzeichen, f"/stammdaten/fahrzeuge/{fz.id}", fz.leasing_ende, tag))
+        fristen.append(Frist("leasing", fz.bezeichnung, f"/stammdaten/fahrzeuge/{fz.id}", fz.leasing_ende, tag))
     if e.feature_fuehrerschein:
         grenze_fs = tag + timedelta(days=e.fuehrerschein_vorwarnung_tage)
         for f in db.scalars(select(Fahrer).where(Fahrer.aktiv)):
@@ -114,7 +114,7 @@ def maut_frist(fz: Fahrzeug, art: str, e: AppEinstellungen, tag: date | None = N
         return None
     ab, bis = getattr(fz, f"{art}_ab"), getattr(fz, f"{art}_bis")
     vorwarnung = e.vignette_vorwarnung_tage if art == "vignette" else e.streckenmaut_vorwarnung_tage
-    frist = Frist(art, fz.kennzeichen, f"/stammdaten/fahrzeuge/{fz.id}", bis, tag, ab, ab_fehlt=ab is None)
+    frist = Frist(art, fz.bezeichnung, f"/stammdaten/fahrzeuge/{fz.id}", bis, tag, ab, ab_fehlt=ab is None)
     if frist.zustand != "bald" or bis <= tag + timedelta(days=vorwarnung):
         return frist
     return None

@@ -43,8 +43,9 @@ SPDX-License-Identifier: EUPL-1.2
         <option value="{{ wert }}" {% if (werte.get("stromart_standard") or "") == wert %}selected{% endif %}>{{ text }}</option>
       {% endfor %}
     </select>
-    <small id="stromart-hinweis">Für Ladevorgänge, deren Rechnung keine Stromart angibt: beim Import vorbelegt,
-      nachträglich unter „Aufgaben“ anwendbar.</small>
+    <small id="stromart-hinweis">Für Ladevorgänge, deren Rechnung keine Stromart angibt und deren {{ CPO }} nicht in der
+      CPO-Liste steht; geht vor der Ø-Leistung. Beim Import vorbelegt; für schon importierte unter „Aufgaben“ (ohne
+      Angabe) oder Einstellungen → „AC/DC jetzt neu bestimmen“.</small>
   </label>
   {# Knöpfe gehören zu eigenen Formularen unter diesem (form-Attribut) – Formulare lassen sich nicht schachteln #}
   {% if msp and ohne_stromart %}

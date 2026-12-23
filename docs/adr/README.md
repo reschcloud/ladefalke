@@ -18,7 +18,7 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0008](0008-stichtag-ladebeginn.md) | Stichtag ist fest der Ladebeginn | angenommen | 11/2026 |
 | [0009](0009-dubletten-ohne-kwh.md) | Dublettenerkennung ohne kWh | angenommen | 04.11.2026 |
 | [0010](0010-kwh-schaetzung-ladeprofil.md) | kWh-Schätzung aus dem Ladeprofil, Obergrenze 95. Perzentil | angenommen | 04.11.2026 |
-| [0011](0011-ac-dc-herkunftskette.md) | AC/DC ohne Rechnungsangabe über eine feste Vorrangkette | angenommen | 25.11.2026 |
+| [0011](0011-ac-dc-herkunftskette.md) | AC/DC ohne Rechnungsangabe über eine feste Vorrangkette | ersetzt durch 0038 | 25.11.2026 |
 | [0012](0012-gaeste-und-grundgebuehren.md) | Gäste als eigener Topf, kartenbezogene Grundgebühren aufs Fahrzeug | angenommen | 04.11.2026 |
 | [0013](0013-topliste-bayesscher-preis.md) | Topliste nach Fahrer:innen mit kWh-gewichtetem Preis | angenommen | 05.11.2026 |
 | [0014](0014-karten-ohne-fremddienste.md) | Verortung und Karten ohne externe Dienste | angenommen | 11/2026 |
@@ -44,3 +44,5 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0034](0034-evidence-log-and-policy-versions.md) | Licence checks and fleet policy acknowledgements as an evidence log, resets as events | accepted | 10.12.2026 |
 | [0035](0035-http-protection-and-sessions.md) | Protect uploads, responses and logins inside the app, sessions end with the password | accepted | 23.12.2026 |
 | [0036](0036-restore-atomic-self-contained-backup.md) | Restore atomically, pause mail afterwards, and make `setup.sh backup` self-contained (amends 0031) | accepted | 23.12.2026 |
+| [0037](0037-assign-sessions-to-guests.md) | Assign single sessions to the guests by hand (amends 0012) | accepted | 23.12.2026 |
+| [0038](0038-msp-default-before-power.md) | AC/DC without invoice data: provider default before average power (supersedes 0011) | accepted | 23.12.2026 |

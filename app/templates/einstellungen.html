@@ -88,14 +88,14 @@ SPDX-License-Identifier: EUPL-1.2
         {{ einstellung("plausibel_dc_min_kw", "DC unplausibel unter", "kW") }}
         {{ einstellung("plausibel_dc_max_kw", "DC unplausibel ab", "kW") }}
       </div>
-      <small class="versand-hinweis">Dieselben Grenzen bestimmen AC/DC, wenn die Rechnung nichts angibt und der CPO nicht
-        in der Liste unten steht: ab „AC unplausibel ab“ DC, unter „DC unplausibel unter“ AC, dazwischen keine Angabe.</small>
+      <small class="versand-hinweis">Dieselben Grenzen bestimmen AC/DC, wenn die Rechnung nichts angibt, der CPO nicht
+        in der Liste unten steht und der {{ MSP }} keine Vorgabe hat: ab „AC unplausibel ab“ DC, unter „DC unplausibel unter“ AC, dazwischen keine Angabe.</small>
     </fieldset>
     {% set c = cpo_liste %}
     <fieldset class="feldgruppe" id="cpo-stromart">
     <legend>CPO-Liste für AC/DC</legend>
     <small class="versand-hinweis">Betreiber, die nur AC oder nur DC anbieten (z. B. Ionity = DC). Gilt für Ladevorgänge,
-      deren Rechnung kein AC/DC angibt – vor der Ø-Leistung und vor der Vorgabe des {{ MSP }}; Rechnungsangaben und
+      deren Rechnung kein AC/DC angibt – vor der Vorgabe des {{ MSP }} und vor der Ø-Leistung; Rechnungsangaben und
       manuelle Entscheidungen bleiben immer. Ein Eintrag trifft über seine Kennungen – mit Land (AT*IOY) oder ohne Land
       für alle Länder (IOY) – oder bei Betreibern ohne Kennung über den Namen. Gleicher Name ändert den Eintrag. Änderungen gelten sofort, auch
       rückwirkend.</small>

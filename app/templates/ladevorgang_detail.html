@@ -54,7 +54,7 @@ SPDX-License-Identifier: EUPL-1.2
       <a href="/import/{{ v.import_id }}/datei?anzeigen=1" target="_blank" rel="noopener" hx-boost="false"
          role="button" class="outline klein extern-link" title="Rechnung bzw. Datei, aus der dieser Ladevorgang stammt (neuer Tab)">Originaldatei ↗</a></dd>
     <dt>Fahrzeug</dt>
-    <dd>{% if v.fahrzeug %}<a href="/stammdaten/fahrzeuge/{{ v.fahrzeug.id }}">{{ v.fahrzeug.kennzeichen }}</a>{% else %}–{% endif %}
+    <dd>{% if v.fahrzeug %}<a href="/stammdaten/fahrzeuge/{{ v.fahrzeug.id }}">{{ v.fahrzeug.kennzeichen }}</a>{{ m.modell(v.fahrzeug) }}{% elif v.ist_gast %}Gäste{% else %}–{% endif %}
         <small>({{ {"automatisch": "automatisch ermittelt", "manuell": "manuell gesetzt", "keine": "nicht ermittelbar"}[v.zuordnung_quelle.value] }})</small></dd>
     <dt>Fahrer:in beim Laden</dt>
     <dd>{{ m.person(personen) }}{% if personen and personen | length > 1 %} <small>({{ personen | map(attribute="name") | join(", ") }})</small>{% endif %}
@@ -71,8 +71,9 @@ SPDX-License-Identifier: EUPL-1.2
   <form method="post" action="/ladevorgaenge/{{ v.id }}">
     <select name="fahrzeug_id" required aria-label="Fahrzeug">
       <option value="auto" {% if v.zuordnung_quelle.value != "manuell" %}selected{% endif %}>automatisch ermitteln (über Karte und Zuordnungen)</option>
+      <option value="gaeste" {% if v.gast %}selected{% endif %}>manuell: Gäste (kein Fahrzeug)</option>
       {% for fz in fahrzeuge %}
-        <option value="{{ fz.id }}" {% if v.zuordnung_quelle.value == "manuell" and v.fahrzeug_id == fz.id %}selected{% endif %}>manuell: {{ fz.kennzeichen }}{% if fz.modell %} ({{ fz.modell }}){% endif %}</option>
+        <option value="{{ fz.id }}" {% if v.zuordnung_quelle.value == "manuell" and v.fahrzeug_id == fz.id %}selected{% endif %}>manuell: {{ fz.bezeichnung }}</option>
       {% endfor %}
     </select>
     <small class="formular-hinweis">Manuell gesetzt bleibt es auch bei „neu zuordnen“ {{ m.hilfe("Geschätzte kWh werden mit den Werten des Fahrzeugs neu berechnet; die Kosten bleiben wie in der Rechnung.") }}</small>

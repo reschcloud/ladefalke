@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Michael Resch
 # SPDX-License-Identifier: EUPL-1.2
-"""AC/DC ohne Angabe der Rechnung automatisch: CPO-Liste vor Ø-Leistung vor Vorgabe des MSP (services/stromart.py)."""
+"""AC/DC ohne Angabe der Rechnung automatisch: CPO-Liste vor Vorgabe des MSP vor Ø-Leistung (services/stromart.py)."""
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -46,6 +46,9 @@ def test_bestimmen_reihenfolge(db):
     assert stromart.bestimmen("at*ioy", None, regeln, e)[:2] == ("DC", "cpo")  # Groß-/Kleinschreibung egal
     assert stromart.bestimmen("AT*XYZ", D(40), regeln, e)[:2] == ("DC", "leistung")
     assert stromart.bestimmen(None, D(7), regeln, e)[:2] == ("AC", "leistung")
+    # Vorgabe des MSP: nach der CPO-Liste, vor der Leistung
+    assert stromart.bestimmen("AT*IOY", D(8), regeln, e, "AC")[:2] == ("DC", "cpo")
+    assert stromart.bestimmen(None, D(40), regeln, e, "AC")[:2] == ("AC", "vorgabe")
     assert stromart.bestimmen(None, D(11), regeln, e) is None  # zwischen den Grenzen: keine sichere Aussage
     assert stromart.bestimmen(None, None, regeln, e) is None
     assert stromart.leistung_kw(D(30), True, datetime(2026, 1, 1), datetime(2026, 1, 1, 1)) is None  # geschätzt
@@ -201,3 +204,40 @@ def test_vorschau_stromart_je_vorgang_aendern(angemeldet, db):
     assert erster.rohdaten["stromart_rechnung"] is None  # die Rechnung nennt keine Stromart
     assert (zweiter.stromart, zweiter.stromart_quelle) == (None, "manuell")
     assert (dritter.stromart, dritter.stromart_quelle != "manuell") == (auto[2], True)  # „so lassen“
+
+
+def test_vorgabe_des_msp_vor_leistung(db, imp):
+    """Bestand mit „leistung“: beim Neubestimmen gilt die heutige Vorgabe des MSP, ohne sie wieder die Leistung."""
+    v = _vorgang(db, imp, 1, kwh="40", art="DC", quelle="leistung")
+    assert stromart.neu_bestimmen(db) == 0
+    imp.msp.stromart_standard = "AC"
+    db.flush()
+    assert stromart.neu_bestimmen(db) == 1 and (v.stromart, v.stromart_quelle) == ("AC", "vorgabe")
+
+
+def test_import_vorgabe_vor_leistung(angemeldet, db):
+    msp = db.scalar(select(Msp).where(Msp.parser_key == "hastobe_csv"))
+    msp.stromart_standard = "DC"
+    db.commit()
+    seite = angemeldet.post("/import", files={"datei_upload": ("oktober.csv", CSV, "text/csv")}).text
+    assert '<option value="DC" selected>DC</option>' in seite and 'data-art="DC" data-leistung="AC"' in seite
+    assert "<small data-stromart-herkunft>Vorgabe</small>" in seite
+    imp = db.scalar(select(Import).where(Import.dateiname == "oktober.csv"))
+    angemeldet.post(f"/import/{imp.id}/bestaetigen", data={"stromart_vorgabe": "DC"})
+    arten = {(v.stromart, v.stromart_quelle) for v in db.scalars(select(Ladevorgang).where(Ladevorgang.import_id == imp.id))}
+    assert arten == {("DC", "vorgabe")}
+
+
+def test_widerspruechliche_grenzen(angemeldet, db, imp):
+    """AC unplausibel ab 11,4, DC unter 11,6: 11,5 kW wäre als beides unplausibel – die Leistung sagt dann nichts."""
+    from app.services.ladeprofil import unplausibel_grund
+    werte = {k: (w if isinstance(w, str) else "") for k, w in app_einstellungen.STANDARD.items()}
+    antwort = angemeldet.post("/einstellungen", data=werte | {
+        "plausibel_ac_max_kw": "11,4", "plausibel_dc_min_kw": "11,6", "firmenland": "AT", "gruppe": "ladevorgaenge"})
+    assert antwort.status_code == 422 and "sowohl als AC als auch als DC unplausibel" in antwort.text
+    app_einstellungen.speichern(db, {"plausibel_ac_max_kw": "11.4", "plausibel_dc_min_kw": "11.6"})  # Altbestand
+    e = app_einstellungen.laden(db)
+    assert stromart.bestimmen(None, D("11.5"), {}, e) is None
+    assert stromart.bestimmen(None, D("11.6"), {}, e)[0] == "DC" and stromart.bestimmen(None, D("11.3"), {}, e)[0] == "AC"
+    v = _vorgang(db, imp, 1, kwh="11.5", art="DC", quelle="manuell")
+    assert unplausibel_grund(v, e) == "DC mit nur 11,5 kW – plausibel erst ab 11,6 kW"
