@@ -41,10 +41,3 @@ def passende_parser(pfad: Path) -> list[str]:
         except Exception:  # defekte Datei o. ä. – passt nicht zu diesem Parser
             continue
     return passend
-
-
-def parser_erkennen(pfad: Path) -> str | None:
-    """Schlüssel des Parsers, wenn genau einer passt; sonst None (dann wird gewählt, nicht geraten). So hängt das
-    Ergebnis nicht von der Reihenfolge der Parser ab, und kein Parser kann einem anderen Dateien wegnehmen."""
-    passend = passende_parser(pfad)
-    return passend[0] if len(passend) == 1 else None

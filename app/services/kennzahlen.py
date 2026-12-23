@@ -1,15 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Michael Resch
 # SPDX-License-Identifier: EUPL-1.2
 """Kennzahlen über den gesamten Zeitraum für Detailseiten (Fahrzeug, Fahrer:in, Ladekarte) – direkt in der Datenbank summiert,
-ohne die ganze Auswertung zu rechnen. Nur Ladevorgänge (ohne Gebühren und Pauschalen), Beträge netto."""
+ohne die ganze Auswertung zu rechnen. Nur Ladevorgänge (ohne Gebühren und Pauschalen), Beträge netto; Vorgänge mit 0 kWh
+zählen wie in den Auswertungen nicht als Ladevorgang, ihre Kosten aber schon."""
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import and_, case, func, not_, select
 from sqlalchemy.orm import Session
 
-from app.models import Ladeart, Ladevorgang
+from app.models import Ladeart, Ladekarte, Ladevorgang
 from app.services.aufloesung import personen_filter, stichtag_spalte
 from app.services.kosten import ist_geschaetzt
 
@@ -42,7 +43,7 @@ def _summen(db: Session, *bedingungen) -> Gesamt:
     ist_dc = and_(Ladevorgang.stromart == "DC", Ladevorgang.kwh > 0)
     dc_dauer = case((ist_dc, func.extract("epoch", Ladevorgang.ende - Ladevorgang.start)), else_=None)
     anzahl, kwh, kosten, kwh_oeff, geschaetzt, erste, letzte, dc_schnitt, dc_anzahl, ust_ca = db.execute(select(
-        func.count(), func.coalesce(func.sum(Ladevorgang.kwh), 0), func.coalesce(func.sum(Ladevorgang.kosten), 0),
+        func.count().filter(Ladevorgang.kwh > 0), func.coalesce(func.sum(Ladevorgang.kwh), 0), func.coalesce(func.sum(Ladevorgang.kosten), 0),
         func.coalesce(func.sum(oeffentlich), 0), func.bool_or(Ladevorgang.kwh_geschaetzt), func.min(spalte),
         func.max(spalte), func.avg(dc_dauer), func.count(dc_dauer),
         func.bool_or(ist_geschaetzt())).where(*bedingungen)).one()
@@ -70,7 +71,9 @@ def letzte_je_karte(db: Session) -> dict[int, datetime]:
 
 
 def fahrzeug(db: Session, fahrzeug_id: int) -> Gesamt:
-    return _summen(db, Ladevorgang.fahrzeug_id == fahrzeug_id)
+    """Ohne Gastkarten: deren Ladungen zählen auch mit eingetragenem Fahrzeug zum Topf „Gäste“ (ADR 0012)."""
+    return _summen(db, Ladevorgang.fahrzeug_id == fahrzeug_id,
+                   not_(Ladevorgang.ladekarte.has(Ladekarte.ist_gastkarte)))
 
 
 def fahrer(db: Session, fahrer_id: int) -> Gesamt:

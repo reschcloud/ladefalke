@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.config import heute
 from app.models import Fahrer, Fahrzeug, Gebuehr, Import, Ladeart, Ladekarte, ZuordnungKarte
 from app.services import kosten as kosten_dienst
-from app.services.auswertung import STROMARTEN_VERGLEICH, Auswertung, Rohladung, gebuehr_stichtag
+from app.services.auswertung import STROMARTEN_VERGLEICH, Auswertung, gebuehr_stichtag
 from app.services.zuordnung import fahrzeug_von_fahrer_am, vorgeladen
 
 NULL = Decimal(0)
@@ -335,138 +335,153 @@ def grundgebuehren_je_monat(db: Session, bis: date) -> dict[str, Decimal]:
 
 def berechnen(db: Session, a: Auswertung) -> Sparpotenzial:
     with vorgeladen(db):
-        return _berechnen(db, a)
+        r = _Rechner(db, a)
+        r.karte_waehlen()
+        r.regeln_ableiten()
+        r.karten_verteilen()
+        r.karten_kuendigen()
+        return r.ergebnis()
 
 
-def _berechnen(db: Session, a: Auswertung) -> Sparpotenzial:
-    z = a.zeitraum
-    stand = min(z.bis, heute())
-    monate = z.monate_bisher
+def _gilt(zo, tag: date) -> bool:
+    return zo.gueltig_ab <= tag and (zo.gueltig_bis is None or zo.gueltig_bis >= tag)
 
-    # Kartenzuordnungen je Person und Fahrzeug (Gastkarten nie)
-    je_fahrer, je_fahrzeug, je_karte = defaultdict(list), defaultdict(list), defaultdict(list)
-    for zo in db.scalars(select(ZuordnungKarte).options(
-            selectinload(ZuordnungKarte.ladekarte).selectinload(Ladekarte.msp),
-            selectinload(ZuordnungKarte.fahrer), selectinload(ZuordnungKarte.fahrzeug))):
-        if zo.ladekarte.ist_gastkarte:
-            continue
-        je_karte[zo.ladekarte_id].append(zo)
-        if zo.fahrer_id is not None:
-            je_fahrer[zo.fahrer_id].append(zo)
-        else:
-            je_fahrzeug[zo.fahrzeug_id].append(zo)
 
-    def gilt(zo, tag):
-        return zo.gueltig_ab <= tag and (zo.gueltig_bis is None or zo.gueltig_bis >= tag)
+class _Rechner:
+    """Die Stufen des Sparpotenzials (ADR 0029) nacheinander; jede baut auf den Posten und Maßnahmen der vorigen auf."""
 
-    def inhaber(karte_id: int) -> str | None:
+    def __init__(self, db: Session, a: Auswertung) -> None:
+        self.db, self.a = db, a
+        self.stand = min(a.zeitraum.bis, heute())
+        self.monate = a.zeitraum.monate_bisher
+        self.massnahmen: list[Massnahme] = []
+        self._zuordnungen_laden()
+        self._posten_bilden()
+
+    def _zuordnungen_laden(self) -> None:
+        """Kartenzuordnungen je Person und Fahrzeug (Gastkarten nie)."""
+        self.je_fahrer, self.je_fahrzeug, self.je_karte = defaultdict(list), defaultdict(list), defaultdict(list)
+        for zo in self.db.scalars(select(ZuordnungKarte).options(
+                selectinload(ZuordnungKarte.ladekarte).selectinload(Ladekarte.msp),
+                selectinload(ZuordnungKarte.fahrer), selectinload(ZuordnungKarte.fahrzeug))):
+            if zo.ladekarte.ist_gastkarte:
+                continue
+            self.je_karte[zo.ladekarte_id].append(zo)
+            if zo.fahrer_id is not None:
+                self.je_fahrer[zo.fahrer_id].append(zo)
+            else:
+                self.je_fahrzeug[zo.fahrzeug_id].append(zo)
+
+    def _inhaber(self, karte_id: int) -> str | None:
         """Wem die Karte zum Ende des Zeitraums (bzw. heute) zugeordnet ist: Name der Person oder „Fahrzeug …“."""
-        zo = next((zo for zo in je_karte.get(karte_id, ()) if gilt(zo, stand)), None)
+        zo = next((zo for zo in self.je_karte.get(karte_id, ()) if _gilt(zo, self.stand)), None)
         if zo is None:
             return None
         return zo.fahrer.name if zo.fahrer is not None else f"Fahrzeug {zo.fahrzeug.kennzeichen}"
 
-    def inhaber_fahrer(karte_id: int) -> int | None:
-        zo = next((zo for zo in je_karte.get(karte_id, ()) if gilt(zo, stand)), None)
+    def _inhaber_fahrer(self, karte_id: int) -> int | None:
+        zo = next((zo for zo in self.je_karte.get(karte_id, ()) if _gilt(zo, self.stand)), None)
         return zo.fahrer_id if zo else None
 
-    # Posten bilden
-    posten: dict[tuple, Posten] = {}
-    for r in a.oeffentliche_ladungen:
-        d = a.cpo_personen.get(r.cpo)
-        verfuegbar: dict[str, set] = defaultdict(set)
-        verfuegbar[r.msp].add(r.karte.id if r.karte else None)
-        fahrzeug = r.fahrzeug
-        if r.art == "person":
-            for zo in je_fahrer.get(r.fahrer.id, ()):
-                if gilt(zo, r.tag):
-                    verfuegbar[zo.ladekarte.msp.name].add(zo.ladekarte_id)
-            if fahrzeug is None:
-                fahrzeug = fahrzeug_von_fahrer_am(db, r.fahrer.id, r.tag)
-        if fahrzeug is not None:
-            for zo in je_fahrzeug.get(fahrzeug.id, ()):
-                if gilt(zo, r.tag):
-                    verfuegbar[zo.ladekarte.msp.name].add(zo.ladekarte_id)
-        schluessel = (r.art, r.fahrer.id if r.fahrer else None, fahrzeug.id if fahrzeug else None,
-                      r.karte.id if r.karte else None, r.msp, r.cpo, r.stromart,
-                      frozenset((m, k) for m, ids in verfuegbar.items() for k in ids))
-        p = posten.get(schluessel)
-        if p is None:
-            p = posten[schluessel] = Posten(r.art, r.fahrer, fahrzeug, r.karte, r.msp, r.msp_id, r.cpo, r.stromart,
-                                            d.preise(r.stromart) if d else {}, verfuegbar)
-        p.kwh += r.kwh
-        p.kosten += r.kosten
-        p.anzahl += 1
-    alle = list(posten.values())
-    karte_posten: dict[int, list[Posten]] = defaultdict(list)
-    for p in alle:
-        for ids in p.verfuegbar.values():
-            for kid in ids:
-                if kid is not None:
-                    karte_posten[kid].append(p)
+    def _posten_bilden(self) -> None:
+        posten: dict[tuple, Posten] = {}
+        for r in self.a.oeffentliche_ladungen:
+            d = self.a.cpo_personen.get(r.cpo)
+            verfuegbar: dict[str, set] = defaultdict(set)
+            verfuegbar[r.msp].add(r.karte.id if r.karte else None)
+            fahrzeug = r.fahrzeug
+            if r.art == "person":
+                for zo in self.je_fahrer.get(r.fahrer.id, ()):
+                    if _gilt(zo, r.tag):
+                        verfuegbar[zo.ladekarte.msp.name].add(zo.ladekarte_id)
+                if fahrzeug is None:
+                    fahrzeug = fahrzeug_von_fahrer_am(self.db, r.fahrer.id, r.tag)
+            if fahrzeug is not None:
+                for zo in self.je_fahrzeug.get(fahrzeug.id, ()):
+                    if _gilt(zo, r.tag):
+                        verfuegbar[zo.ladekarte.msp.name].add(zo.ladekarte_id)
+            schluessel = (r.art, r.fahrer.id if r.fahrer else None, fahrzeug.id if fahrzeug else None,
+                          r.karte.id if r.karte else None, r.msp, r.cpo, r.stromart,
+                          frozenset((m, k) for m, ids in verfuegbar.items() for k in ids))
+            p = posten.get(schluessel)
+            if p is None:
+                p = posten[schluessel] = Posten(r.art, r.fahrer, fahrzeug, r.karte, r.msp, r.msp_id, r.cpo, r.stromart,
+                                                d.preise(r.stromart) if d else {}, verfuegbar)
+            p.kwh += r.kwh
+            p.kosten += r.kosten
+            p.anzahl += 1
+        self.alle = list(posten.values())
+        self.karte_posten: dict[int, list[Posten]] = defaultdict(list)
+        for p in self.alle:
+            for ids in p.verfuegbar.values():
+                for kid in ids:
+                    if kid is not None:
+                        self.karte_posten[kid].append(p)
 
-    # Stufe 1: Karte wählen; dazu das Brutto-Potenzial fehlender Karten für die CPO-Seite
-    je_cpo: dict[str | None, dict[tuple, CpoZeile]] = defaultdict(dict)
-    for p in alle:
-        p.basis = p.kosten_mit(p.msps())
-        p.wahl = p.kosten - p.basis
-        if p.wahl > 0:
-            p.wahl_ziel = p.guenstigster(p.msps())
-        fehlend = p.guenstigster(set(p.preise) - p.msps())
-        if fehlend is not None and p.kwh * p.preise[fehlend] < p.basis:
-            p.fehlt, p.fehlt_ziel = p.basis - p.kwh * p.preise[fehlend], fehlend
-        zeile = je_cpo[p.cpo].setdefault((p.schluessel, p.karte.id if p.karte else None), CpoZeile())
-        zeile.wahl += p.wahl
-        zeile.fehlt += p.fehlt
-        zeile.posten.append(p)
-    for zeilen in je_cpo.values():
-        for zeile in zeilen.values():
-            zeile.wahl, zeile.fehlt = _cent(zeile.wahl), _cent(zeile.fehlt)
+    def karte_waehlen(self) -> None:
+        """Stufe 1: Karte wählen; dazu das Brutto-Potenzial fehlender Karten für die CPO-Seite."""
+        self.je_cpo: dict[str | None, dict[tuple, CpoZeile]] = defaultdict(dict)
+        for p in self.alle:
+            p.basis = p.kosten_mit(p.msps())
+            p.wahl = p.kosten - p.basis
+            if p.wahl > 0:
+                p.wahl_ziel = p.guenstigster(p.msps())
+            fehlend = p.guenstigster(set(p.preise) - p.msps())
+            if fehlend is not None and p.kwh * p.preise[fehlend] < p.basis:
+                p.fehlt, p.fehlt_ziel = p.basis - p.kwh * p.preise[fehlend], fehlend
+            zeile = self.je_cpo[p.cpo].setdefault((p.schluessel, p.karte.id if p.karte else None), CpoZeile())
+            zeile.wahl += p.wahl
+            zeile.fehlt += p.fehlt
+            zeile.posten.append(p)
+        for zeilen in self.je_cpo.values():
+            for zeile in zeilen.values():
+                zeile.wahl, zeile.fehlt = _cent(zeile.wahl), _cent(zeile.fehlt)
 
-    massnahmen: list[Massnahme] = []
-    gruppen: dict[tuple, list[Posten]] = defaultdict(list)
-    for p in alle:
-        if p.wahl > 0:
-            wer = p.fahrer.id if p.art == "person" else (p.art, p.fahrzeug.id if p.fahrzeug else None)
-            gruppen[(wer, p.msp, p.wahl_ziel)].append(p)
-    for (_, msp_bisher, ziel), liste in gruppen.items():
-        p0 = liste[0]
-        teile = _teile([(p, p.wahl, p.kosten) for p in liste], preis_von=lambda p: p.preise[p.wahl_ziel])
-        massnahmen.append(Massnahme("wahl", _wer(p0), p0.fahrer, p0.fahrzeug, msp_bisher, ziel,
-                                    gewinn=_cent(sum((p.wahl for p in liste), NULL)), teile=teile,
-                                    filter=_filter(p0, teile, p0.msp_id)))
+        gruppen: dict[tuple, list[Posten]] = defaultdict(list)
+        for p in self.alle:
+            if p.wahl > 0:
+                wer = p.fahrer.id if p.art == "person" else (p.art, p.fahrzeug.id if p.fahrzeug else None)
+                gruppen[(wer, p.msp, p.wahl_ziel)].append(p)
+        for (_, msp_bisher, ziel), liste in gruppen.items():
+            p0 = liste[0]
+            teile = _teile([(p, p.wahl, p.kosten) for p in liste], preis_von=lambda p: p.preise[p.wahl_ziel])
+            self.massnahmen.append(Massnahme("wahl", _wer(p0), p0.fahrer, p0.fahrzeug, msp_bisher, ziel,
+                                        gewinn=_cent(sum((p.wahl for p in liste), NULL)), teile=teile,
+                                        filter=_filter(p0, teile, p0.msp_id)))
 
-    # Regeln für alle: Stufe 1 je CPO, Stromart und Ziel-MSP
-    regeln: dict[tuple, Regel] = {}
-    for p in alle:
-        if p.wahl > 0:
-            r = regeln.setdefault((p.cpo, p.stromart, p.wahl_ziel),
-                                  Regel(p.cpo, p.stromart, p.wahl_ziel, p.preise[p.wahl_ziel]))
-            r.gewinn += p.wahl
-            r.kwh += p.kwh
-            r.anzahl += p.anzahl
-            r.wer[_wer(p)] = r.wer.get(_wer(p), NULL) + p.wahl
-            r.msp_bisher.add(p.msp)
-    for r in regeln.values():
-        r.gewinn = _cent(r.gewinn)
-        r.wer = {w: _cent(b) for w, b in sorted(r.wer.items(), key=lambda e: -e[1])}
+    def regeln_ableiten(self) -> None:
+        """Regeln für alle: Stufe 1 je CPO, Stromart und Ziel-MSP."""
+        self.regeln: dict[tuple, Regel] = {}
+        for p in self.alle:
+            if p.wahl > 0:
+                r = self.regeln.setdefault((p.cpo, p.stromart, p.wahl_ziel),
+                                      Regel(p.cpo, p.stromart, p.wahl_ziel, p.preise[p.wahl_ziel]))
+                r.gewinn += p.wahl
+                r.kwh += p.kwh
+                r.anzahl += p.anzahl
+                r.wer[_wer(p)] = r.wer.get(_wer(p), NULL) + p.wahl
+                r.msp_bisher.add(p.msp)
+        for r in self.regeln.values():
+            r.gewinn = _cent(r.gewinn)
+            r.wer = {w: _cent(b) for w, b in sorted(r.wer.items(), key=lambda e: -e[1])}
 
-    # Karten, die umgehängt oder gekündigt werden dürfen: aktiv, keine Gastkarte, nicht fürs private Laden
-    privat = {kz.karte.id for kz in a.karten if kz.summe.kwh_privat > 0}
-    gebuehren_karte = {kz.karte.id: kz.summe.gebuehren for kz in a.karten}
-    beweglich = {kz.karte.id: kz.karte for kz in a.karten
-                 if kz.karte.aktiv and not kz.karte.ist_gastkarte and kz.karte.id not in privat
-                 and kz.karte.msp.standard_ladeart != Ladeart.privat}
-    # Karten, die laut Stufe 1 jemand nutzen soll (einzige Karte des Ziel-MSP im Posten), bleiben, wo sie sind –
-    # sonst widerspräche „Karte umhängen/kündigen“ der Empfehlung „andere Karte nehmen“
-    vergeben: set[int] = {next(iter(p.verfuegbar[p.wahl_ziel])) for p in alle
-                          if p.wahl > 0 and len(p.verfuegbar[p.wahl_ziel]) == 1}
+    def _bewegliche_karten(self) -> None:
+        """Karten, die umgehängt oder gekündigt werden dürfen: aktiv, keine Gastkarte, nicht fürs private Laden."""
+        privat = {kz.karte.id for kz in self.a.karten if kz.summe.kwh_privat > 0}
+        self.gebuehren_karte = {kz.karte.id: kz.summe.gebuehren for kz in self.a.karten}
+        self.beweglich = {kz.karte.id: kz.karte for kz in self.a.karten
+                     if kz.karte.aktiv and not kz.karte.ist_gastkarte and kz.karte.id not in privat
+                     and kz.karte.msp.standard_ladeart != Ladeart.privat}
+        # Karten, die laut Stufe 1 jemand nutzen soll (einzige Karte des Ziel-MSP im Posten), bleiben, wo sie sind –
+        # sonst widerspräche „Karte umhängen/kündigen“ der Empfehlung „andere Karte nehmen“
+        self.vergeben: set[int] = {next(iter(p.verfuegbar[p.wahl_ziel])) for p in self.alle
+                              if p.wahl > 0 and len(p.verfuegbar[p.wahl_ziel]) == 1}
 
-    def ohne_karte(karte_id: int, msp: str, ausser_fahrer: int | None = None):
+    def _ohne_karte(self, karte_id: int, msp: str, ausser_fahrer: int | None = None):
         """Mehrkosten, wenn die Karte wegfällt: (Summe, [(Posten, Mehrkosten, Kosten vorher)]); None, wenn ein Posten
         dann keine verwendbare Karte mehr hätte."""
         summe, eintraege = NULL, []
-        for q in karte_posten.get(karte_id, ()):
+        for q in self.karte_posten.get(karte_id, ()):
             if karte_id not in q.verfuegbar.get(msp, ()) or (
                     ausser_fahrer is not None and q.art == "person" and q.fahrer.id == ausser_fahrer):
                 continue
@@ -479,56 +494,45 @@ def _berechnen(db: Session, a: Auswertung) -> Sparpotenzial:
                 eintraege.append((q, neu - q.basis, q.basis))
         return summe, eintraege
 
-    def karte_entfernen(karte_id: int, msp: str, ausser_fahrer: int | None = None) -> None:
-        for q in karte_posten.get(karte_id, ()):
+    def _karte_entfernen(self, karte_id: int, msp: str, ausser_fahrer: int | None = None) -> None:
+        for q in self.karte_posten.get(karte_id, ()):
             if ausser_fahrer is not None and q.art == "person" and q.fahrer.id == ausser_fahrer:
                 continue
             q.verfuegbar[msp].discard(karte_id)
             q.basis = q.kosten_mit(q.msps())
 
-    # Stufe 2: Karte ausgeben, umhängen oder freie Karte zuweisen (gierig, nur eindeutige Personen)
-    grundgebuehr_monat = grundgebuehren_je_monat(db, z.bis)
-    je_person: dict[int, list[Posten]] = defaultdict(list)
-    for p in alle:
-        if p.art == "person":
-            je_person[p.fahrer.id].append(p)
-    karten_je_msp: dict[str, list[Ladekarte]] = defaultdict(list)
-    for k in beweglich.values():
-        karten_je_msp[k.msp.name].append(k)
-
-    def msps_heute(fid: int) -> set[str]:
+    def _msps_heute(self, fid: int) -> set[str]:
         """MSP, deren Karte die Person zum Ende des Zeitraums (bzw. heute) schon hat – persönlich oder im Fahrzeug:
         dafür ist „Karte ausgeben“ schon erledigt."""
-        msps = {zo.ladekarte.msp.name for zo in je_fahrer.get(fid, ()) if gilt(zo, stand)}
-        if (fz := fahrzeug_von_fahrer_am(db, fid, stand)) is not None:
-            msps |= {zo.ladekarte.msp.name for zo in je_fahrzeug.get(fz.id, ()) if gilt(zo, stand)}
+        msps = {zo.ladekarte.msp.name for zo in self.je_fahrer.get(fid, ()) if _gilt(zo, self.stand)}
+        if (fz := fahrzeug_von_fahrer_am(self.db, fid, self.stand)) is not None:
+            msps |= {zo.ladekarte.msp.name for zo in self.je_fahrzeug.get(fz.id, ()) if _gilt(zo, self.stand)}
         return msps
-    schon_da = {fid: msps_heute(fid) for fid in je_person}
 
-    def gewinne(fid: int, msp: str):
+    def _gewinne(self, fid: int, msp: str):
         eintraege = []
-        for p in je_person[fid]:
+        for p in self.je_person[fid]:
             if msp in p.preise and msp != p.msp and msp not in p.msps():
                 g = p.basis - p.kwh * p.preise[msp]
                 if g > 0:
                     eintraege.append((p, g, p.basis))
         return eintraege
 
-    def bester_vorschlag():
+    def _bester_vorschlag(self):
         bester = None
-        for fid, liste in je_person.items():
-            for msp in {m for p in liste for m in p.preise} - schon_da[fid]:
-                eintraege = gewinne(fid, msp)
+        for fid, liste in self.je_person.items():
+            for msp in {m for p in liste for m in p.preise} - self.schon_da[fid]:
+                eintraege = self._gewinne(fid, msp)
                 gewinn = sum((g for _, g, _ in eintraege), NULL)
                 if gewinn <= 0:
                     continue
-                gebuehr = grundgebuehr_monat[msp] * monate if msp in grundgebuehr_monat else None
+                gebuehr = self.grundgebuehr_monat[msp] * self.monate if msp in self.grundgebuehr_monat else None
                 neu = (gewinn - (gebuehr or NULL), None, None)
                 umhaengen = None
-                for k in karten_je_msp.get(msp, ()):
-                    if k.id in vergeben or inhaber_fahrer(k.id) == fid:
+                for k in self.karten_je_msp.get(msp, ()):
+                    if k.id in self.vergeben or self._inhaber_fahrer(k.id) == fid:
                         continue
-                    weg = ohne_karte(k.id, msp, ausser_fahrer=fid)
+                    weg = self._ohne_karte(k.id, msp, ausser_fahrer=fid)
                     if weg is not None and (umhaengen is None or weg[0] < umhaengen[1][0]
                                             or (weg[0] == umhaengen[1][0] and k.kennung < umhaengen[0].kennung)):
                         umhaengen = (k, weg)
@@ -538,70 +542,85 @@ def _berechnen(db: Session, a: Auswertung) -> Sparpotenzial:
                     bester = (netto, kandidat)
         return bester[1] if bester else None
 
-    while (vorschlag := bester_vorschlag()) is not None:
-        fid, msp, eintraege, gewinn, gebuehr, umhaengen = vorschlag
-        p0 = eintraege[0][0]
-        teile = _teile(eintraege, preis_von=lambda p, msp=msp: p.preise[msp])
-        netto_neu = gewinn - (gebuehr or NULL)
-        if umhaengen is not None and gewinn - umhaengen[1][0] >= netto_neu:
-            k, (verlust, verlust_eintraege) = umhaengen
-            bisher = inhaber(k.id)
-            m = Massnahme("umhaengen" if bisher else "zuweisen", _wer(p0), p0.fahrer, msp_ziel=msp, karte=k,
-                          inhaber=bisher, gewinn=_cent(gewinn), verlust=_cent(verlust), teile=teile,
-                          verlust_teile=_teile(verlust_eintraege, wer_von=_wer),
-                          alternative=("neue Karte: Grundgebühr " + (_geld(gebuehr) if gebuehr is not None else "unbekannt")
-                                       + f", netto {_geld(_cent(netto_neu))}"),
-                          filter=_filter(p0, teile))
-            karte_entfernen(k.id, msp, ausser_fahrer=fid)
-            vergeben.add(k.id)
-            neue_id = k.id
-        else:
-            alternative = None
-            if umhaengen is not None:
-                k, (verlust, _) = umhaengen
-                alternative = (f"{k.bezeichnung or k.kennung} von {inhaber(k.id) or 'niemandem'} umhängen: Mehrkosten "
-                               f"dort {_geld(_cent(verlust))}, netto {_geld(_cent(gewinn - verlust))}")
-            m = Massnahme("neu", _wer(p0), p0.fahrer, msp_ziel=msp, gewinn=_cent(gewinn),
-                          gebuehr=_cent(gebuehr) if gebuehr is not None else None, teile=teile,
-                          alternative=alternative, filter=_filter(p0, teile))
-            neue_id = NEU
-        massnahmen.append(m)
-        for p in je_person[fid]:  # die Karte steht der Person ab jetzt bei allen ihren Ladungen zur Verfügung
-            p.verfuegbar[msp].add(neue_id)
-            p.basis = p.kosten_mit(p.msps())
-            if neue_id != NEU:
-                karte_posten[neue_id].append(p)
+    def karten_verteilen(self) -> None:
+        """Stufe 2: Karte ausgeben, umhängen oder freie Karte zuweisen (gierig, nur eindeutige Personen)."""
+        self._bewegliche_karten()
+        self.grundgebuehr_monat = grundgebuehren_je_monat(self.db, self.a.zeitraum.bis)
+        self.je_person: dict[int, list[Posten]] = defaultdict(list)
+        for p in self.alle:
+            if p.art == "person":
+                self.je_person[p.fahrer.id].append(p)
+        self.karten_je_msp: dict[str, list[Ladekarte]] = defaultdict(list)
+        for k in self.beweglich.values():
+            self.karten_je_msp[k.msp.name].append(k)
+        self.schon_da = {fid: self._msps_heute(fid) for fid in self.je_person}
 
-    # Stufe 3: Karte kündigen (gierig)
-    while True:
-        bester = None
-        for k in beweglich.values():
-            gebuehr = gebuehren_karte.get(k.id, NULL)
-            if k.id in vergeben or gebuehr <= 0:
-                continue
-            weg = ohne_karte(k.id, k.msp.name)
-            if weg is None:
-                continue
-            netto = gebuehr - weg[0]
-            if netto > 0 and (bester is None or netto > bester[0]):
-                bester = (netto, k, gebuehr, weg)
-        if bester is None:
-            break
-        _, k, gebuehr, (verlust, verlust_eintraege) = bester
-        massnahmen.append(Massnahme("kuendigen", inhaber(k.id) or "nicht zugeordnet", msp_bisher=k.msp.name, karte=k,
-                                    inhaber=inhaber(k.id), verlust=_cent(verlust), gebuehr=_cent(gebuehr),
-                                    verlust_teile=_teile(verlust_eintraege, wer_von=_wer),
-                                    filter=[("ladekarte_id", str(k.id))]))
-        karte_entfernen(k.id, k.msp.name)
-        vergeben.add(k.id)
+        while (vorschlag := self._bester_vorschlag()) is not None:
+            fid, msp, eintraege, gewinn, gebuehr, umhaengen = vorschlag
+            p0 = eintraege[0][0]
+            teile = _teile(eintraege, preis_von=lambda p, msp=msp: p.preise[msp])
+            netto_neu = gewinn - (gebuehr or NULL)
+            if umhaengen is not None and gewinn - umhaengen[1][0] >= netto_neu:
+                k, (verlust, verlust_eintraege) = umhaengen
+                bisher = self._inhaber(k.id)
+                m = Massnahme("umhaengen" if bisher else "zuweisen", _wer(p0), p0.fahrer, msp_ziel=msp, karte=k,
+                              inhaber=bisher, gewinn=_cent(gewinn), verlust=_cent(verlust), teile=teile,
+                              verlust_teile=_teile(verlust_eintraege, wer_von=_wer),
+                              alternative=("neue Karte: Grundgebühr " + (_geld(gebuehr) if gebuehr is not None else "unbekannt")
+                                           + f", netto {_geld(_cent(netto_neu))}"),
+                              filter=_filter(p0, teile))
+                self._karte_entfernen(k.id, msp, ausser_fahrer=fid)
+                self.vergeben.add(k.id)
+                neue_id = k.id
+            else:
+                alternative = None
+                if umhaengen is not None:
+                    k, (verlust, _) = umhaengen
+                    alternative = (f"{k.bezeichnung or k.kennung} von {self._inhaber(k.id) or 'niemandem'} umhängen: Mehrkosten "
+                                   f"dort {_geld(_cent(verlust))}, netto {_geld(_cent(gewinn - verlust))}")
+                m = Massnahme("neu", _wer(p0), p0.fahrer, msp_ziel=msp, gewinn=_cent(gewinn),
+                              gebuehr=_cent(gebuehr) if gebuehr is not None else None, teile=teile,
+                              alternative=alternative, filter=_filter(p0, teile))
+                neue_id = NEU
+            self.massnahmen.append(m)
+            for p in self.je_person[fid]:  # die Karte steht der Person ab jetzt bei allen ihren Ladungen zur Verfügung
+                p.verfuegbar[msp].add(neue_id)
+                p.basis = p.kosten_mit(p.msps())
+                if neue_id != NEU:
+                    self.karte_posten[neue_id].append(p)
 
-    # Nicht gezählt: fehlende Karten bei Ladungen ohne eindeutige Person
-    ohne_person = _cent(sum((p.fehlt for p in alle if p.art != "person"), NULL))
-    massnahmen.sort(key=lambda m: (-m.netto, m.wer.lower(), m.titel))
-    return Sparpotenzial(
-        zeitraum=z, massnahmen=massnahmen,
-        regeln=sorted(regeln.values(), key=lambda r: (-r.gewinn, r.cpo or "~")),
-        oeffentliche_kosten=sum((d.summe.kosten for d in a.cpo_personen.values()), NULL),
-        ladungen=sum(p.anzahl for p in alle), monate=monate, ohne_person=ohne_person,
-        grundgebuehren={m: grundgebuehr_monat.get(m) for m in sorted({m for p in alle for m in p.preise})},
-        je_cpo=dict(je_cpo))
+    def karten_kuendigen(self) -> None:
+        """Stufe 3: Karte kündigen (gierig)."""
+        while True:
+            bester = None
+            for k in self.beweglich.values():
+                gebuehr = self.gebuehren_karte.get(k.id, NULL)
+                if k.id in self.vergeben or gebuehr <= 0:
+                    continue
+                weg = self._ohne_karte(k.id, k.msp.name)
+                if weg is None:
+                    continue
+                netto = gebuehr - weg[0]
+                if netto > 0 and (bester is None or netto > bester[0]):
+                    bester = (netto, k, gebuehr, weg)
+            if bester is None:
+                break
+            _, k, gebuehr, (verlust, verlust_eintraege) = bester
+            self.massnahmen.append(Massnahme("kuendigen", self._inhaber(k.id) or "nicht zugeordnet", msp_bisher=k.msp.name, karte=k,
+                                        inhaber=self._inhaber(k.id), verlust=_cent(verlust), gebuehr=_cent(gebuehr),
+                                        verlust_teile=_teile(verlust_eintraege, wer_von=_wer),
+                                        filter=[("ladekarte_id", str(k.id))]))
+            self._karte_entfernen(k.id, k.msp.name)
+            self.vergeben.add(k.id)
+
+    def ergebnis(self) -> Sparpotenzial:
+        # Nicht gezählt: fehlende Karten bei Ladungen ohne eindeutige Person
+        ohne_person = _cent(sum((p.fehlt for p in self.alle if p.art != "person"), NULL))
+        self.massnahmen.sort(key=lambda m: (-m.netto, m.wer.lower(), m.titel))
+        return Sparpotenzial(
+            zeitraum=self.a.zeitraum, massnahmen=self.massnahmen,
+            regeln=sorted(self.regeln.values(), key=lambda r: (-r.gewinn, r.cpo or "~")),
+            oeffentliche_kosten=sum((d.summe.kosten for d in self.a.cpo_personen.values()), NULL),
+            ladungen=sum(p.anzahl for p in self.alle), monate=self.monate, ohne_person=ohne_person,
+            grundgebuehren={m: self.grundgebuehr_monat.get(m) for m in sorted({m for p in self.alle for m in p.preise})},
+            je_cpo=dict(self.je_cpo))

@@ -21,7 +21,7 @@ from app.services.aufloesung import neu_zuordnen_fahrer
 from app.services.fristen import NIE, naechste_kenntnisnahme, naechste_kontrolle
 from app.services.ladevorgaenge import letzte_vorgaenge_von_fahrer
 from app.services.zuordnung import (ZuordnungsFehler, bisherige_fahrer_austragen, fahrer_fahrzeug_zuordnen,
-                                    fahrzeug_von_fahrer_am, gueltig_am, ohne_dienstwagen_eintragen)
+                                    fahrzeug_von_fahrer_am, gueltig_am, ohne_dienstwagen_eintragen, vorgeladen_fuer_route)
 from app.web import blaettern, liste_merken, meldung, render, weiter, zuordnung_vorbelegung
 
 router = APIRouter(prefix="/stammdaten/fahrer")
@@ -159,6 +159,7 @@ def _abfrage(*spalten, status: str = "aktiv"):
 
 
 @router.get("")
+@vorgeladen_fuer_route
 def liste(request: Request, status: str = "aktiv", db: Session = Depends(get_db)):
     q = _abfrage(Fahrer, status=status)
     liste_merken(request, "fahrer", status=status)

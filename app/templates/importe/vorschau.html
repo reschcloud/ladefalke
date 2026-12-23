@@ -95,7 +95,7 @@ SPDX-License-Identifier: EUPL-1.2
   <div class="tabelle">
   <table>
     <thead><tr><th>Kennung</th><th>Ladekarte</th><th class="rechts">Ladevorgänge</th><th class="rechts">kWh</th>
-               <th class="rechts">Kosten</th><th class="rechts">Ø €/kWh</th>
+               <th class="rechts">Kosten netto</th><th class="rechts">Ø €/kWh</th>
                <th>Zuordnung (Vorschlag)</th></tr></thead>
     <tbody>
     {% for k in vs.karten %}
@@ -219,7 +219,7 @@ SPDX-License-Identifier: EUPL-1.2
                        if vs.ergebnis.zeiten_utc else "Uhrzeit wie in der Rechnung (Ortszeit)" %}
     <thead><tr><th class="mit-zeit-info" title="{{ zeit_info }}">Start</th>
                <th class="mit-zeit-info" title="{{ zeit_info }}">Ende</th><th>Karte</th><th>Standort</th><th class="rechts">kWh</th>
-               <th class="rechts">Kosten</th><th class="rechts">Ø €/kWh</th>
+               <th class="rechts">Kosten netto</th><th class="rechts">Ø €/kWh</th>
                <th title="Stromart: aus der Rechnung, sonst CPO-Liste oder Ø-Leistung, sonst die Vorgabe beim Importieren-Knopf – hier änderbar">AC/DC</th>
                <th>Fahrzeug <small>· Fahrer:in beim Laden</small></th><th></th></tr></thead>
     <tbody>

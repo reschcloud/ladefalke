@@ -6,7 +6,7 @@ Die Sitzung speichert nur die Benutzer-ID und den Sitzungsstand (ein neues Passw
 Durchsetzung auf dem Server: Viewer dürfen nichts ändern (jede Anfrage außer GET/HEAD wird abgewiesen, ausgenommen
 Abmelden und das eigene Konto); Einstellungen und Benutzerverwaltung nur für Admins.
 """
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
@@ -65,8 +65,19 @@ def admin_erforderlich(request: Request) -> None:
         raise KeineBerechtigung()
 
 
+def _seite(request: Request) -> str:
+    """Seite, auf der die Person war: bei htmx und beim Absenden eines Formulars die Ausgangsseite (die Adresse selbst
+    ist dann nur ein Ausschnitt bzw. nimmt nur POST an), sonst die aufgerufene. Nur Adressen dieser App."""
+    if request.method in ("GET", "HEAD") and not request.headers.get("HX-Request"):
+        return request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    seite = urlsplit(request.headers.get("HX-Current-URL") or request.headers.get("referer") or "")
+    if seite.netloc != request.headers.get("host"):
+        return "/"
+    return _sicheres_ziel(seite.path + (f"?{seite.query}" if seite.query else ""))
+
+
 def nicht_angemeldet_behandeln(request: Request, exc: NichtAngemeldet) -> Response:
-    ziel = "/login?weiter=" + quote(request.url.path)
+    ziel = "/login?weiter=" + quote(_seite(request))
     if request.headers.get("HX-Request"):
         return Response(status_code=200, headers={"HX-Redirect": ziel})
     return weiter(ziel)

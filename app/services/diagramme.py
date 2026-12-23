@@ -16,7 +16,7 @@ Geometrie (SVG-Koordinaten) als float; die Werte selbst bleiben Decimal.
 """
 import math
 from datetime import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -26,7 +26,8 @@ from app.formatierung import geld, zahl
 from app.models import Ladeart, Ladevorgang, Msp
 from app.services.app_einstellungen import AppEinstellungen
 from app.services.aufloesung import stichtag_spalte
-from app.services.auswertung import MONATE_JE_ART, MONATSNAMEN, Auswertung, Monatsteil, Zeitraum, auswerten, zeitbedingung, zeitraum_mit
+from app.services.auswertung import (MONATE_JE_ART, MONATSNAMEN, Auswertung, Monatsteil, Summe, Zeitraum, auswerten,
+                                       zeitbedingung, zeitraum_mit)
 
 ANZAHL_FARBEN = 5
 NULL = Decimal(0)
@@ -111,8 +112,8 @@ def monate(z: Zeitraum) -> list[Zeitraum]:
     if z.art == "monat":
         return [z]
     ergebnis, m = [], zeitraum_mit(z.von, "monat")
-    while m.von <= z.bis:
-        ergebnis.append(m)
+    while m.von <= z.bis:  # am Rand eines freien Zeitraums nur die Tage, die dazugehören
+        ergebnis.append(replace(m, von=max(m.von, z.von), bis=min(m.bis, z.bis)))
         m = m.verschoben(1)
     return ergebnis
 
@@ -169,7 +170,7 @@ def berechnen(db: Session, a: Auswertung, einst: AppEinstellungen,
     return v
 
 
-def aus_summen(eintraege: list[tuple[str, "Summe"]]) -> Verteilung:
+def aus_summen(eintraege: list[tuple[str, Summe]]) -> Verteilung:
     """Verteilung (eine Torte) aus fertigen Summen, z. B. kWh einer Person je MSP oder CPO: die ANZAHL_FARBEN mit den
     meisten kWh eigene Farbe, der Rest „Weitere“."""
     rangfolge = sorted(((n, s) for n, s in eintraege if s.kwh > 0), key=lambda e: (-e[1].kwh, e[0]))

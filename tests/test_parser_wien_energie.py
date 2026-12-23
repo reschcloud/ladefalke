@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.models import KennungTyp
-from app.parsers import parser_erkennen
+from app.parsers import passende_parser
 from app.parsers.basis import auf_summe_verteilen
 from app.parsers.wien_energie import parsen_text
 
@@ -95,7 +95,7 @@ def test_beispiel_pdf():
     from app.parsers.wien_energie import WienEnergieParser
     from tests.beispiele import beispiel
     pdf = beispiel("bf554bdda32f")  # Wien Energie, Servicerechnung (aktuelles Layout)
-    assert parser_erkennen(pdf) == "wien_energie"
+    assert passende_parser(pdf) == ["wien_energie"]
     e = WienEnergieParser().parsen(pdf)
     assert e.warnungen == []
     assert e.rechnung.summe_netto == Decimal("574.46")
@@ -122,7 +122,7 @@ def test_aeltere_rechnung_vertragsnummer_als_ladekarte():
 def test_aeltere_rechnung_echt():
     from tests.beispiele import beispiel
     pdf = beispiel("7d3a5f89fca6")  # Wien Energie, Servicerechnung 05/2023
-    assert parser_erkennen(pdf) == "wien_energie"
+    assert passende_parser(pdf) == ["wien_energie"]
     from app.parsers import PARSER
     e = PARSER["wien_energie"].parsen(pdf)
     assert e.warnungen == [] and len(e.vorgaenge) == 4 and len(e.gebuehren) == 1

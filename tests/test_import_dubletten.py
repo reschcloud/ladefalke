@@ -112,3 +112,42 @@ def test_enbw_csv_umbenannte_betragsspalte(tmp_path):
         enbw_csv.parsen(pfad)
     pfad.write_text(_text("enbw_beispiel.csv").replace("Energiekosten Brutto (Euro)", "Energiekosten brutto"))
     assert enbw_csv.parsen(pfad).vorgaenge[0].ust_betrag is None  # geschätzt statt negativ
+
+
+def test_negative_kwh():
+    from app.parsers import dcs
+    text = _text("dcs_beispiel.txt")
+    e = dcs.parsen_text(text.replace("11,000 kWh DC 6,4481 EUR 6,4481 EUR 6,4481", "-11,000 kWh DC -6,4481 EUR -6,4481 EUR -6,4481"))
+    assert [v.kwh for v in e.vorgaenge if v.kwh < 0] == [D("-11.000")]
+    e = enbw.parsen_text(_text("enbw_beispiel.txt").replace("37,00 kWh", "-37,00 kWh").replace("37,003 kWh", "-37,003 kWh"))
+    assert e.vorgaenge[0].kwh < 0
+
+
+def test_shell_dezimalkomma():
+    from app.parsers import shell_recharge
+    assert shell_recharge._zahl("1,234.50") == D("1234.50") and shell_recharge._zahl("-3.46") == D("-3.46")
+    with pytest.raises(ValueError, match="Dezimalkomma"):
+        shell_recharge._zahl("3,46")
+
+
+def test_salzburg_csv_zeitumstellung():
+    """25.10.2026, 3 Uhr Sommerzeit → 2 Uhr: Dauer bleibt richtig, das Ende liegt nicht vor dem Beginn."""
+    from app.parsers.salzburg_ag_csv import _ende, _zeit
+    beginn, ende = "2026-10-25T00:50:00+00:00", "2026-10-25T01:20:00+00:00"
+    assert (_ende(beginn, ende) - _zeit(beginn)).total_seconds() == 30 * 60
+    assert _ende("2026-10-14T07:02:00+00:00", "2026-10-14T07:47:13+00:00") == _zeit("2026-10-14T07:47:13+00:00")
+
+
+def test_storno_mit_gleicher_kennung(db, monkeypatch):
+    from datetime import datetime
+    def vorgang(kosten):
+        return basis.Vorgang(kartenkennung=None, kennung_typ=KennungTyp.kartennummer, start=datetime(2026, 9, 1, 8),
+                             ende=datetime(2026, 9, 1, 9), kwh=D(10), kosten_netto=D(kosten), externe_id="S-1")
+    for name, kosten in (("s1.csv", "5"), ("s2.csv", "-5")):
+        e = basis.Ergebnis(rechnung=basis.Rechnung(nummer=name), vorgaenge=[vorgang(kosten)])
+        monkeypatch.setattr(PARSER["salzburg_ag"], "parsen_datei", lambda *_, e=e: e)
+        imp = hochladen(db, name, name.encode())
+        imp.parser_key, imp.msp_id = "salzburg_ag", db.scalar(select(Msp.id).where(Msp.parser_key == "salzburg_ag"))
+        vs = vorschau_berechnen(db, imp)
+        bestaetigen(db, imp, {})
+    assert any("Storno oder Gutschrift" in w for w in vs.warnungen)

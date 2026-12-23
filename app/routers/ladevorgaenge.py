@@ -385,6 +385,10 @@ def fahrzeug_aendern(request: Request, vorgang_id: int, fahrzeug_id: str = Form(
     v = db.get(Ladevorgang, vorgang_id)
     if v is None:
         raise HTTPException(404, "Ladevorgang nicht gefunden")
+    if v.ladekarte is not None and v.ladekarte.ist_gastkarte and fahrzeug_id != "auto":
+        meldung(request, "Ladungen mit Gastkarten zählen zu „Gäste“ und bekommen kein Fahrzeug. Gehört die Karte zu "
+                         "einem Fahrzeug, bitte unter Stammdaten → Ladekarten „Gastkarte“ ausschalten.", "fehler")
+        return weiter(f"/ladevorgaenge/{v.id}")
     if fahrzeug_id == "auto":
         v.zuordnung_quelle = ZuordnungQuelle.automatisch
         vorgang_aktualisieren(db, v)

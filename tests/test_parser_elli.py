@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.models import KennungTyp
-from app.parsers import parser_erkennen
+from app.parsers import passende_parser
 from app.parsers.basis import zahl_flexibel
 from app.parsers.elli import ElliParser, parsen_text
 
@@ -78,7 +78,7 @@ def test_zahl_flexibel(text, erwartet):
 def test_beispiel_pdf():
     from tests.beispiele import beispiel
     pdf = beispiel("a1f084e122d4")  # Elli, Übersicht über die Ladevorgänge (DE und AT)
-    assert parser_erkennen(pdf) == "elli"
+    assert passende_parser(pdf) == ["elli"]
     e = ElliParser().parsen(pdf)
     assert e.warnungen == []
     assert len(e.vorgaenge) == 3
@@ -91,7 +91,7 @@ def test_beispiel_pdf_zwei_vorgaenge():
     """Zweite Übersicht (11/2026 dazugelegt): erkannt, ohne Warnungen, netto centgenau auf die Summe."""
     from tests.beispiele import beispiel
     pdf = beispiel("ef3faefbced6")
-    assert parser_erkennen(pdf) == "elli"
+    assert passende_parser(pdf) == ["elli"]
     e = ElliParser().parsen(pdf)
     assert e.warnungen == []
     assert len(e.vorgaenge) == 2
@@ -132,7 +132,7 @@ def test_rechnung_kontrollen_warnen():
 def test_rechnung_echt():
     from tests.beispiele import beispiel
     pdf = beispiel("52012e1e1e0c")  # Easy Charging, Rechnung 12/2023
-    assert parser_erkennen(pdf) == "elli"
+    assert passende_parser(pdf) == ["elli"]
     e = ElliParser().parsen(pdf)
     assert e.warnungen == [] and len(e.vorgaenge) == 6
     assert sum(v.kosten_netto for v in e.vorgaenge) == e.rechnung.summe_netto
@@ -171,7 +171,7 @@ def test_rechnung_nur_grundgebuehr():
 def test_rechnung_grundgebuehr_echt(pruefsumme, vorgaenge, gebuehr):
     from tests.beispiele import beispiel
     pdf = beispiel(pruefsumme)  # Easy Charging, 04/2023 (mit Ladevorgang) bzw. 05/2023 (nur Grundgebühr)
-    assert parser_erkennen(pdf) == "elli"
+    assert passende_parser(pdf) == ["elli"]
     e = ElliParser().parsen(pdf)
     assert e.warnungen == [] and len(e.vorgaenge) == vorgaenge
     assert [g.betrag_netto for g in e.gebuehren] == [gebuehr]

@@ -18,7 +18,7 @@ from app.services.aufloesung import neu_zuordnen_karte
 from app.services.fahrzeug_hinweise import Hinweis
 from app.services.ladevorgaenge import letzte_vorgaenge
 from app.services.offen import ohne_fahrzeug_bedingungen
-from app.services.zuordnung import ZuordnungsFehler, fahrer_von_fahrzeug_am, gueltig_am, karte_zuordnen
+from app.services.zuordnung import ZuordnungsFehler, fahrer_von_fahrzeug_am, gueltig_am, karte_zuordnen, vorgeladen_fuer_route
 from app.web import blaettern, liste_merken, meldung, render, weiter, zuordnung_vorbelegung
 
 router = APIRouter(prefix="/stammdaten/ladekarten")
@@ -134,6 +134,7 @@ def _abfrage(*spalten, status: str = "aktiv", msp_id: list[str] = ()):
 
 
 @router.get("")
+@vorgeladen_fuer_route
 def liste(request: Request, status: str = "aktiv", msp_id: list[str] = Query([]), db: Session = Depends(get_db)):
     """`msp_id`: Mehrfachauswahl."""
     msp_id = [m for m in msp_id if m]

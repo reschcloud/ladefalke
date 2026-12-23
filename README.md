@@ -59,7 +59,7 @@ Das Format wird beim Hochladen am Dateiinhalt erkannt (Parser unter `app/parsers
 |---|---|---|
 | Standort (eigene Wallboxen) | has.to.be CSV | keine Kosten in der Datei → kWh × Strompreis (Vorbelegung beim MSP, zuletzt verwendeter Preis); Karte über `CardLabel`, Gäste über `GAST` + Referenz |
 | Wien Energie | PDF | Zeittarife ohne kWh → kWh geschätzt (aus den Ladedaten je Fahrzeug bzw. Flotte); Brutto → netto exakt auf Rechnungssumme |
-| DCS / BMW Charging | PDF | Teilrechnung je Land; Karte = Vertragsnummer; Uhrzeiten in UTC → Wiener Zeit; USt. je Teilrechnung (ausländisch oder Reverse Charge) |
+| DCS / BMW Charging | PDF | Teilrechnung je Land; Karte = Vertragsnummer; Uhrzeiten älterer Rechnungen in UTC → Wiener Zeit, neuere in Ortszeit; USt. je Teilrechnung (ausländisch oder Reverse Charge) |
 | LINZ AG | PDF | Grundgebühr (Sammelposition) wird auf die Karten der Rechnung aufgeteilt |
 | Salzburg AG | PDF oder CSV | Transaktionsnummer als externe ID; CSV-Export („Stromladen_Beleg“) mit USt. je Vorgang, Grundgebühren dort nicht je Karte aufgeschlüsselt (→ Gebühr ohne Karte; besser das PDF) |
 | EnBW mobility+ | PDF oder CSV | eine Rechnung je Land und Monat; Transaktions-ID als externe ID; USt. des Rechnungslands (CSV: Brutto − Netto je Position) |

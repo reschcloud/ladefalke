@@ -224,5 +224,5 @@ def export(name: str, format_: str, art: str = Depends(art_vorgabe), jahr: str =
            bis: str = "", cpo: str = "", db: Session = Depends(get_db)):
     """`cpo`: für „cpo_personen“ der CPO („-“ = unbekannt)."""
     a = _auswertung(db, art, jahr, nr, von, bis)
-    sp = sparpotenzial.berechnen(db, a) if name == "cpo_personen" else None
+    sp = sparpotenzial.berechnen(db, a) if name in ("cpo_personen", "sparpotenzial", "sparregeln") else None
     return datei_antwort(tabelle(a, name, cpo, sp), format_)

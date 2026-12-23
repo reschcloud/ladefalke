@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Report „Zuordnungen am Stichtag“: wer an einem Tag welche Ladekarten und welches Fahrzeug hatte.
 
-- Je aktive Fahrer:in eine Zeile (auch ohne Karte): Fahrzeug(e) am Stichtag und alle Karten – persönliche und die des
+- Je aktive Fahrer:in eine Zeile (auch ohne Karte; inaktive nur, wenn sie am Stichtag noch Karten hatten): Fahrzeug(e) am Stichtag und alle Karten – persönliche und die des
   Fahrzeugs, das sie an dem Tag hatte (bei Poolfahrzeugen bei jeder Fahrer:in) –, je MSP eine Spalte.
 - Dazu Fahrzeuge ohne Fahrer:in (aktiv, am Stichtag niemandem zugeordnet) mit ihren Karten und aktive Karten ohne
   Zuordnung (Gastkarten gekennzeichnet).
@@ -11,7 +11,7 @@
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Fahrer, Fahrzeug, Ladekarte, Msp, ZuordnungFahrerFahrzeug, ZuordnungKarte
@@ -75,9 +75,10 @@ def berechnen(db: Session, stichtag: date) -> Daten:
         ziel.setdefault(z.fahrer_id or z.fahrzeug_id, []).append(z.ladekarte)
 
     personen = []
-    for f in db.scalars(select(Fahrer).where(Fahrer.aktiv).order_by(Fahrer.name)):
+    # inaktive Personen nur, solange ihnen noch Karten zugeordnet sind (sonst fehlten diese im Report)
+    for f in db.scalars(select(Fahrer).where(or_(Fahrer.aktiv, Fahrer.id.in_(karten_je_fahrer))).order_by(Fahrer.name)):
         fahrzeuge = sorted(fahrzeuge_je_fahrer.get(f.id, []), key=lambda fz: fz.kennzeichen)
-        zeile = Zeile(f.name, [fz.kennzeichen for fz in fahrzeuge])
+        zeile = Zeile(f.name if f.aktiv else f"{f.name} (inaktiv)", [fz.kennzeichen for fz in fahrzeuge])
         for k in karten_je_fahrer.get(f.id, []):
             zeile.hinzu(KarteEintrag(k))
         for fz in fahrzeuge:
@@ -86,10 +87,11 @@ def berechnen(db: Session, stichtag: date) -> Daten:
         personen.append(zeile)
 
     fahrzeuge_ohne = []
-    for fz in db.scalars(select(Fahrzeug).where(Fahrzeug.aktiv).order_by(Fahrzeug.kennzeichen)):
+    for fz in db.scalars(select(Fahrzeug).where(or_(Fahrzeug.aktiv, Fahrzeug.id.in_(karten_je_fahrzeug)))
+                         .order_by(Fahrzeug.kennzeichen)):
         if fz.id in fahrer_je_fahrzeug:
             continue
-        zeile = Zeile(fz.kennzeichen, [fz.modell] if fz.modell else [])
+        zeile = Zeile(fz.kennzeichen if fz.aktiv else f"{fz.kennzeichen} (inaktiv)", [fz.modell] if fz.modell else [])
         for k in karten_je_fahrzeug.get(fz.id, []):
             zeile.hinzu(KarteEintrag(k))
         fahrzeuge_ohne.append(zeile)

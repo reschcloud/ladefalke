@@ -122,6 +122,14 @@ VOR_WIEDERHERSTELLUNG = "vor Wiederherstellung"  # Stand, den wiederherstellen()
 VOR_UPDATE = "vor Update"  # Art der Sicherung, die start.sh vor anstehenden Migrationen anlegt (nie aufgeräumt)
 
 
+def _datenstand(db: Session) -> list[int]:
+    """Erkennungszeichen, ob sich seit einer Sicherung Daten geändert haben: letzter Eintrag im Änderungsprotokoll und
+    letzter Import, Anzahl der Ladevorgänge. Direkt in SQL – die Tabellen haben hier noch den alten Stand."""
+    tabellen = inspect(db.get_bind())
+    return [db.execute(text(f"SELECT coalesce({wert}, 0) FROM {tabelle}")).scalar() if tabellen.has_table(tabelle) else 0
+            for tabelle, wert in (("aenderung", "max(id)"), ("import", "max(id)"), ("ladevorgang", "count(*)"))]
+
+
 def vor_update(db: Session) -> tuple[Path | None, str]:
     """Beim Start vor `alembic upgrade head` (start.sh): stehen Migrationen an, zuerst eine Sicherung anlegen.
 
@@ -139,11 +147,13 @@ def vor_update(db: Session) -> tuple[Path | None, str]:
         raise BackupFehler(f"Die Datenbank (Stand {stand}) ist neuer als diese App-Version. Für einen Rückschritt "
                            "die Sicherung von vor dem Update wiederherstellen (siehe README „Betrieb“).")
     ziel = skripte.get_current_head()
-    # Schlägt die Migration fehl, startet Docker den Container immer wieder: dann nicht jedes Mal neu sichern
+    # Schlägt die Migration fehl, startet Docker den Container immer wieder: dann nicht jedes Mal neu sichern. Hat sich
+    # seit der Sicherung etwas geändert (z. B. Update nach einem Rückschritt wiederholt), braucht es eine neue.
     if vorhanden := next((s for s in liste() if s.art == VOR_UPDATE and s.manifest.get("datenbankstand") == stand
-                          and s.manifest.get("migration_ziel") == ziel), None):
+                          and s.manifest.get("migration_ziel") == ziel
+                          and s.manifest.get("datenstand") == _datenstand(db)), None):
         return None, f"Migration {stand} → {ziel}: Sicherung {vorhanden.name} von vor diesem Update ist schon da."
-    datei = erstellen(db, VOR_UPDATE, zusatz={"migration_ziel": ziel})
+    datei = erstellen(db, VOR_UPDATE, zusatz={"migration_ziel": ziel, "datenstand": _datenstand(db)})
     return datei, f"Migration steht an ({stand} → {ziel}): Sicherung {datei.name} erstellt."
 
 

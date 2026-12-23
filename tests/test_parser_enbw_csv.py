@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import Gebuehr, Ladevorgang, Msp
-from app.parsers import PARSER, enbw, enbw_csv, parser_erkennen
+from app.parsers import PARSER, enbw, enbw_csv, passende_parser
 from app.services.importe import bestaetigen, hochladen, vorschau_berechnen
 
 D = Decimal
@@ -19,7 +19,7 @@ NAME = "Rechnung_2026_10_AT_180000000001.csv"
 
 
 def test_csv_parsen():
-    assert parser_erkennen(CSV) == "enbw"
+    assert passende_parser(CSV) == ["enbw"]
     e = enbw_csv.parsen(CSV, NAME)
     r = e.rechnung
     assert (r.nummer, r.datum, r.zeitraum_von, r.zeitraum_bis, r.summe_netto) == (
@@ -91,7 +91,7 @@ def test_beispiel_csv(csv_praefix, pdf_praefix, anzahl_vorgaenge, anzahl_gebuehr
     from tests.beispiele import beispiel, finden
     csv = beispiel(csv_praefix)
     pdf = [p for p in [finden(pdf_praefix)] if p]
-    assert parser_erkennen(csv) == "enbw"
+    assert passende_parser(csv) == ["enbw"]
     e = PARSER["enbw"].parsen_datei(csv, csv.name)
     assert e.warnungen == []
     assert (len(e.vorgaenge), len(e.gebuehren)) == (anzahl_vorgaenge, anzahl_gebuehren)
@@ -120,4 +120,3 @@ def test_erkennung_unabhaengig_von_der_reihenfolge(monkeypatch):
     for reihenfolge in ({"gierig": Gierig(), **PARSER}, {**PARSER, "gierig": Gierig()}):
         monkeypatch.setattr(parsers, "PARSER", reihenfolge)
         assert sorted(parsers.passende_parser(CSV)) == ["enbw", "gierig"]
-        assert parsers.parser_erkennen(CSV) is None

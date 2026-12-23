@@ -22,7 +22,8 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMENSKONVENTION)
 
 
-engine = create_engine(einstellungen().database_url, pool_pre_ping=True)
+# hide_parameters: Fehlermeldungen (Log, Syslog) ohne die Werte der Abfrage – sie können Personendaten enthalten
+engine = create_engine(einstellungen().database_url, pool_pre_ping=True, hide_parameters=True)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 

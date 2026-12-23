@@ -21,7 +21,7 @@ from app.formatierung import anzahl as anzahl_text, datum_lesen, wurde, zeitraum
 from app.routers.ladevorgaenge import mehrfach_bedingung
 from app.services.aufloesung import neu_zuordnen_fahrer
 from app.services.zuordnung import (ZuordnungsFehler, bisherige_fahrer_austragen, fahrer_von_fahrzeug_am,
-                                    gueltig_am, ohne_fahrer_eintragen)
+                                    gueltig_am, ohne_fahrer_eintragen, vorgeladen_fuer_route)
 from app.web import blaettern, liste_merken, meldung, render, weiter, zuordnung_vorbelegung
 
 router = APIRouter(prefix="/stammdaten/fahrzeuge")
@@ -183,6 +183,7 @@ def _abfrage(*spalten, status: str = "aktiv", modell: list[str] = ()):
 
 
 @router.get("")
+@vorgeladen_fuer_route
 def liste(request: Request, status: str = "aktiv", modell: list[str] = Query([]), db: Session = Depends(get_db)):
     """`modell`: nur diese Modelle (Mehrfachauswahl); „-“ = Fahrzeuge ohne Modell."""
     modell = [m for m in modell if m]

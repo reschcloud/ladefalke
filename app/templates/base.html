@@ -75,8 +75,11 @@ SPDX-License-Identifier: EUPL-1.2
       // POST-Formulare und GET-Formulare, die zu einer Änderung führen (data-schreiben am Formular oder am Kasten,
       // z. B. „Karte zuordnen →“, „Fahrer:in zuordnen →“)
       document.querySelectorAll('form[method="post"]:not([data-immer]), form[data-schreiben], article[data-schreiben] form').forEach((f) => {
-        f.querySelectorAll("input:not([type=hidden]), select, textarea").forEach((x) => { x.disabled = true; x.title = NUR_LESEN; });
-        f.querySelectorAll("button, [type=submit]").forEach(sperren);  // nicht disabled: Tooltip bleibt sichtbar
+        // f.elements: auch Felder und Knöpfe außerhalb des Formulars (form="…", z. B. Import-Vorschau)
+        const felder = [...new Set([...f.elements, ...f.querySelectorAll("input, select, textarea, button")])];
+        felder.filter((x) => x.matches("select, textarea, input:not([type=hidden], [type=submit])"))
+          .forEach((x) => { x.disabled = true; x.title = NUR_LESEN; });
+        felder.filter((x) => x.matches("button, [type=submit]")).forEach(sperren);  // nicht disabled: Tooltip bleibt sichtbar
       });
       document.querySelectorAll("a[data-schreiben], button[data-schreiben]").forEach(sperren);
       document.querySelectorAll("a.import-ablage").forEach((a) => { a.title = "Import ansehen (Hochladen nur für Operator und Admin)"; });
@@ -678,6 +681,18 @@ SPDX-License-Identifier: EUPL-1.2
     // Kleine Tabellen im Browser sortieren (table[data-sortierbar], Kopf th[data-sort="zahl|text"], Wert td[data-wert]):
     // erster Klick bei Zahlen absteigend, bei Text aufsteigend, weiterer Klick kehrt um; leere Werte immer ans Ende.
     // Mehrere tbody (je Eintrag eine Gruppe, z. B. mit aufklappbarer Zeile): sortiert die Gruppen nach ihrer ersten Zeile.
+    // Mit der Tastatur: Kopf ist erreichbar (Tab), Eingabe- oder Leertaste sortiert.
+    const sortierkoepfe = () => document.querySelectorAll("table[data-sortierbar] th[data-sort]").forEach((th) => {
+      if (!th.querySelector("a, button")) th.tabIndex = 0;
+    });
+    document.addEventListener("DOMContentLoaded", sortierkoepfe);
+    document.addEventListener("htmx:afterSettle", sortierkoepfe);
+    document.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("table[data-sortierbar] th[data-sort]")) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
     document.addEventListener("click", (e) => {
       const th = e.target.closest?.("table[data-sortierbar] th[data-sort]");
       if (!th || e.target.closest("a")) return;

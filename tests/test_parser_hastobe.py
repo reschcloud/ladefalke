@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.models import KennungTyp
-from app.parsers import parser_erkennen
+from app.parsers import passende_parser
 from app.parsers.hastobe_csv import HastobeCsvParser, kartenkennung
 from tests.beispiele import beispiel
 
@@ -26,7 +26,7 @@ def test_kartenkennung(label, referenz, erwartet):
 
 
 def test_erkennung():
-    assert parser_erkennen(FIXTURE) == "hastobe_csv"
+    assert passende_parser(FIXTURE) == ["hastobe_csv"]
     assert not HastobeCsvParser().erkennen(Path(__file__).parent / "fixtures" / "wien_energie_beispiel.txt")
 
 
@@ -51,7 +51,7 @@ def test_fixture():
 
 def test_beispieldatei():
     SAMPLE = beispiel("49870f5a050d")  # Monatsexport der Wallboxen (11/2026)
-    assert parser_erkennen(SAMPLE) == "hastobe_csv"
+    assert passende_parser(SAMPLE) == ["hastobe_csv"]
     e = HastobeCsvParser().parsen(SAMPLE)
     assert len(e.vorgaenge) == 131
     assert sum(1 for v in e.vorgaenge if v.kwh == 0) == 4

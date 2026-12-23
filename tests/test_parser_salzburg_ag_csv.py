@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import Gebuehr, Ladevorgang, Msp
-from app.parsers import PARSER, parser_erkennen, passende_parser, salzburg_ag, salzburg_ag_csv
+from app.parsers import PARSER, passende_parser, passende_parser, salzburg_ag, salzburg_ag_csv
 from app.services.importe import bestaetigen, hochladen, vorschau_berechnen
 from tests.beispiele import beispiel
 
@@ -67,7 +67,7 @@ def test_pdf_und_csv_keine_doppelten(db, monkeypatch, reihenfolge):
 
 def test_beispiel_csv():
     datei = beispiel("416625102521")  # Stromladen_Beleg_<Nr>.csv
-    assert parser_erkennen(datei) == "salzburg_ag"
+    assert passende_parser(datei) == ["salzburg_ag"]
     e = PARSER["salzburg_ag"].parsen(datei)
     assert (len(e.vorgaenge), e.rechnung.summe_netto) == (11, D("107.56")) and e.rechnung.nummer
     summe = sum((v.kosten_netto for v in e.vorgaenge), D(0)) + sum((g.betrag_netto for g in e.gebuehren), D(0))

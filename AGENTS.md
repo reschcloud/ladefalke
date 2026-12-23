@@ -14,7 +14,7 @@ Ladefalke records and evaluates the charging sessions of a company's electric fl
 imports invoices of charging providers (MSP), assigns sessions to vehicles, cards and
 people, and shows costs, maps and savings. Self-hosted, small user group, one operator.
 
-Stack: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16; server-rendered Jinja2
+Stack: Python 3.15, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16; server-rendered Jinja2
 with HTMX, Pico.css and Leaflet (all shipped locally); Docker Compose. The specification
 is [SPEC.md](SPEC.md) – authoritative; ask instead of guessing where it is unclear.
 

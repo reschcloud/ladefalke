@@ -12,6 +12,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 from app.config import einstellungen
+from app.models import Fahrer
 from app.services import backup
 from tests.test_benutzer import rollen  # noqa: F401  (Fixture)
 
@@ -162,6 +163,11 @@ def test_vor_update(db, ablage):
     datei, meldung = backup.vor_update(db)
     assert datei is None and "schon da" in meldung and len(backup.liste()) == 1
     assert backup.aufraeumen(0) == []  # wird nicht wie automatische Sicherungen aufgeräumt
+    # Nach einem Rückschritt wurde weitergearbeitet: das nächste Update sichert neu
+    db.add(Fahrer(name="Seither neu"))
+    db.flush()
+    datei, _ = backup.vor_update(db)
+    assert datei is not None and len(backup.liste()) == 2
 
     db.execute(text("UPDATE alembic_version SET version_num = 'zukunft123'"))
     with pytest.raises(backup.BackupFehler, match="neuer als diese App-Version"):

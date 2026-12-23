@@ -22,22 +22,38 @@ from app.routers import (auswertungen, benutzer, dashboard, einstellungen as ein
                          importe, konto, ladekarten, ladevorgaenge, msp, pauschalen, protokoll as protokoll_router, reports,
                          sparpotenzial, zu_klaeren, zuordnungen)
 
-async def taktgeber() -> None:
+AUFGABEN = ((backup.automatisch_pruefen, "Sicherung"), (versand.automatisch_pruefen, "Report-Versand"),
+            (oil_bulletin.automatisch_pruefen, "Spritpreis-Abruf"),
+            (geodaten.automatisch_pruefen, "Geodaten-Aktualisierung"),
+            (aktualisierung.automatisch_pruefen, "Update-Prüfung"),
+            (fristen_mail.automatisch_pruefen, "Fristen-Benachrichtigung"),
+            (hostinfo.automatisch_pruefen, "Server-Prüfung"),
+            (protokoll.automatisch_aufraeumen, "Protokoll-Bereinigung"))
+
+
+async def _ausfuehren(aufgabe, name: str) -> None:
+    try:
+        await asyncio.to_thread(aufgabe)
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("Taktgeber: automatische %s fehlgeschlagen", name)
+
+
+async def taktgeber(takt: float = 60, aufgaben=AUFGABEN) -> None:
     """Hintergrund: jede Minute prüfen, ob eine automatische Sicherung, ein Report-Versand, ein Abgleich (Spritpreise,
-    Geodaten, neue Releases) oder das Löschen alter Protokolleinträge fällig ist (Thread)."""
+    Geodaten, neue Releases) oder das Löschen alter Protokolleinträge fällig ist. Jede Aufgabe läuft für sich (Thread)
+    und nie doppelt: hängt eine, laufen die übrigen weiter."""
+    laufend: dict[str, asyncio.Task] = {}
+    gemeldet: set[str] = set()
     while True:
-        await asyncio.sleep(60)
-        for aufgabe, name in ((backup.automatisch_pruefen, "Sicherung"), (versand.automatisch_pruefen, "Report-Versand"),
-                              (oil_bulletin.automatisch_pruefen, "Spritpreis-Abruf"),
-                              (geodaten.automatisch_pruefen, "Geodaten-Aktualisierung"),
-                              (aktualisierung.automatisch_pruefen, "Update-Prüfung"),
-                              (fristen_mail.automatisch_pruefen, "Fristen-Benachrichtigung"),
-                              (hostinfo.automatisch_pruefen, "Server-Prüfung"),
-                              (protokoll.automatisch_aufraeumen, "Protokoll-Bereinigung")):
-            try:
-                await asyncio.to_thread(aufgabe)
-            except Exception:  # noqa: BLE001
-                logging.getLogger(__name__).exception("Taktgeber: automatische %s fehlgeschlagen", name)
+        await asyncio.sleep(takt)
+        for aufgabe, name in aufgaben:
+            if name in laufend and not laufend[name].done():
+                if name not in gemeldet:
+                    logging.getLogger(__name__).warning("Taktgeber: automatische %s läuft noch", name)
+                    gemeldet.add(name)
+                continue
+            gemeldet.discard(name)
+            laufend[name] = asyncio.create_task(_ausfuehren(aufgabe, name))
 
 
 @asynccontextmanager

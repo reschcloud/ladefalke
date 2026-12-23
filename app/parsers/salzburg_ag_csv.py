@@ -53,6 +53,12 @@ def _zeit(text: str) -> datetime:
     return datetime.fromisoformat(text.strip()).astimezone(timezone.utc).astimezone(WIEN).replace(tzinfo=None)
 
 
+def _ende(beginn: str, ende: str) -> datetime:
+    """Beginn in Wiener Zeit + tatsächliche Dauer: In der Nacht der Zeitumstellung läge das Ende in Ortszeit sonst vor
+    dem Beginn bzw. wäre die Ladedauer um eine Stunde falsch (gleiche Regel wie dcs.py)."""
+    return _zeit(beginn) + (datetime.fromisoformat(ende.strip()) - datetime.fromisoformat(beginn.strip()))
+
+
 def _betrag(text: str | None) -> Decimal:
     return Decimal((text or "0").strip() or "0")
 
@@ -93,7 +99,7 @@ def parsen(pfad: Path) -> Ergebnis:
         tarif = (z.get("Cost Rate") or "").strip()
         ergebnis.vorgaenge.append(Vorgang(
             kartenkennung=karte, kennung_typ=KennungTyp.kartennummer,
-            start=_zeit(z["Start time (UTC)"]), ende=_zeit(z["End time (UTC)"]),
+            start=_zeit(z["Start time (UTC)"]), ende=_ende(z["Start time (UTC)"], z["End time (UTC)"]),
             kwh=kwh_runden(_betrag(z.get("Consumption")) / 1000),
             kosten_netto=_betrag(z.get("Amount Net")).quantize(CENT, rounding=ROUND_HALF_UP),
             externe_id=(z.get("Transaction ID") or "").strip() or None,

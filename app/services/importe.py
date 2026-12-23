@@ -6,6 +6,8 @@ Die Vorschau wird bei jedem Aufruf neu aus der gespeicherten Datei berechnet (Pa
 deterministisch); erst `bestaetigen` schreibt Ladevorgänge, Gebühren und neue Ladekarten.
 """
 import hashlib
+import os
+import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -63,8 +65,12 @@ def datei_ablegen(dateiname: str, inhalt: bytes) -> tuple[str, str]:
     verzeichnis = upload_verzeichnis()
     verzeichnis.mkdir(parents=True, exist_ok=True)
     name = datei_hash + Path(dateiname).suffix.lower()
-    if not (verzeichnis / name).exists():
-        (verzeichnis / name).write_bytes(inhalt)
+    ziel = verzeichnis / name
+    if not ziel.exists() or ziel.stat().st_size != len(inhalt):  # auch eine früher halb geschriebene ersetzen
+        with tempfile.NamedTemporaryFile(dir=verzeichnis, prefix=".entsteht-", delete=False) as f:
+            f.write(inhalt)
+        os.chmod(f.name, 0o644)
+        os.replace(f.name, ziel)  # steht erst vollständig unter ihrem Namen
     return name, datei_hash
 
 
@@ -306,6 +312,10 @@ def vorschau_berechnen(db: Session, imp: Import) -> Vorschau:
 
         duplikat = (v.externe_id in gesehen) if v.externe_id else False
         duplikat = duplikat or _ist_duplikat(db, imp.msp_id, v, karte)
+        if duplikat and v.kosten_netto is not None and v.kosten_netto < 0:
+            vs.warnungen.append(f"Ladevorgang vom {v.start:%d.%m.%Y %H:%M} mit {v.kosten_netto} EUR (Storno oder "
+                                "Gutschrift?) hat dieselbe Kennung wie ein vorhandener und wird nicht übernommen – bitte "
+                                "prüfen und den ursprünglichen Ladevorgang bei Bedarf korrigieren.")
         if v.externe_id:
             gesehen.add(v.externe_id)
         auto = None

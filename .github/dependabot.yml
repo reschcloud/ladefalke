@@ -16,13 +16,17 @@ updates:
       python-klein:
         update-types: [minor, patch]
 
-  # Basis-Image im Dockerfile (python:3.12-slim)
+  # Basis-Image im Dockerfile (python:3.15-slim); neue Python-Versionen nicht automatisch – sie stehen auch in ci.yml,
+  # werkzeuge/abhaengigkeiten_sperren.sh, AGENTS.md und SPEC.md
   - package-ecosystem: docker
     directory: "/"
     schedule:
       interval: weekly
       day: monday
       timezone: Europe/Vienna
+    ignore:
+      - dependency-name: "*python*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "Basis-Image"
 

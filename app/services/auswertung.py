@@ -318,8 +318,8 @@ class Summe:
                 kosten_geschaetzt: Decimal = NULL, sprit: Decimal = NULL, monat: date | None = None) -> None:
         if kwh > 0:
             self.anzahl += 1
-        if monat is not None:
-            self.monate |= {monat}
+            if monat is not None:
+                self.monate |= {monat}
         if geschaetzt:
             self.kwh_geschaetzt += kwh
         self.kosten_geschaetzt += kosten_geschaetzt
@@ -696,119 +696,134 @@ def tankkosten_rechner(db: Session, einst: AppEinstellungen):
     return rechnen
 
 
-@mit_vorgeladenen_zuordnungen
-def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: bool = True,
-              mit_vollstaendigkeit: bool | None = None) -> Auswertung:
-    """`mit_personen=False`: ohne Zurechnung zu Fahrer:innen (schneller, z. B. für Vergleichszeiträume).
-    `mit_vollstaendigkeit` (Standard wie `mit_personen`): Vollständigkeitsprüfung für Ø pro Monat (ADR 0028)."""
-    zeilen: dict[int, FahrzeugZeile] = {}
-    personen: dict[int, FahrerZeile] = {}
-    personen_cache: dict[tuple, list[Fahrer]] = {}
-    msp: dict[str, Summe] = defaultdict(Summe)
-    laender: dict[str | None, Summe] = defaultdict(Summe)
-    cpo: dict[str | None, Summe] = defaultdict(Summe)
-    ladeorte: dict[int, tuple[Ladeort, Summe]] = {}
-    nicht_zugeordnet, gaeste, gebuehren_ohne, pauschalen = Summe(), Summe(), Summe(), Summe()
-    ohne_dienstwagen = Summe()
-    nicht_eindeutig, nicht_eindeutig_oeffentlich = Summe(), Summe()
-    karten_nutzung: dict[int, KartenZeile] = {}
-    cpo_gruppen: dict[str | None, dict] = defaultdict(dict)  # CPO → Schlüssel → CpoPerson
-    cpo_msp: dict[str | None, dict[str, Summe]] = defaultdict(lambda: defaultdict(Summe))
-    cpo_msp_art: dict[str | None, dict] = defaultdict(lambda: defaultdict(lambda: defaultdict(Summe)))
-    rohladungen: list[Rohladung] = []
+class _Rechner:
+    """Bucht die Quellen einer Auswertung nacheinander (Ladevorgänge, Gebühren, Pauschalen) und stellt das Ergebnis
+    zusammen; ein Objekt je Aufruf von `auswerten`."""
     SAMMEL = {"pool": "Poolfahrzeug (Person nicht eindeutig)", "ohne": "ohne Fahrer:in", "gaeste": "Gäste"}
-    # Monatsteile: nur bei ganzen Monaten (sonst zählte ein angeschnittener Monat anders als seine eigene Auswertung)
-    ganze_monate = mit_personen and z.von.day == 1 and (z.bis + timedelta(days=1)).day == 1
-    m_personen: dict[date, dict[int, FahrerZeile]] = defaultdict(dict)
-    m_msp: dict[date, dict[str, Summe]] = defaultdict(lambda: defaultdict(Summe))
-    m_cpo: dict[date, dict[str | None, Summe]] = defaultdict(lambda: defaultdict(Summe))
 
-    def cpo_buchen(v: Ladevorgang, werte: tuple, art: str, fahrer: Fahrer | None = None) -> None:
+    def __init__(self, db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: bool) -> None:
+        self.db, self.z, self.einst, self.mit_personen = db, z, einst, mit_personen
+        self.k = kosten_dienst.kontext(db)  # tatsächliche Kosten (services/kosten.py)
+        self.sprit = tankkosten_rechner(db, einst)
+        self.zeilen: dict[int, FahrzeugZeile] = {}
+        self.personen: dict[int, FahrerZeile] = {}
+        self.personen_cache: dict[tuple, list[Fahrer]] = {}
+        self.msp: dict[str, Summe] = defaultdict(Summe)
+        self.laender: dict[str | None, Summe] = defaultdict(Summe)
+        self.cpo: dict[str | None, Summe] = defaultdict(Summe)
+        self.ladeorte: dict[int, tuple[Ladeort, Summe]] = {}
+        self.nicht_zugeordnet, self.gaeste, self.gebuehren_ohne = Summe(), Summe(), Summe()
+        self.pauschalen = Summe()
+        self.ohne_dienstwagen = Summe()
+        self.nicht_eindeutig, self.nicht_eindeutig_oeffentlich = Summe(), Summe()
+        self.karten_nutzung: dict[int, KartenZeile] = {}
+        self.cpo_gruppen: dict[str | None, dict] = defaultdict(dict)  # CPO → Schlüssel → CpoPerson
+        self.cpo_msp: dict[str | None, dict[str, Summe]] = defaultdict(lambda: defaultdict(Summe))
+        self.cpo_msp_art: dict[str | None, dict] = defaultdict(lambda: defaultdict(lambda: defaultdict(Summe)))
+        self.rohladungen: list[Rohladung] = []
+        # Monatsteile: nur bei ganzen Monaten (sonst zählte ein angeschnittener Monat anders als seine eigene Auswertung)
+        self.ganze_monate = mit_personen and z.von.day == 1 and (z.bis + timedelta(days=1)).day == 1
+        self.m_personen: dict[date, dict[int, FahrerZeile]] = defaultdict(dict)
+        self.m_msp: dict[date, dict[str, Summe]] = defaultdict(lambda: defaultdict(Summe))
+        self.m_cpo: dict[date, dict[str | None, Summe]] = defaultdict(lambda: defaultdict(Summe))
+        self.karten_anzeige: dict = {}
+
+    def _cpo_buchen(self, v: Ladevorgang, werte: tuple, art: str, fahrer: Fahrer | None = None) -> None:
         if v.ladeart != Ladeart.oeffentlich:
             return
         schl = fahrer.id if fahrer else art
-        gruppe = cpo_gruppen[v.betreiber_id].setdefault(
-            schl, CpoPerson(fahrer.name if fahrer else SAMMEL[art], art, fahrer))
+        gruppe = self.cpo_gruppen[v.betreiber_id].setdefault(
+            schl, CpoPerson(fahrer.name if fahrer else self.SAMMEL[art], art, fahrer))
         gruppe.buchen(v.ladekarte, werte)
         stromart = v.stromart if v.stromart in ("AC", "DC") else None
-        cpo_msp[v.betreiber_id][v.msp.name].vorgang(*werte)
-        cpo_msp_art[v.betreiber_id][stromart][v.msp.name].vorgang(*werte)
+        self.cpo_msp[v.betreiber_id][v.msp.name].vorgang(*werte)
+        self.cpo_msp_art[v.betreiber_id][stromart][v.msp.name].vorgang(*werte)
         if art != "gaeste" and v.kwh > 0:
-            rohladungen.append(Rohladung(stichtag(v.start), art, fahrer, v.fahrzeug, v.ladekarte, v.msp.name,
+            self.rohladungen.append(Rohladung(stichtag(v.start), art, fahrer, v.fahrzeug, v.ladekarte, v.msp.name,
                                          v.msp_id, v.betreiber_id, stromart, v.kwh, werte[1]))
 
-    def karten_zeile(karte: Ladekarte) -> KartenZeile:
-        return karten_nutzung.setdefault(karte.id, KartenZeile(karte))
+    def _karten_zeile(self, karte: Ladekarte) -> KartenZeile:
+        return self.karten_nutzung.setdefault(karte.id, KartenZeile(karte))
 
-    def zeile(fz: Fahrzeug) -> FahrzeugZeile:
-        if fz.id not in zeilen:
-            zeilen[fz.id] = FahrzeugZeile(fz)
-        return zeilen[fz.id]
+    def _zeile(self, fz: Fahrzeug) -> FahrzeugZeile:
+        if fz.id not in self.zeilen:
+            self.zeilen[fz.id] = FahrzeugZeile(fz)
+        return self.zeilen[fz.id]
 
-    # Ladevorgänge (Kosten: tatsächliche Kosten, services/kosten.py)
-    k = kosten_dienst.kontext(db)
-    sprit = tankkosten_rechner(db, einst)
-    spalte = Ladevorgang.start
-    for v in db.scalars(select(Ladevorgang).where(zeitbedingung(spalte, z))
-                        .options(selectinload(Ladevorgang.fahrzeug), selectinload(Ladevorgang.msp),
-                                 selectinload(Ladevorgang.ladekarte), selectinload(Ladevorgang.ladeort))):
-        erg = kosten_dienst.fuer_vorgang(k, v)
+    def ladevorgaenge(self) -> None:
+        for v in self.db.scalars(select(Ladevorgang).where(zeitbedingung(Ladevorgang.start, self.z))
+                            .options(selectinload(Ladevorgang.fahrzeug), selectinload(Ladevorgang.msp),
+                                     selectinload(Ladevorgang.ladekarte), selectinload(Ladevorgang.ladeort))):
+            werte = self._werte(v)
+            self._nach_ort_und_anbieter(v, werte)
+            if v.ladekarte is not None and v.ladekarte.ist_gastkarte:  # auch mit eingetragenem Fahrzeug (ADR 0012)
+                self.gaeste.vorgang(*werte)
+                if self.mit_personen:
+                    self._cpo_buchen(v, werte, "gaeste")
+                continue
+            self._nach_fahrzeug(v, werte)
+            if self.mit_personen:
+                self._nach_person(v, werte)
+
+    def _werte(self, v: Ladevorgang) -> tuple:
+        """Argumente für Summe.vorgang: kWh, Kosten, Ladeart, geschätzt, geschätzte USt., Tankkosten, Monat."""
+        erg = kosten_dienst.fuer_vorgang(self.k, v)
         monat_tag = stichtag(v.start)
         monat = monat_tag.replace(day=1)
-        werte = (v.kwh, erg.kosten, v.ladeart, v.kwh_geschaetzt, erg.geschaetzt_in_kosten,
-                 sprit(v.kwh, monat_tag) if sprit else NULL, monat)
-        msp[v.msp.name].vorgang(*werte)
-        laender[v.land].vorgang(*werte)
-        cpo[v.betreiber_id].vorgang(*werte)
-        if ganze_monate:
-            m_msp[monat][v.msp.name].vorgang(*werte)
-            m_cpo[monat][v.betreiber_id].vorgang(*werte)
+        return (v.kwh, erg.kosten, v.ladeart, v.kwh_geschaetzt, erg.geschaetzt_in_kosten,
+                self.sprit(v.kwh, monat_tag) if self.sprit else NULL, monat)
+
+    def _nach_ort_und_anbieter(self, v: Ladevorgang, werte: tuple) -> None:
+        self.msp[v.msp.name].vorgang(*werte)
+        self.laender[v.land].vorgang(*werte)
+        self.cpo[v.betreiber_id].vorgang(*werte)
+        if self.ganze_monate:
+            self.m_msp[werte[-1]][v.msp.name].vorgang(*werte)
+            self.m_cpo[werte[-1]][v.betreiber_id].vorgang(*werte)
         if v.ladeort is not None and v.ladeart == Ladeart.oeffentlich:
-            ladeorte.setdefault(v.ladeort.id, (v.ladeort, Summe()))[1].vorgang(*werte)
+            self.ladeorte.setdefault(v.ladeort.id, (v.ladeort, Summe()))[1].vorgang(*werte)
         if v.ladekarte is not None:
-            karten_zeile(v.ladekarte).summe.vorgang(*werte)
+            self._karten_zeile(v.ladekarte).summe.vorgang(*werte)
+
+    def _nach_fahrzeug(self, v: Ladevorgang, werte: tuple) -> None:
+        monat_tag, monat = stichtag(v.start), werte[-1]
         if v.fahrzeug is not None:
-            fz = zeile(v.fahrzeug)
+            fz = self._zeile(v.fahrzeug)
             fz.summe.vorgang(*werte)
             fz.je_monat[monat].vorgang(*werte)
             fz.msp[v.msp.name].vorgang(*werte)
             fz.standorte[v.standort or "unbekannt"].vorgang(*werte)
-        elif v.ladekarte is not None and v.ladekarte.ist_gastkarte:
-            gaeste.vorgang(*werte)
-            if mit_personen:
-                cpo_buchen(v, werte, "gaeste")
-            continue
         else:
-            zk = karten_zuordnung_am(db, v.ladekarte_id, monat_tag) if v.ladekarte_id else None
-            if zk is not None and zk.fahrer_id is not None and ohne_dienstwagen_am(db, zk.fahrer_id, monat_tag):
-                ohne_dienstwagen.vorgang(*werte)  # Person bewusst ohne Dienstwagen – begründet
+            zk = karten_zuordnung_am(self.db, v.ladekarte_id, monat_tag) if v.ladekarte_id else None
+            if zk is not None and zk.fahrer_id is not None and ohne_dienstwagen_am(self.db, zk.fahrer_id, monat_tag):
+                self.ohne_dienstwagen.vorgang(*werte)  # Person bewusst ohne Dienstwagen – begründet
             else:
-                nicht_zugeordnet.vorgang(*werte)
-        if not mit_personen:
-            continue
+                self.nicht_zugeordnet.vorgang(*werte)
 
-        # Person zum Ladezeitpunkt (Stichtag Ladebeginn, wie bei der Fahrzeugzuordnung)
+    def _nach_person(self, v: Ladevorgang, werte: tuple) -> None:
+        """Person zum Ladezeitpunkt (Stichtag Ladebeginn, wie bei der Fahrzeugzuordnung)."""
+        monat = werte[-1]
         schluessel = (v.ladekarte_id, v.fahrzeug_id, stichtag(v.start))
-        if schluessel not in personen_cache:
-            personen_cache[schluessel] = fahrer_beim_laden(db, v.ladekarte, v.fahrzeug, schluessel[2])
-        fahrer = personen_cache[schluessel]
+        if schluessel not in self.personen_cache:
+            self.personen_cache[schluessel] = fahrer_beim_laden(self.db, v.ladekarte, v.fahrzeug, schluessel[2])
+        fahrer = self.personen_cache[schluessel]
         oeffentlich = v.ladeart == Ladeart.oeffentlich
         if len(fahrer) > 1:
-            cpo_buchen(v, werte, "pool")
+            self._cpo_buchen(v, werte, "pool")
         elif fahrer:
-            cpo_buchen(v, werte, "person", fahrer[0])
+            self._cpo_buchen(v, werte, "person", fahrer[0])
         else:
-            cpo_buchen(v, werte, "ohne")
+            self._cpo_buchen(v, werte, "ohne")
         if len(fahrer) > 1:
-            nicht_eindeutig.vorgang(*werte)
+            self.nicht_eindeutig.vorgang(*werte)
             if oeffentlich:
-                nicht_eindeutig_oeffentlich.vorgang(*werte)
+                self.nicht_eindeutig_oeffentlich.vorgang(*werte)
         elif fahrer:
-            pz = personen.setdefault(fahrer[0].id, FahrerZeile(fahrer[0]))
+            pz = self.personen.setdefault(fahrer[0].id, FahrerZeile(fahrer[0]))
             pz.summe.vorgang(*werte)
             pz.je_monat[monat].vorgang(*werte)
-            if ganze_monate:
-                m_personen[monat].setdefault(fahrer[0].id, FahrerZeile(fahrer[0])).summe.vorgang(*werte)
+            if self.ganze_monate:
+                self.m_personen[monat].setdefault(fahrer[0].id, FahrerZeile(fahrer[0])).summe.vorgang(*werte)
             if oeffentlich:
                 pz.summe_oeffentlich.vorgang(*werte)
             pz.fahrzeuge[v.fahrzeug.kennzeichen if v.fahrzeug else "ohne Fahrzeug"].vorgang(*werte)
@@ -818,115 +833,141 @@ def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: b
             if oeffentlich:
                 pz.cpo[v.betreiber_id or "unbekannt"].vorgang(*werte)
 
-    # Gebühren (Zeitraum über Leistungsbeginn; Fahrzeug am Ende des Leistungszeitraums)
-    for g in db.scalars(select(Gebuehr).join(Import).where(
-            or_(and_(Gebuehr.zeitraum_von.is_not(None), Gebuehr.zeitraum_von <= z.bis),
-                Gebuehr.zeitraum_von.is_(None)))
-            .options(selectinload(Gebuehr.import_).selectinload(Import.msp), selectinload(Gebuehr.ladekarte))):
-        tag = gebuehr_stichtag(g)
-        if tag is None or not z.von <= tag <= z.bis:
-            continue
-        ladeart = g.import_.ladeart
-        karte = g.ladekarte
-        gast = karte is not None and karte.ist_gastkarte
-        fz = fahrzeug_fuer_karte(db, karte, g.zeitraum_bis or tag) if karte and not gast else None
-        erg = kosten_dienst.fuer_gebuehr(k, g, g.zeitraum_bis or tag, ladeart == Ladeart.privat)
-        betrag = (erg.kosten, ladeart, erg.geschaetzt_in_kosten)
-        if g.import_.msp:
-            msp[g.import_.msp.name].gebuehr(*betrag)
-            if ganze_monate:
-                m_msp[tag.replace(day=1)][g.import_.msp.name].gebuehr(*betrag)
-        if karte is not None:
-            karten_zeile(karte).summe.gebuehr(*betrag)
-        if gast:
-            gaeste.gebuehr(*betrag)
-            continue
-        if fz is None:
-            gebuehren_ohne.gebuehr(*betrag)
-        else:
-            zeile(fz).summe.gebuehr(*betrag)
-            zeile(fz).je_monat[tag.replace(day=1)].gebuehr(*betrag)
+    def gebuehren(self) -> None:
+        """Zeitraum über Leistungsbeginn; Fahrzeug am Ende des Leistungszeitraums."""
+        for g in self.db.scalars(select(Gebuehr).join(Import).where(
+                or_(and_(Gebuehr.zeitraum_von.is_not(None), Gebuehr.zeitraum_von <= self.z.bis),
+                    Gebuehr.zeitraum_von.is_(None)))
+                .options(selectinload(Gebuehr.import_).selectinload(Import.msp), selectinload(Gebuehr.ladekarte))):
+            tag = gebuehr_stichtag(g)
+            if tag is None or not self.z.von <= tag <= self.z.bis:
+                continue
+            ladeart = g.import_.ladeart
+            karte = g.ladekarte
+            gast = karte is not None and karte.ist_gastkarte
+            fz = fahrzeug_fuer_karte(self.db, karte, g.zeitraum_bis or tag) if karte and not gast else None
+            erg = kosten_dienst.fuer_gebuehr(self.k, g, g.zeitraum_bis or tag, ladeart == Ladeart.privat)
+            betrag = (erg.kosten, ladeart, erg.geschaetzt_in_kosten)
             if g.import_.msp:
-                zeile(fz).msp[g.import_.msp.name].gebuehr(*betrag)
+                self.msp[g.import_.msp.name].gebuehr(*betrag)
+                if self.ganze_monate:
+                    self.m_msp[tag.replace(day=1)][g.import_.msp.name].gebuehr(*betrag)
+            if karte is not None:
+                self._karten_zeile(karte).summe.gebuehr(*betrag)
+            if gast:
+                self.gaeste.gebuehr(*betrag)
+                continue
+            if fz is None:
+                self.gebuehren_ohne.gebuehr(*betrag)
+            else:
+                self._zeile(fz).summe.gebuehr(*betrag)
+                self._zeile(fz).je_monat[tag.replace(day=1)].gebuehr(*betrag)
+                if g.import_.msp:
+                    self._zeile(fz).msp[g.import_.msp.name].gebuehr(*betrag)
 
-    # Pauschalen
-    for p in db.scalars(select(Pauschale).where(Pauschale.monat >= z.von, Pauschale.monat <= z.bis)):
-        pauschalen.pauschale(p.kwh, p.betrag_netto, p.ladeart, sprit(p.kwh, p.monat) if sprit else NULL, p.anzahl)
+    def pauschalen_buchen(self) -> None:
+        for p in self.db.scalars(select(Pauschale).where(Pauschale.monat >= self.z.von, Pauschale.monat <= self.z.bis)):
+            self.pauschalen.pauschale(p.kwh, p.betrag_netto, p.ladeart,
+                                      self.sprit(p.kwh, p.monat) if self.sprit else NULL, p.anzahl)
 
-    # Fahrer:innen je Fahrzeug
-    stichtag_heute = heute()
-    for fz_id, fz_zeile in (zeilen.items() if mit_personen else ()):
-        perioden = db.scalars(select(ZuordnungFahrerFahrzeug).where(
-            ZuordnungFahrerFahrzeug.fahrzeug_id == fz_id, ZuordnungFahrerFahrzeug.gueltig_ab <= z.bis,
-            or_(ZuordnungFahrerFahrzeug.gueltig_bis.is_(None), ZuordnungFahrerFahrzeug.gueltig_bis >= z.von))
-            .options(selectinload(ZuordnungFahrerFahrzeug.fahrer))
-            .order_by(ZuordnungFahrerFahrzeug.gueltig_ab)).all()
-        fz_zeile.fahrer_im_zeitraum = list(dict.fromkeys(p.fahrer.name for p in perioden))
-        fz_zeile.fahrer_aktuell = [f.name for f in fahrer_von_fahrzeug_am(db, fz_id, stichtag_heute)]
+    def fahrer_je_fahrzeug(self) -> None:
+        stichtag_heute = heute()
+        for fz_id, fz_zeile in self.zeilen.items():
+            perioden = self.db.scalars(select(ZuordnungFahrerFahrzeug).where(
+                ZuordnungFahrerFahrzeug.fahrzeug_id == fz_id, ZuordnungFahrerFahrzeug.gueltig_ab <= self.z.bis,
+                or_(ZuordnungFahrerFahrzeug.gueltig_bis.is_(None), ZuordnungFahrerFahrzeug.gueltig_bis >= self.z.von))
+                .options(selectinload(ZuordnungFahrerFahrzeug.fahrer))
+                .order_by(ZuordnungFahrerFahrzeug.gueltig_ab)).all()
+            fz_zeile.fahrer_im_zeitraum = list(dict.fromkeys(p.fahrer.name for p in perioden))
+            fz_zeile.fahrer_aktuell = [f.name for f in fahrer_von_fahrzeug_am(self.db, fz_id, stichtag_heute)]
 
-    # Ladekarten-Nutzung: alle aktiven Karten (auch ungenutzte) plus genutzte inaktive
-    for karte in db.scalars(select(Ladekarte).where(Ladekarte.aktiv).options(selectinload(Ladekarte.msp))):
-        karten_zeile(karte)
-    stand = min(z.bis, heute())
-    for kz in karten_nutzung.values():
-        if kz.karte.ist_gastkarte:
-            kz.zugeordnet = "Gäste"
-        elif zo := karten_zuordnung_am(db, kz.karte.id, stand):
-            kz.zugeordnet = zo.ziel_name
-    # Anzeigenamen der Karten im Zeitraum (wer sie hatte) – für Tabellen, Reports und CPO-Details
-    karten_anzeige = {}
-    if mit_personen:
+    def karten(self) -> None:
+        """Ladekarten-Nutzung: alle aktiven Karten (auch ungenutzte) plus genutzte inaktive."""
+        for karte in self.db.scalars(select(Ladekarte).where(Ladekarte.aktiv).options(selectinload(Ladekarte.msp))):
+            self._karten_zeile(karte)
+        stand = min(self.z.bis, heute())
+        for kz in self.karten_nutzung.values():
+            if kz.karte.ist_gastkarte:
+                kz.zugeordnet = "Gäste"
+            elif zo := karten_zuordnung_am(self.db, kz.karte.id, stand):
+                kz.zugeordnet = zo.ziel_name
+
+    def karten_benennen(self) -> None:
+        """Anzeigenamen der Karten im Zeitraum (wer sie hatte) – für Tabellen, Reports und CPO-Details."""
         from app.services import kartenanzeige
-        alle_karten = {kz.karte for kz in karten_nutzung.values()}
-        alle_karten |= {k for g in cpo_gruppen.values() for p in g.values() for k, _ in p.karten.values() if k}
-        alle_karten |= {k for pz in personen.values() for k in pz.karten_roh if k}
-        karten_anzeige = kartenanzeige.fuer_zeitraum(db, alle_karten, z.von, z.bis)
-        for pz in personen.values():
-            namen = kartenanzeige.namen_fuer_person([karten_anzeige[k.id] for k in pz.karten_roh if k], pz.fahrer.id)
+        alle_karten = {kz.karte for kz in self.karten_nutzung.values()}
+        alle_karten |= {k for g in self.cpo_gruppen.values() for p in g.values() for k, _ in p.karten.values() if k}
+        alle_karten |= {k for pz in self.personen.values() for k in pz.karten_roh if k}
+        self.karten_anzeige = kartenanzeige.fuer_zeitraum(self.db, alle_karten, self.z.von, self.z.bis)
+        for pz in self.personen.values():
+            namen = kartenanzeige.namen_fuer_person([self.karten_anzeige[k.id] for k in pz.karten_roh if k], pz.fahrer.id)
             pz.karten = {namen[k.id] if k else "ohne Karte": s
                          for k, s in sorted(pz.karten_roh.items(), key=lambda e: -e[1].kosten)}
-    karten_zeilen = sorted(karten_nutzung.values(),
-                           key=lambda k: (-k.summe.anzahl, -k.summe.kwh, k.karte.kennung.lower()))
 
-    fahrzeug_zeilen = sorted(zeilen.values(), key=lambda r: r.fahrzeug.kennzeichen)
-    fahrer_zeilen = sorted(personen.values(), key=lambda r: r.fahrer.name.lower())
-    topliste = topliste_berechnen(fahrer_zeilen, einst.topliste_m, einst.topliste_mindestmenge)
-    topliste.nicht_eindeutig = nicht_eindeutig
-    topliste_oeffentlich = topliste_berechnen(fahrer_zeilen, einst.topliste_m, einst.topliste_mindestmenge,
-                                              nur_oeffentlich=True)
-    topliste_oeffentlich.nicht_eindeutig = nicht_eindeutig_oeffentlich
-    nach_preis = lambda e: (e[1].preis is None, e[1].preis or 0, e[0].lower())  # noqa: E731
-    cpo_details = {}
-    for code, gruppen in cpo_gruppen.items():
-        d = CpoDetail(code, sorted(gruppen.values(), key=lambda g: (g.art != "person", -g.summe.kosten, g.name.lower())),
-                      sorted(cpo_msp[code].items(), key=nach_preis),
-                      {art: sorted(m.items(), key=nach_preis)
-                       for art, m in sorted(cpo_msp_art[code].items(), key=lambda e: list(STROMARTEN_VERGLEICH).index(e[0]))})
-        d.massstab_berechnen()
-        cpo_details[code] = d
+    def _cpo_details(self) -> dict[str | None, CpoDetail]:
+        nach_preis = lambda e: (e[1].preis is None, e[1].preis or 0, e[0].lower())  # noqa: E731
+        cpo_details = {}
+        for code, gruppen in self.cpo_gruppen.items():
+            d = CpoDetail(code, sorted(gruppen.values(), key=lambda g: (g.art != "person", -g.summe.kosten, g.name.lower())),
+                          sorted(self.cpo_msp[code].items(), key=nach_preis),
+                          {art: sorted(m.items(), key=nach_preis)
+                           for art, m in sorted(self.cpo_msp_art[code].items(), key=lambda e: list(STROMARTEN_VERGLEICH).index(e[0]))})
+            d.massstab_berechnen()
+            cpo_details[code] = d
+        return cpo_details
+
+    def ergebnis(self, vollstaendigkeit) -> Auswertung:
+        z, einst = self.z, self.einst
+        karten_zeilen = sorted(self.karten_nutzung.values(),
+                               key=lambda k: (-k.summe.anzahl, -k.summe.kwh, k.karte.kennung.lower()))
+
+        fahrzeug_zeilen = sorted(self.zeilen.values(), key=lambda r: r.fahrzeug.kennzeichen)
+        fahrer_zeilen = sorted(self.personen.values(), key=lambda r: r.fahrer.name.lower())
+        topliste = topliste_berechnen(fahrer_zeilen, self.einst.topliste_m, self.einst.topliste_mindestmenge)
+        topliste.nicht_eindeutig = self.nicht_eindeutig
+        topliste_oeffentlich = topliste_berechnen(fahrer_zeilen, self.einst.topliste_m, self.einst.topliste_mindestmenge,
+                                                  nur_oeffentlich=True)
+        topliste_oeffentlich.nicht_eindeutig = self.nicht_eindeutig_oeffentlich
+        return Auswertung(
+            vollstaendigkeit=vollstaendigkeit,
+            zeitraum=z, fahrzeuge=fahrzeug_zeilen, co2e_je_kwh=einst.co2e_ersparnis_je_kwh,
+            tank=self.sprit is not None, verbrauch_e=einst.co2e_verbrauch_e, verbrauch_verbrenner=einst.co2e_verbrauch_verbrenner,
+            sprit_art=einst.sprit_art, msp=sorted(self.msp.items(), key=lambda e: e[0].lower()),
+            fahrzeuge_summe=sum((r.summe for r in fahrzeug_zeilen), Summe()),
+            nicht_zugeordnet=self.nicht_zugeordnet, ohne_dienstwagen=self.ohne_dienstwagen, gaeste=self.gaeste, gebuehren_nicht_zuordenbar=self.gebuehren_ohne,
+            pauschalen=self.pauschalen, topliste=topliste, topliste_oeffentlich=topliste_oeffentlich, fahrer=fahrer_zeilen,
+            karten=karten_zeilen, fahrer_nicht_eindeutig=self.nicht_eindeutig,
+            laender=sorted(self.laender.items(), key=lambda e: (-e[1].kwh, e[0] or "~")),
+            cpo=sorted(self.cpo.items(), key=lambda e: (e[0] is None, -e[1].kwh, e[0] or "")),
+            ladeorte=sorted(self.ladeorte.values(), key=lambda e: (-e[1].anzahl, -e[1].kwh, e[0].adresse)),
+            cpo_personen=self._cpo_details(), oeffentliche_ladungen=self.rohladungen,
+            karten_anzeige=self.karten_anzeige,
+            monatsteile={m: Monatsteil(zeitraum_mit(m, "monat"),
+                                       sorted(self.m_personen[m].values(), key=lambda r: r.fahrer.name.lower()),
+                                       sorted(self.m_msp[m].items(), key=lambda e: e[0].lower()),
+                                       sorted(self.m_cpo[m].items(), key=lambda e: (e[0] is None, -e[1].kwh, e[0] or "")))
+                         for m in set(self.m_personen) | set(self.m_msp) | set(self.m_cpo)} if self.ganze_monate else None)
+
+
+@mit_vorgeladenen_zuordnungen
+def auswerten(db: Session, z: Zeitraum, einst: AppEinstellungen, mit_personen: bool = True,
+              mit_vollstaendigkeit: bool | None = None) -> Auswertung:
+    """`mit_personen=False`: ohne Zurechnung zu Fahrer:innen (schneller, z. B. für Vergleichszeiträume).
+    `mit_vollstaendigkeit` (Standard wie `mit_personen`): Vollständigkeitsprüfung für Ø pro Monat (ADR 0028)."""
+    r = _Rechner(db, z, einst, mit_personen)
+    r.ladevorgaenge()
+    r.gebuehren()
+    r.pauschalen_buchen()
+    if mit_personen:
+        r.fahrer_je_fahrzeug()
+    r.karten()
+    if mit_personen:
+        r.karten_benennen()
     vollstaendigkeit = None
     if mit_personen if mit_vollstaendigkeit is None else mit_vollstaendigkeit:
         from app.services import vollstaendigkeit as pruefung  # spät: das Modul importiert dieses
         vollstaendigkeit = pruefung.pruefen(db, z, einst)
-    return Auswertung(
-        vollstaendigkeit=vollstaendigkeit,
-        zeitraum=z, fahrzeuge=fahrzeug_zeilen, co2e_je_kwh=einst.co2e_ersparnis_je_kwh,
-        tank=sprit is not None, verbrauch_e=einst.co2e_verbrauch_e, verbrauch_verbrenner=einst.co2e_verbrauch_verbrenner,
-        sprit_art=einst.sprit_art, msp=sorted(msp.items(), key=lambda e: e[0].lower()),
-        fahrzeuge_summe=sum((r.summe for r in fahrzeug_zeilen), Summe()),
-        nicht_zugeordnet=nicht_zugeordnet, ohne_dienstwagen=ohne_dienstwagen, gaeste=gaeste, gebuehren_nicht_zuordenbar=gebuehren_ohne,
-        pauschalen=pauschalen, topliste=topliste, topliste_oeffentlich=topliste_oeffentlich, fahrer=fahrer_zeilen,
-        karten=karten_zeilen, fahrer_nicht_eindeutig=nicht_eindeutig,
-        laender=sorted(laender.items(), key=lambda e: (-e[1].kwh, e[0] or "~")),
-        cpo=sorted(cpo.items(), key=lambda e: (e[0] is None, -e[1].kwh, e[0] or "")),
-        ladeorte=sorted(ladeorte.values(), key=lambda e: (-e[1].anzahl, -e[1].kwh, e[0].adresse)),
-        cpo_personen=cpo_details, oeffentliche_ladungen=rohladungen,
-        karten_anzeige=karten_anzeige,
-        monatsteile={m: Monatsteil(zeitraum_mit(m, "monat"),
-                                   sorted(m_personen[m].values(), key=lambda r: r.fahrer.name.lower()),
-                                   sorted(m_msp[m].items(), key=lambda e: e[0].lower()),
-                                   sorted(m_cpo[m].items(), key=lambda e: (e[0] is None, -e[1].kwh, e[0] or "")))
-                     for m in set(m_personen) | set(m_msp) | set(m_cpo)} if ganze_monate else None)
+    return r.ergebnis(vollstaendigkeit)
 
 
 # ------------------------------------------------------------------ Vergleich mit Vorperioden (Dashboard)

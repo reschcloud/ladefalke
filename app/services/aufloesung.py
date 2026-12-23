@@ -45,7 +45,9 @@ def fahrzeug_fuer_karte(db: Session, karte: Ladekarte | None, tag: date) -> Fahr
 def fahrer_beim_laden(db: Session, karte: Ladekarte | None, fahrzeug: Fahrzeug | None, tag: date) -> list[Fahrer]:
     """Wer am Stichtag geladen hat: bei personengebundener Karte die Person der Karte (auch bei
     Poolfahrzeugen eindeutig), sonst die Fahrer:innen des Fahrzeugs an diesem Tag."""
-    if karte is not None and not karte.ist_gastkarte:
+    if karte is not None and karte.ist_gastkarte:
+        return []  # Topf „Gäste“ (ADR 0012), auch wenn ein Fahrzeug eingetragen ist
+    if karte is not None:
         z = karten_zuordnung_am(db, karte.id, tag)
         if z is not None and z.fahrer is not None:
             return [z.fahrer]

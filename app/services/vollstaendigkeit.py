@@ -141,7 +141,8 @@ def pruefen(db: Session, z: Zeitraum, einst: AppEinstellungen, heute: date | Non
         if karte_id is not None:
             karten_monate[karte_id].add(m)
     for g in db.scalars(select(Gebuehr).options(selectinload(Gebuehr.import_))):
-        if (tag := gebuehr_stichtag(g)) is None:
+        # Ohne Leistungszeitraum: Abrechnungszeitraum der Rechnung; ihr Datum liegt meist schon im Folgemonat
+        if (tag := g.zeitraum_von or g.import_.abrechnungszeitraum_von or gebuehr_stichtag(g)) is None:
             continue
         if g.import_.msp_id is not None:
             msp_monate[g.import_.msp_id].add(_erster(tag))
@@ -149,8 +150,7 @@ def pruefen(db: Session, z: Zeitraum, einst: AppEinstellungen, heute: date | Non
             karten_monate[g.ladekarte_id].add(_erster(tag))
     for imp in db.scalars(select(Import).where(Import.status == ImportStatus.abgeschlossen,
                                                Import.msp_id.is_not(None))):
-        von = imp.abrechnungszeitraum_von or imp.rechnungsdatum
-        if von is not None:
+        if (von := imp.abrechnungszeitraum_von) is not None:
             msp_monate[imp.msp_id].update(_monate(von, imp.abrechnungszeitraum_bis or von))
 
     karten_je_msp: dict[int, list[Ladekarte]] = defaultdict(list)

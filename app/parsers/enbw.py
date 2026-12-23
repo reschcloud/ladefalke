@@ -116,9 +116,9 @@ def parsen_text(text: str) -> Ergebnis:
             warnungen.append(f"Ladevorgang ohne Gesamtbetrag oder Ladestart übersprungen: {b[0]}")
             continue
         kwh_details = [decimal_lesen(k) for zeile in b if zeile.startswith("Details")
-                       for k in re.findall(r"(\d[\d.]*,\d+)\s*kWh\b", zeile)]
+                       for k in re.findall(r"((?:(?<!\S)-)?\d[\d.]*,\d+)\s*kWh\b", zeile)]
         kwh_menge = [decimal_lesen(k) for zeile in b if not zeile.startswith("Details")
-                     for k in re.findall(r"(\d[\d.]*,\d+)\s*kWh\b", zeile)]
+                     for k in re.findall(r"((?:(?<!\S)-)?\d[\d.]*,\d+)\s*kWh\b", zeile)]
         kwh = kwh_runden(sum(kwh_details or kwh_menge, Decimal(0)))
         if kwh == 0 and decimal_lesen(gesamt.group(1)) == 0:
             warnungen.append(f"Abgebrochener Ladevorgang vom {start.group(1)} ohne Energie und Kosten nicht übernommen.")

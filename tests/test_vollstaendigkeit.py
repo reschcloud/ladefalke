@@ -156,3 +156,12 @@ def test_schnitt_nur_vollstaendige_monate(db, daten):
     assert auswerten(db, zeitraum("monat", 2026, 10), einst).schnitt_je_auto is None
     # ohne Prüfung (Vergleichszeiträume) zählen alle Monate mit Ladungen
     assert auswerten(db, zeitraum("quartal", 2026, 3), einst, mit_vollstaendigkeit=False).vollstaendige_monate is None
+
+
+def test_rechnungsdatum_ist_kein_abrechnungsmonat(db, daten):
+    """Rechnung ohne Abrechnungszeitraum, Datum im Folgemonat: Der Folgemonat gilt dadurch nicht als vorhanden."""
+    db.add(Import(dateiname="ohne.pdf", datei_pfad="ohne.pdf", datei_hash="o" * 64, msp_id=daten["we"].id,
+                  ladeart=Ladeart.oeffentlich, status=ImportStatus.abgeschlossen, rechnungsdatum=date(2026, 9, 3)))
+    db.flush()
+    [september] = _pruefen(db, zeitraum("monat", 2026, 9)).monate
+    assert september.fehlend == 1  # Wien Energie fehlt weiterhin (DCS ist vollständig)

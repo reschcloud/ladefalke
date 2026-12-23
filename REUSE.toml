@@ -8,7 +8,7 @@ version = 1
 # Own files without comment syntax: documentation, configuration, data, images, fixtures
 [[annotations]]
 path = [
-  "**/*.md", "**/*.txt", "**/*.json", "**/*.csv", "**/*.yml", "**/*.yaml", "**/*.toml",
+  "**/*.md", "docs/release-notes/*.template", "**/*.txt", "**/*.json", "**/*.csv", "**/*.yml", "**/*.yaml", "**/*.toml",
   "**/*.ini", "**/*.mako", "**/*.svg", "**/*.webp", "**/*.example", "Dockerfile",
   ".gitignore", ".gitattributes", ".dockerignore", ".editorconfig", "tests/fixtures/**",
 ]

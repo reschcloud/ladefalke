@@ -4,7 +4,7 @@
 :root { --pico-font-size: 95%; }
 /* Statusfarben: Text, Rahmen und Symbole (im Dunkelmodus heller) – Flächen mit weißer Schrift nehmen die
    festen *-flaeche (sonst wäre die Schrift im Dunkelmodus auf dem hellen Ton unlesbar) */
-:root { --ok: #1a7f5a; --warnung: #c98a00; --warnung-text: #9a6a00; --gefahr: var(--pico-del-color);
+:root { --ok: #14694a; --warnung: #c98a00; --warnung-text: #7d5600; --gefahr: var(--pico-del-color);
   --ok-flaeche: #1a7f5a; --warnung-flaeche: #9a6a00; --gefahr-flaeche: #c92a2a; --punkt-rot: #e53935;
   --toenung: 12%;  /* Anteil der Statusfarbe in getönten Flächen */
   /* Schriftgrößen unter der Grundschrift (noch kleiner nur Beschriftungen in Karte, Zeitleiste und Logo);
@@ -79,7 +79,7 @@ fieldset { min-width: 0; }
 
 article.login { max-width: 24rem; margin: 4rem auto; }
 
-tr.gedimmt td { opacity: .5; }
+tr.gedimmt td { opacity: .7; }
 fieldset.neue-karte { margin: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }
 fieldset.neue-karte label { margin: 0; }
 fieldset.neue-karte .zusatz-hinweis { font-size: var(--schrift-s); color: var(--pico-muted-color); }
@@ -187,14 +187,14 @@ td.stromart { white-space: nowrap; }
 a.unplausibel { color: var(--warnung-text); font-weight: bold; text-decoration: none; }
 
 /* Zeitleiste (Gantt): Farben als Rollen, Dunkelmodus mit eigenen Stufen */
-.zeitleiste-rahmen, .zeitleiste-legende { --zl-balken: #2a78d6; --zl-balken-text: #ffffff; --zl-luecke: #fab219;
+.zeitleiste-rahmen, .zeitleiste-legende { --zl-balken: #2469bd; --zl-balken-text: #ffffff; --zl-luecke: #fab219;
   --zl-gitter: #e6e5e1; --zl-heute: #52514e; --zl-flaeche: var(--pico-background-color); }
 .zeitleiste-rahmen { overflow-x: auto; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :is(.zeitleiste-rahmen, .zeitleiste-legende) { --zl-balken: #3987e5; --zl-gitter: #383835;
+  :root:not([data-theme="light"]) :is(.zeitleiste-rahmen, .zeitleiste-legende) { --zl-balken: #2b74cc; --zl-gitter: #383835;
     --zl-heute: #c3c2b7; }
 }
-:root[data-theme="dark"] :is(.zeitleiste-rahmen, .zeitleiste-legende) { --zl-balken: #3987e5; --zl-gitter: #383835; --zl-heute: #c3c2b7; }
+:root[data-theme="dark"] :is(.zeitleiste-rahmen, .zeitleiste-legende) { --zl-balken: #2b74cc; --zl-gitter: #383835; --zl-heute: #c3c2b7; }
 
 .zeitleiste { min-width: 56rem; --spur-hoehe: 1.6rem; }
 .zl-zeile { display: grid; grid-template-columns: 11rem 1fr; border-bottom: 1px solid var(--zl-gitter); }
@@ -555,9 +555,9 @@ nav.umschalter { margin-bottom: 1rem; }
 .kachel.aufgabe:hover { border-color: var(--pico-primary-border); }
 .kachel.aufgabe.offen { border-left-color: var(--pico-del-color); }
 .kachel.aufgabe.offen .kachel-zahl { color: var(--pico-del-color); }
-.kachel.aufgabe.erledigt { border-left-color: var(--pico-ins-color); opacity: .75; }
+.kachel.aufgabe.erledigt { border-left-color: var(--pico-ins-color); }
 .kachel.aufgabe.erledigt .kachel-zahl { color: var(--pico-ins-color); }
-.kachel.aufgabe.nicht-verfuegbar { border-left-color: var(--pico-muted-border-color); opacity: .75; }
+.kachel.aufgabe.nicht-verfuegbar { border-left-color: var(--pico-muted-border-color); }
 .kachel.aufgabe.nicht-verfuegbar .kachel-zahl { color: var(--pico-muted-color); }
 .kachel.aufgabe small { color: var(--pico-muted-color); }
 /* Hover wie im Umschalter: umrandete Knöpfe bekommen einen hellblauen Hintergrund (gefüllte behalten Picos
@@ -734,7 +734,7 @@ a.hinweis:hover { filter: brightness(.85); }
 .datum-mit-knopf > label { flex: 1; margin-bottom: 0; }  /* sonst sitzt der Knopf um den Label-Abstand tiefer */
 .datum-mit-knopf > button { width: auto; margin-bottom: var(--pico-spacing); }
 /* ---------------------------------------------------------------- Mini-Zeitleiste der Zuordnungs-Abschnitte */
-.mini-zl { --zl-balken: #2a78d6; --zl-luecke: #fab219; --zl-leasing: var(--ok); --spur-h: 1.35rem; margin: .5rem 0 1rem; }
+.mini-zl { --zl-balken: #2469bd; --zl-luecke: #fab219; --zl-leasing: var(--ok); --spur-h: 1.35rem; margin: .5rem 0 1rem; }
 .mini-zl-achse { position: relative; height: 1.1rem; font-size: var(--schrift-xs); color: var(--pico-muted-color); }
 .mini-zl-achse span { position: absolute; top: 0; padding-left: .2rem; border-left: 1px solid var(--pico-muted-border-color);
   white-space: nowrap; }

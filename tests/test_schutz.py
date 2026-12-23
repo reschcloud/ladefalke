@@ -103,3 +103,65 @@ def test_adresse_nicht_aus_dem_header(client, db):
     assert antwort.status_code == 422
     eintrag = db.scalar(select(Aenderung).where(Aenderung.aktion == "anmeldung_fehlgeschlagen"))
     assert eintrag.kontext == "von testclient"
+
+
+@pytest.mark.parametrize("methode, adresse, kopf, ziel", [
+    ("GET", "/ladevorgaenge?art=alles", {}, "/ladevorgaenge?art=alles"),
+    ("POST", "/import/5/bestaetigen", {"referer": "http://testserver/import/5?x=1"}, "/import/5?x=1"),
+    ("POST", "/import/5/bestaetigen", {}, "/"),  # nie eine reine POST-Adresse
+    ("POST", "/import/5/bestaetigen", {"referer": "https://boese.example/import/5"}, "/"),
+    ("GET", "/ladevorgaenge/teil", {"HX-Request": "true", "HX-Current-URL": "http://testserver/aufgaben"}, "/aufgaben")])
+def test_nach_ablauf_der_sitzung_zurueck(client, methode, adresse, kopf, ziel):
+    from urllib.parse import parse_qs, urlsplit
+    antwort = client.request(methode, adresse, headers=kopf, follow_redirects=False)
+    login = antwort.headers.get("location") or antwort.headers["HX-Redirect"]
+    assert login.startswith("/login?") and parse_qs(urlsplit(login).query)["weiter"] == [ziel]
+
+
+def test_datei_ablegen_ersetzt_halbe_datei():
+    pfad, _ = datei_ablegen("a.csv", b"vollstaendig")
+    from app.services.importe import upload_verzeichnis
+    datei = upload_verzeichnis() / pfad
+    datei.write_bytes(b"voll")  # Abbruch beim Schreiben in einer früheren Version
+    datei_ablegen("a.csv", b"vollstaendig")
+    assert datei.read_bytes() == b"vollstaendig" and not list(datei.parent.glob(".entsteht-*"))
+
+
+def test_taktgeber_haengende_aufgabe():
+    """Hängt eine Aufgabe, laufen die übrigen weiter; sie selbst startet nicht doppelt."""
+    import asyncio
+    import threading
+    from app.main import taktgeber
+    ende, starts, andere = threading.Event(), [], []
+
+    def haengt():
+        starts.append(1)
+        ende.wait(5)
+
+    def kaputt():
+        raise RuntimeError("x")
+
+    async def lauf():
+        takt = asyncio.create_task(taktgeber(0.01, ((haengt, "A"), (kaputt, "B"), (lambda: andere.append(1), "C"))))
+        while len(andere) < 5:
+            await asyncio.sleep(0.01)
+        takt.cancel()
+        ende.set()
+    asyncio.run(asyncio.wait_for(lauf(), 5))
+    assert len(starts) == 1 and len(andere) >= 5
+
+
+def test_datenbankfehler_ohne_werte(db):
+    from sqlalchemy.exc import IntegrityError
+    from app.services.syslog import _fehler_text
+    with pytest.raises(IntegrityError) as e, db.begin_nested():
+        db.add_all(Benutzer(benutzername="doppelt", name="Geheim Name", rolle="viewer", passwort_hash="x") for _ in "ab")
+        db.flush()
+    text = _fehler_text(e.value)
+    assert "IntegrityError" in text and "Geheim" not in str(e.value) and "DETAIL" not in text and "\n" not in text
+
+
+def test_viewer_felder_ausserhalb_des_formulars(angemeldet):
+    """Import-Vorschau: Felder mit form="…" gehören über f.elements zum Formular und werden mit gesperrt."""
+    seite = angemeldet.get("/import").text
+    assert "...f.elements" in seite

@@ -690,3 +690,87 @@ def test_kennzahlen_symbole(angemeldet, db, daten):
     assert seite.count('<span class="kachel-zahl"><svg class="symbol symbol-geld"') == 2  # Ø €/kWh, Tankkosten
     for pdf in ("zusammenfassung.pdf", "flottenbilanz.pdf"):
         assert angemeldet.get(f"/reports/{pdf}?art=monat&jahr=2026&nr=9").status_code == 200
+
+
+# ------------------------------------------------------------------ Randfälle
+
+def test_export_ohne_formeln():
+    """Texte aus Rechnungen dürfen in Excel nie als Formel laufen; Zahlen, Telefonnummern und „-“ bleiben."""
+    from openpyxl import load_workbook
+    t = Tabelle("x", [Spalte("Ort"), Spalte("€", "geld")], [["=1+1", D("-5")], ["@SUM(A1)", D(1)], ["+cmd|x", None],
+                                                            ["-", None], ["+43 1 234", None], ["Wien", None]])
+    zeilen = csv_inhalt(t).decode("utf-8-sig").splitlines()[1:]
+    assert [z.split(";")[0] for z in zeilen] == ["'=1+1", "'@SUM(A1)", "'+cmd|x", "-", "+43 1 234", "Wien"]
+    assert zeilen[0].split(";")[1] == "-5,00"
+    ws = load_workbook(io.BytesIO(xlsx_inhalt(t))).active
+    assert ws["A2"].value == "=1+1" and ws["A2"].data_type == "s" and ws["B2"].data_type == "n"
+
+
+@pytest.mark.parametrize("name", ["fahrzeuge", "fahrer", "ladekarten", "msp", "cpo", "cpo_personen", "sparpotenzial",
+                                  "sparregeln", "ladeorte", "land", "gesamt", "topliste", "topliste_oeffentlich"])
+def test_alle_export_adressen(angemeldet, name):
+    assert angemeldet.get(f"/auswertungen/export/{name}.csv?art=monat&jahr=2026&nr=9").status_code == 200
+
+
+def _vorgang(db, tag: datetime, kwh, kosten, **mehr) -> Ladevorgang:
+    msp = db.scalar(select(Msp).order_by(Msp.id))
+    imp = db.scalar(select(Import).where(Import.dateiname == "rand.csv"))
+    if imp is None:
+        imp = Import(dateiname="rand.csv", datei_pfad="rand.csv", datei_hash="r" * 64, msp_id=msp.id, ladeart=OEFF,
+                     status=ImportStatus.abgeschlossen)
+        db.add(imp)
+        db.flush()
+    v = Ladevorgang(import_id=imp.id, msp_id=msp.id, start=tag, ende=tag.replace(hour=tag.hour + 1), kwh=D(kwh),
+                    kosten_netto=D(kosten), ladeart=OEFF,
+                    **{"zuordnung_quelle": ZuordnungQuelle.manuell} | mehr)
+    db.add(v)
+    db.flush()
+    return v
+
+
+def test_null_kwh_zaehlt_nicht_als_ladevorgang(db):
+    """Kosten ja, aber weder Ladevorgang noch Monat – auf der Detailseite wie in der Auswertung."""
+    from app.services import kennzahlen
+    fz = Fahrzeug(kennzeichen="NULL-1")
+    db.add(fz)
+    db.flush()
+    _vorgang(db, datetime(2031, 3, 5, 8), 20, 10, fahrzeug_id=fz.id)
+    _vorgang(db, datetime(2031, 4, 5, 8), 0, 3, fahrzeug_id=fz.id)
+    zeile = auswerten(db, zeitraum("jahr", 2031), app_einstellungen.laden(db)).fahrzeug(fz.id)
+    g = kennzahlen.fahrzeug(db, fz.id)
+    assert zeile.summe.anzahl == g.anzahl == 1 and zeile.summe.monate == {date(2031, 3, 1)}
+    assert zeile.summe.kosten == g.kosten
+
+
+def test_gastladung_mit_fahrzeug_bleibt_bei_gaesten(angemeldet, db):
+    """Gastkarten zählen überall zum Topf „Gäste“ (ADR 0012), auch wenn früher ein Fahrzeug eingetragen wurde."""
+    from app.services import kennzahlen
+    fz, person = Fahrzeug(kennzeichen="GAST-1"), Fahrer(name="Gerda Gast")
+    karte = Ladekarte(msp_id=db.scalar(select(Msp.id).order_by(Msp.id)), kennung="GASTKARTE-1",
+                      kennung_typ=KennungTyp.kartenlabel, ist_gastkarte=True)
+    db.add_all([fz, person, karte])
+    db.flush()
+    db.add(ZuordnungFahrerFahrzeug(fahrer_id=person.id, fahrzeug_id=fz.id, gueltig_ab=date(2031, 1, 1)))
+    v = _vorgang(db, datetime(2031, 5, 5, 8), 20, 10, fahrzeug_id=fz.id, ladekarte_id=karte.id)
+    a = auswerten(db, zeitraum("monat", 2031, 5), app_einstellungen.laden(db))
+    assert a.gaeste.kwh == 20 and a.fahrzeug(fz.id) is None and a.fahrer_zeile(person.id) is None
+    assert kennzahlen.fahrzeug(db, fz.id).kwh == 0
+    seite = angemeldet.post(f"/ladevorgaenge/{v.id}", data={"fahrzeug_id": str(fz.id)}).text
+    assert "bekommen kein Fahrzeug" in seite
+
+
+def test_diagramme_freier_zeitraum(db):
+    """Am Rand nur die Tage des Zeitraums, nicht der ganze Monat."""
+    from app.services import diagramme
+    fz, person = Fahrzeug(kennzeichen="FREI-1"), Fahrer(name="Frieda Frei")
+    db.add_all([fz, person])
+    db.flush()
+    db.add(ZuordnungFahrerFahrzeug(fahrer_id=person.id, fahrzeug_id=fz.id, gueltig_ab=date(2031, 1, 1)))
+    for tag in (5, 20):
+        _vorgang(db, datetime(2031, 6, tag, 8), 10, 5, fahrzeug_id=fz.id)
+    _vorgang(db, datetime(2031, 7, 1, 8), 10, 5, fahrzeug_id=fz.id)
+    e = app_einstellungen.laden(db)
+    a = auswerten(db, zeitraum_frei(date(2031, 6, 15), date(2031, 7, 10)), e)
+    v = diagramme.berechnen(db, a, e)
+    assert sum(p.kwh for p in v.personen) == a.fahrer_zeile(person.id).summe.kwh == 20
+    assert [m.label for m, _ in v.spalten] == ["06/2031", "07/2031"]

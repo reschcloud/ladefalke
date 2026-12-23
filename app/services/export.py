@@ -3,6 +3,7 @@
 """Tabellen-Export als CSV (`;`, Dezimalkomma, UTF-8 mit BOM für Excel) und XLSX (echte Zahlenformate)."""
 import csv
 import io
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -28,6 +29,14 @@ class Tabelle:
     zeilen: list[list]
 
 
+def _entschaerft(text: str) -> str:
+    """Text, den Excel beim Öffnen der CSV als Formel ausführen würde (z. B. Standort „=…“ aus einer Rechnung), mit
+    vorangestelltem Apostroph; Zahlen und einzelne Zeichen bleiben („-5“, „+43 1 234“, „-“)."""
+    if len(text) > 1 and text[0] in "=+-@\t\r" and not re.fullmatch(r"[+-][\d .,/()-]+", text):
+        return "'" + text
+    return text
+
+
 def _csv_wert(wert, typ: str) -> str:
     if wert is None:
         return ""
@@ -39,7 +48,7 @@ def _csv_wert(wert, typ: str) -> str:
         return datumzeit(wert)
     if typ == "datum" and isinstance(wert, date):
         return datum(wert)
-    return str(wert)
+    return _entschaerft(str(wert))
 
 
 def csv_inhalt(t: Tabelle) -> bytes:
@@ -63,6 +72,9 @@ def xlsx_inhalt(t: Tabelle) -> bytes:
         zelle.font = Font(bold=True)
     for z in t.zeilen:
         ws.append(list(z))  # Decimal bleibt Decimal (openpyxl schreibt es als Zahl)
+        for zelle in ws[ws.max_row]:
+            if zelle.data_type == "f":  # Text mit „=“ am Anfang ist keine Formel
+                zelle.data_type = "s"
     for i, s in enumerate(t.spalten, start=1):
         if fmt := XLSX_FORMATE.get(s.typ):
             for (zelle,) in ws.iter_rows(min_row=2, min_col=i, max_col=i):

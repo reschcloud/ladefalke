@@ -29,6 +29,10 @@ ZEILEN_TOLERANZ = 2.5  # pt: Wörter mit fast gleicher Höhe bilden eine Zeile
 
 
 def _zahl(text: str) -> Decimal:
+    """Dezimalpunkt, Komma nur als Tausendertrenner („1,234.50“). „3,46“ ist keine gültige Zahl – sonst würde aus
+    einer Rechnung mit Dezimalkomma still das Hundertfache."""
+    if "," in text and not re.fullmatch(r"-?\d{1,3}(,\d{3})+(\.\d+)?", text):
+        raise ValueError(f"Zahl „{text}“ mit Dezimalkomma")
     try:
         return Decimal(text.replace(",", ""))
     except InvalidOperation:

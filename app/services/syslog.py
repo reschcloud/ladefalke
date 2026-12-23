@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+import psycopg
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import einstellungen
@@ -149,6 +151,15 @@ def eintrag_senden(werte: dict) -> None:
                               werte.get("zeitpunkt")))
 
 
+def _fehler_text(e: BaseException) -> str:
+    """Art und Meldung; bei Datenbankfehlern nur die erste Zeile (weitere, z. B. „DETAIL: Key (name)=(…)“, nennen
+    gespeicherte Werte)."""
+    text = str(e)
+    if isinstance(e, (SQLAlchemyError, psycopg.Error)):
+        text = text.split("\n", 1)[0]
+    return f"{type(e).__name__}: {text}"
+
+
 class AppHandler(logging.Handler):
     """Meldungen der App (Logger „app.*“: Fehler, Backups, Versand) an Syslog, falls gewünscht."""
 
@@ -160,7 +171,7 @@ class AppHandler(logging.Handler):
             schwere = FEHLER if record.levelno >= logging.ERROR else WARNUNG if record.levelno >= logging.WARNING else INFO
             text = record.getMessage()
             if record.exc_info and record.exc_info[1] is not None:
-                text += f" ({type(record.exc_info[1]).__name__}: {record.exc_info[1]})"
+                text += f" ({_fehler_text(record.exc_info[1])})"
             _sender.einreihen(meldung(k, schwere, text, "app", {"modul": record.name}))
         except Exception:  # noqa: BLE001
             self.handleError(record)

@@ -144,3 +144,15 @@ def test_abos_und_automatischer_versand(rollen, db, flotte, mailbereit, schein):
     assert versand.report_senden(db, "zuordnungen", stand, [viktor.id], ausgeloest="automatisch", nur_neue=True).gesendet == []
     [eintrag] = db.scalars(select(ReportVersand).where(ReportVersand.art == "zuordnungen")).all()
     assert eintrag.ausgeloest == "automatisch" and eintrag.benutzer_id == viktor.id
+
+
+def test_karten_inaktiver_personen(db, flotte):
+    """Hat eine inaktive Person noch eine Karte, steht sie im Report – sonst fiele die Karte unter den Tisch."""
+    otto = db.scalar(select(Fahrer).where(Fahrer.name == "Otto Inaktiv"))
+    assert "Otto" not in str([z.name for z in stichtag_zuordnungen.berechnen(db, TAG).personen])
+    karte = db.scalar(select(Ladekarte).where(Ladekarte.kennung == "ZK-5"))
+    db.add(ZuordnungKarte(ladekarte_id=karte.id, fahrer_id=otto.id, gueltig_ab=date(2026, 1, 1)))
+    db.flush()
+    d = stichtag_zuordnungen.berechnen(db, TAG)
+    [zeile] = [z for z in d.personen if z.name == "Otto Inaktiv (inaktiv)"]
+    assert [e.karte.kennung for liste in zeile.karten.values() for e in liste] == ["ZK-5"]

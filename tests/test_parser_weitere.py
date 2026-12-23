@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import select
 
 from app.models import Gebuehr, KennungTyp, Ladekarte, Ladevorgang, Msp
-from app.parsers import PARSER, dcs, elli, enbw, linz_ag, parser_erkennen, salzburg_ag
+from app.parsers import PARSER, dcs, elli, enbw, linz_ag, passende_parser, salzburg_ag
 from app.services.importe import bestaetigen, hochladen, vorschau_berechnen
 from tests.beispiele import beispiel
 
@@ -236,7 +236,7 @@ def test_salzburg_ag_neueres_format():
 
 def test_salzburg_ag_aelteres_format_echt():
     pfad = beispiel("7bf78dbeb8be")  # Salzburg AG, älteres Layout (2023)
-    assert parser_erkennen(pfad) == "salzburg_ag"
+    assert passende_parser(pfad) == ["salzburg_ag"]
     e = PARSER["salzburg_ag"].parsen(pfad)
     assert e.warnungen == [] and len(e.vorgaenge) == 3
     assert _summe(e) == e.rechnung.summe_netto
@@ -245,7 +245,7 @@ def test_salzburg_ag_aelteres_format_echt():
 
 def test_salzburg_ag_neueres_format_echt():
     pfad = beispiel("e47e128b2a27")  # Salzburg AG, neueres Layout (11/2026)
-    assert parser_erkennen(pfad) == "salzburg_ag"
+    assert passende_parser(pfad) == ["salzburg_ag"]
     e = PARSER["salzburg_ag"].parsen(pfad)
     assert e.warnungen == [] and (len(e.vorgaenge), len(e.gebuehren)) == (19, 6)
     assert _summe(e) == e.rechnung.summe_netto
@@ -297,7 +297,7 @@ ERWARTET = {  # Prüfsumme der Datei (tests/beispiele.py) → (Parser, Vorgänge
 def test_beispiel_pdfs(pruefsumme):
     pfad = beispiel(pruefsumme)
     key, anzahl_vorgaenge, anzahl_gebuehren = ERWARTET[pruefsumme]
-    assert parser_erkennen(pfad) == key
+    assert passende_parser(pfad) == [key]
     e = PARSER[key].parsen(pfad)
     assert e.warnungen == []
     assert (len(e.vorgaenge), len(e.gebuehren)) == (anzahl_vorgaenge, anzahl_gebuehren)
@@ -364,7 +364,7 @@ def test_dcs_zeitzone_aus_spaltenkopf():
 
 def test_beispiel_dcs_mit_ungueltiger_uhrzeit():
     pfad = beispiel("cb493aa654f0")
-    assert parser_erkennen(pfad) == "dcs"
+    assert passende_parser(pfad) == ["dcs"]
     e = PARSER["dcs"].parsen(pfad)
     assert (len(e.vorgaenge), len(e.gebuehren)) == (5, 1)
     assert _summe(e) == e.rechnung.summe_netto
@@ -380,7 +380,7 @@ def test_beispiel_dcs_mit_ungueltiger_uhrzeit():
 def test_beispiel_dcs_11_2026():
     """DCS-Rechnung, 11/2026 dazugelegt: erkannt, ohne Warnungen, netto centgenau auf die Rechnungssumme."""
     pfad = beispiel("a52f8a9d4589")
-    assert parser_erkennen(pfad) == "dcs"
+    assert passende_parser(pfad) == ["dcs"]
     e = PARSER["dcs"].parsen(pfad)
     assert e.warnungen == []
     assert (len(e.vorgaenge), len(e.gebuehren)) == (11, 2)
@@ -405,7 +405,7 @@ def test_enbw_privatkonto():
 
 def test_enbw_privatkonto_echt():
     pfad = beispiel("2ae5f9f43cd0")  # EnBW, Privatkonto
-    assert parser_erkennen(pfad) == "enbw"
+    assert passende_parser(pfad) == ["enbw"]
     e = PARSER["enbw"].parsen(pfad)
     assert len(e.vorgaenge) == 1 and _summe(e) == e.rechnung.summe_netto == D("11.44") and not e.gebuehren
     assert len(e.warnungen) == 1 and "Abgebrochener" in e.warnungen[0]

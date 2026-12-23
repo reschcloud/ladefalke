@@ -3,7 +3,6 @@
 """Einstellungen: Stichtag, Topliste, Plausibilität, Vorgaben der kWh-Schätzung, Strompreis-Vorbelegung, Reports,
 E-Mail, Protokoll und Syslog, Backup."""
 import re
-import ssl
 from datetime import date
 from decimal import Decimal
 
@@ -20,18 +19,13 @@ from sqlalchemy import func, select
 
 from app.models import CpoStromart, Ladevorgang, RichtlinieFassung, RichtlinieKenntnisnahme, Spritpreis, Steuersatz
 from app.services import nachweise, protokoll, stromart
-from app.services import aktualisierung, app_einstellungen, benutzer as benutzer_dienst, backup, geheim, geodaten, hostinfo, kosten, mail, oil_bulletin, syslog
+from app.services import aktualisierung, app_einstellungen, benutzer as benutzer_dienst, backup, einstellungen_pruefen, geodaten, hostinfo, kosten, mail, oil_bulletin, syslog
 from app.services.evse import LAENDER
+from app.services.einstellungen_pruefen import FEATURES, GANZZAHLEN
 from app.services.app_einstellungen import AUFGABEN_INTERVALLE, BACKUP_ZEITPLAENE, STANDARD, TLP, WOCHENTAGE
 from app.web import meldung, render, weiter
 
 router = APIRouter(prefix="/einstellungen")
-GANZZAHLEN = ("leasing_dauer_monate", "leasing_vorwarnung_tage", "fuehrerschein_intervall_monate",
-              "fuehrerschein_vorwarnung_tage", "backup_behalten", "protokoll_aufbewahrung_jahre",
-              "vignette_vorwarnung_tage", "streckenmaut_vorwarnung_tage", "karten_min", "karten_max",
-              "richtlinie_intervall_monate", "richtlinie_vorwarnung_tage")
-FEATURES = ("feature_fuehrerschein", "feature_richtlinie", "feature_vignette", "feature_streckenmaut", "feature_kartenpruefung", "feature_co2e",
-            "feature_tank", "oil_bulletin_auto", "geodaten_auto", "update_pruefen")
 
 
 def _anzeige(e: app_einstellungen.AppEinstellungen) -> dict:
@@ -108,231 +102,15 @@ def _formular(request: Request, werte: dict, fehler: dict | None = None, status_
                   status_code)
 
 
-def _zeitplan(name: str, an: str, intervall: str, wochentag: str, tag: str, uhrzeit: str, daten: dict,
-              fehler: dict) -> None:
-    """Versandzeitplan prüfen (`<name>_auto_an`, `_auto` = Intervall, `_wochentag`, `_tag` 1–28 oder 0 = Monatsletzter,
-    `_uhrzeit`) und in `daten` bzw. `fehler` eintragen."""
-    daten[f"{name}_auto_an"] = "1" if an else ""
-    if intervall not in AUFGABEN_INTERVALLE:
-        fehler[f"{name}_auto"] = "Bitte ein Intervall wählen."
-    else:
-        daten[f"{name}_auto"] = intervall
-    daten[f"{name}_auto_wochentag"] = wochentag if wochentag in [str(i) for i in range(7)] else "0"
-    if not tag.strip().isdigit() or not 0 <= int(tag) <= 28:
-        fehler[f"{name}_auto_tag"] = "Bitte einen Tag zwischen 1 und 28 oder den Monatsletzten wählen."
-    else:
-        daten[f"{name}_auto_tag"] = str(int(tag))
-    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", uhrzeit.strip()):
-        fehler[f"{name}_auto_uhrzeit"] = "Bitte eine Uhrzeit wie 07:00 angeben."
-    else:
-        daten[f"{name}_auto_uhrzeit"] = uhrzeit.strip()
-
-
 @router.get("")
 def anzeigen(request: Request, db: Session = Depends(get_db)):
     return _formular(request, _anzeige(app_einstellungen.laden(db)), db=db)
 
 
 @router.post("", dependencies=[Depends(auth.admin_erforderlich)])  # lesen dürfen alle, ändern nur Admins
-def speichern(request: Request, topliste_m: str = Form(""),
-              topliste_mindestmenge: str = Form(""),
-              firmenland: str = Form("AT"), vorsteuer_prozent: str = Form("100"),
-              co2e_strom: str = Form(""), co2e_verbrauch_e: str = Form("20"),
-              co2e_verbrauch_verbrenner: str = Form("7,4"), co2e_verbrenner: str = Form("3,2"),
-              feature_co2e: str = Form(""), feature_tank: str = Form(""), sprit_art: str = Form("diesel"),
-              oil_bulletin_auto: str = Form(""), geodaten_auto: str = Form(""), update_pruefen: str = Form(""),
-              plausibel_ac_max_kw: str = Form("12"), plausibel_dc_min_kw: str = Form("10"),
-              plausibel_dc_max_kw: str = Form("1000"), schaetzung_ac_kw: str = Form("11"),
-              schaetzung_dc_kw: str = Form("90"), schaetzung_obergrenze_kwh: str = Form("50"),
-              leasing_dauer_monate: str = Form("36"), leasing_vorwarnung_tage: str = Form("90"),
-              fuehrerschein_intervall_monate: str = Form("6"), fuehrerschein_vorwarnung_tage: str = Form("30"),
-              feature_richtlinie: str = Form(""), richtlinie_intervall_monate: str = Form("6"),
-              richtlinie_vorwarnung_tage: str = Form("30"),
-              backup_zeitplan: str = Form("aus"), backup_wochentag: str = Form("6"), backup_uhrzeit: str = Form("02:00"),
-              backup_behalten: str = Form("7"), mail_server: str = Form(""), mail_port: str = Form("587"),
-              mail_verbindung: str = Form("starttls"), mail_benutzer: str = Form(""), mail_passwort: str = Form(""),
-              mail_passwort_entfernen: str = Form(""), mail_absender: str = Form(""),
-              mail_absender_name: str = Form("Ladefalke"), mail_antwort_an: str = Form(""),
-              report_tlp: str = Form(""), report_auto: str = Form(""), report_auto_tag: str = Form("5"),
-              report_auto_uhrzeit: str = Form("08:00"), report_auto_fahrer: str = Form(""),
-              report_auto_zusammenfassung: str = Form(""), report_auto_laengere: str = Form(""),
-              protokoll_aufbewahrung_jahre: str = Form("3"), syslog_server: str = Form(""),
-              syslog_port: str = Form("514"), syslog_protokoll: str = Form("tcp"), syslog_format: str = Form("5424"),
-              syslog_facility: str = Form("local0"), syslog_hostname: str = Form(""), syslog_ca: str = Form(""),
-              syslog_ca_entfernen: str = Form(""), syslog_aenderungen: str = Form(""), syslog_app: str = Form(""),
-              syslog_werte: str = Form(""), feature_fuehrerschein: str = Form(""), feature_vignette: str = Form(""),
-              feature_streckenmaut: str = Form(""), vignette_vorwarnung_tage: str = Form("30"),
-              streckenmaut_vorwarnung_tage: str = Form("30"), aufgaben_auto_an: str = Form(""),
-              feature_kartenpruefung: str = Form(""), karten_min: str = Form("1"), karten_max: str = Form("1"),
-              aufgaben_auto: str = Form("woechentlich"),
-              aufgaben_auto_wochentag: str = Form("0"), aufgaben_auto_tag: str = Form("1"),
-              aufgaben_auto_uhrzeit: str = Form("07:00"), aufgaben_auto_nur_offen: str = Form(""),
-              report_auto_karten_cpo: str = Form(""), report_auto_flottenbilanz: str = Form(""),
-              zuordnungen_auto_an: str = Form(""), zuordnungen_auto: str = Form("monatlich"),
-              zuordnungen_auto_wochentag: str = Form("0"), zuordnungen_auto_tag: str = Form("0"),
-              zuordnungen_auto_uhrzeit: str = Form("07:00"),
-              gruppe: str = Form(""), db: Session = Depends(get_db)):
-    werte = {"topliste_m": topliste_m, "topliste_mindestmenge": topliste_mindestmenge, "co2e_strom": co2e_strom,
-             "firmenland": firmenland, "vorsteuer_prozent": vorsteuer_prozent,
-             "co2e_verbrauch_e": co2e_verbrauch_e, "co2e_verbrauch_verbrenner": co2e_verbrauch_verbrenner,
-             "co2e_verbrenner": co2e_verbrenner,
-             "feature_co2e": bool(feature_co2e), "feature_tank": bool(feature_tank), "sprit_art": sprit_art,
-             "oil_bulletin_auto": bool(oil_bulletin_auto), "geodaten_auto": bool(geodaten_auto),
-             "update_pruefen": bool(update_pruefen),
-             "plausibel_ac_max_kw": plausibel_ac_max_kw,
-             "plausibel_dc_min_kw": plausibel_dc_min_kw, "plausibel_dc_max_kw": plausibel_dc_max_kw,
-             "schaetzung_ac_kw": schaetzung_ac_kw, "schaetzung_dc_kw": schaetzung_dc_kw,
-             "schaetzung_obergrenze_kwh": schaetzung_obergrenze_kwh, "leasing_dauer_monate": leasing_dauer_monate,
-             "leasing_vorwarnung_tage": leasing_vorwarnung_tage,
-             "fuehrerschein_intervall_monate": fuehrerschein_intervall_monate,
-             "fuehrerschein_vorwarnung_tage": fuehrerschein_vorwarnung_tage, "backup_zeitplan": backup_zeitplan,
-             "feature_richtlinie": bool(feature_richtlinie), "richtlinie_intervall_monate": richtlinie_intervall_monate,
-             "richtlinie_vorwarnung_tage": richtlinie_vorwarnung_tage,
-             "backup_wochentag": backup_wochentag, "backup_uhrzeit": backup_uhrzeit, "backup_behalten": backup_behalten,
-             "mail_server": mail_server.strip(), "mail_port": mail_port.strip(), "mail_verbindung": mail_verbindung,
-             "mail_benutzer": mail_benutzer.strip(), "mail_absender": mail_absender.strip(),
-             "mail_absender_name": mail_absender_name.strip(), "mail_antwort_an": mail_antwort_an.strip(),
-             "protokoll_aufbewahrung_jahre": protokoll_aufbewahrung_jahre, "syslog_server": syslog_server.strip(),
-             "syslog_port": syslog_port.strip(), "syslog_protokoll": syslog_protokoll, "syslog_format": syslog_format,
-             "syslog_facility": syslog_facility, "syslog_hostname": syslog_hostname.strip(),
-             "syslog_aenderungen": bool(syslog_aenderungen), "syslog_app": bool(syslog_app),
-             "syslog_werte": bool(syslog_werte), "vignette_vorwarnung_tage": vignette_vorwarnung_tage,
-             "streckenmaut_vorwarnung_tage": streckenmaut_vorwarnung_tage,
-             "feature_fuehrerschein": bool(feature_fuehrerschein), "feature_vignette": bool(feature_vignette),
-             "feature_streckenmaut": bool(feature_streckenmaut), "feature_kartenpruefung": bool(feature_kartenpruefung),
-             "karten_min": karten_min, "karten_max": karten_max}
-    fehler, daten = {}, {feld: "1" if werte[feld] else "" for feld in FEATURES}
-    for feld in GANZZAHLEN:  # Fristen: ganze Monate bzw. Tage
-        text = werte[feld].strip()
-        if not text.isdigit():
-            fehler[feld] = "Bitte eine ganze Zahl angeben."
-        elif int(text) == 0 and feld in ("leasing_dauer_monate", "fuehrerschein_intervall_monate", "backup_behalten",
-                                         "protokoll_aufbewahrung_jahre"):
-            fehler[feld] = "Bitte einen Wert größer 0 angeben."
-        else:
-            daten[feld] = str(int(text))
-    if "karten_min" in daten and "karten_max" in daten and int(daten["karten_max"]) < int(daten["karten_min"]):
-        fehler["karten_max"] = "Das Maximum darf nicht kleiner als das Minimum sein."
-    if backup_zeitplan not in BACKUP_ZEITPLAENE:
-        fehler["backup_zeitplan"] = "Bitte einen Zeitplan wählen."
-    else:
-        daten["backup_zeitplan"] = backup_zeitplan
-    if not backup_wochentag.isdigit() or int(backup_wochentag) > 6:
-        fehler["backup_wochentag"] = "Bitte einen Wochentag wählen."
-    else:
-        daten["backup_wochentag"] = backup_wochentag
-    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", backup_uhrzeit.strip()):
-        fehler["backup_uhrzeit"] = "Bitte eine Uhrzeit wie 02:00 angeben."
-    else:
-        daten["backup_uhrzeit"] = backup_uhrzeit.strip()
-    # E-Mail: Server, Port, Verbindung, Adressen; das Passwort nur bei Eingabe ändern (leer = behalten)
-    daten["mail_server"], daten["mail_benutzer"] = werte["mail_server"], werte["mail_benutzer"]
-    daten["mail_absender_name"] = werte["mail_absender_name"]
-    if werte["mail_server"] and not re.fullmatch(r"[A-Za-z0-9.-]+", werte["mail_server"]):
-        fehler["mail_server"] = "Bitte nur den Servernamen angeben, z. B. smtp.example.com."
-    if not werte["mail_port"].isdigit() or not 1 <= int(werte["mail_port"]) <= 65535:
-        fehler["mail_port"] = "Bitte einen Port zwischen 1 und 65535 angeben."
-    else:
-        daten["mail_port"] = str(int(werte["mail_port"]))
-    if mail_verbindung not in mail.VERBINDUNGEN:
-        fehler["mail_verbindung"] = "Bitte eine Verbindungsart wählen."
-    else:
-        daten["mail_verbindung"] = mail_verbindung
-    for feld in ("mail_absender", "mail_antwort_an"):
-        try:
-            daten[feld] = email_lesen(werte[feld]) or ""
-        except ValueError as e:
-            fehler[feld] = str(e)
-    daten.update(report_auto="1" if report_auto else "", report_auto_fahrer="1" if report_auto_fahrer else "",
-                 report_auto_zusammenfassung="1" if report_auto_zusammenfassung else "",
-                 report_auto_karten_cpo="1" if report_auto_karten_cpo else "",
-                 report_auto_flottenbilanz="1" if report_auto_flottenbilanz else "",
-                 report_auto_laengere="1" if report_auto_laengere else "")
-    if not report_auto_tag.strip().isdigit() or not 1 <= int(report_auto_tag) <= 28:
-        fehler["report_auto_tag"] = "Bitte einen Tag zwischen 1 und 28 angeben."
-    else:
-        daten["report_auto_tag"] = str(int(report_auto_tag))
-    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", report_auto_uhrzeit.strip()):
-        fehler["report_auto_uhrzeit"] = "Bitte eine Uhrzeit wie 08:00 angeben."
-    else:
-        daten["report_auto_uhrzeit"] = report_auto_uhrzeit.strip()
-    # Offene Aufgaben und Zuordnungen am Stichtag: Schalter und Zeitplan
-    _zeitplan("aufgaben", aufgaben_auto_an, aufgaben_auto, aufgaben_auto_wochentag, aufgaben_auto_tag,
-              aufgaben_auto_uhrzeit, daten, fehler)
-    daten["aufgaben_auto_nur_offen"] = "1" if aufgaben_auto_nur_offen else ""
-    _zeitplan("zuordnungen", zuordnungen_auto_an, zuordnungen_auto, zuordnungen_auto_wochentag, zuordnungen_auto_tag,
-              zuordnungen_auto_uhrzeit, daten, fehler)
-    if report_tlp and report_tlp not in TLP:
-        fehler["report_tlp"] = "Bitte eine TLP-Stufe wählen."
-    else:
-        daten["report_tlp"] = report_tlp
-    # Syslog: Server (leer = aus), Port, Transport, Format, Facility, Hostname, CA (PEM, nur bei Eingabe ändern)
-    daten.update(syslog_server=werte["syslog_server"], syslog_hostname=werte["syslog_hostname"],
-                 syslog_aenderungen="1" if syslog_aenderungen else "", syslog_app="1" if syslog_app else "",
-                 syslog_werte="1" if syslog_werte else "")
-    if werte["syslog_server"] and not re.fullmatch(r"[A-Za-z0-9.:-]+", werte["syslog_server"]):
-        fehler["syslog_server"] = "Bitte nur den Servernamen oder die IP-Adresse angeben, z. B. syslog.example.com."
-    if not werte["syslog_port"].isdigit() or not 1 <= int(werte["syslog_port"]) <= 65535:
-        fehler["syslog_port"] = "Bitte einen Port zwischen 1 und 65535 angeben."
-    else:
-        daten["syslog_port"] = str(int(werte["syslog_port"]))
-    for feld, erlaubt, text in (("syslog_protokoll", syslog.PROTOKOLLE, "eine Verbindungsart"),
-                                ("syslog_format", syslog.FORMATE, "ein Format"),
-                                ("syslog_facility", syslog.FACILITIES, "eine Facility")):
-        if werte[feld] not in erlaubt:
-            fehler[feld] = f"Bitte {text} wählen."
-        else:
-            daten[feld] = werte[feld]
-    if werte["syslog_hostname"] and not re.fullmatch(r"[A-Za-z0-9._-]{1,255}", werte["syslog_hostname"]):
-        fehler["syslog_hostname"] = "Bitte nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich."
-    if syslog_ca_entfernen:
-        daten["syslog_ca"] = ""
-    elif syslog_ca.strip():
-        try:
-            if "BEGIN CERTIFICATE" not in syslog_ca:
-                raise ValueError
-            ssl.create_default_context(cadata=syslog_ca.strip())
-        except (ValueError, ssl.SSLError):
-            fehler["syslog_ca"] = "Bitte ein CA-Zertifikat im PEM-Format einfügen (-----BEGIN CERTIFICATE----- …)."
-        else:
-            daten["syslog_ca"] = syslog_ca.strip()
-    if mail_passwort_entfernen:
-        daten["mail_passwort"] = ""
-    elif mail_passwort:
-        daten["mail_passwort"] = geheim.verschluesseln(mail_passwort)
-    for feld, pflicht in (("topliste_m", False), ("topliste_mindestmenge", True),
-                          ("plausibel_ac_max_kw", True), ("plausibel_dc_min_kw", True), ("plausibel_dc_max_kw", True),
-                          ("schaetzung_ac_kw", True), ("schaetzung_dc_kw", True), ("schaetzung_obergrenze_kwh", True),
-                          ("co2e_strom", False), ("co2e_verbrauch_e", True), ("co2e_verbrauch_verbrenner", True),
-                          ("co2e_verbrenner", True), ("vorsteuer_prozent", True)):
-        try:
-            wert = decimal_lesen(werte[feld])
-        except ValueError as e:
-            fehler[feld] = str(e)
-            continue
-        if wert is None:
-            if pflicht:
-                fehler[feld] = "Bitte einen Wert angeben."
-            else:
-                daten[feld] = ""
-        elif wert < 0:
-            fehler[feld] = "Der Wert darf nicht negativ sein."
-        elif wert == 0 and (feld.startswith("schaetzung_") or feld == "co2e_verbrauch_e"):
-            fehler[feld] = "Bitte einen Wert größer 0 angeben."
-        else:
-            daten[feld] = str(wert)
-    daten["sprit_art"] = sprit_art if sprit_art in oil_bulletin.ARTEN else "diesel"
-    if werte["feature_co2e"] and daten.get("co2e_strom") == "" and "co2e_strom" not in fehler:
-        fehler["co2e_strom"] = "Bitte den Emissionsfaktor des Stroms angeben (oder die Schätzung ausschalten)."
-    if "vorsteuer_prozent" in daten and Decimal(daten["vorsteuer_prozent"]) > 100:
-        fehler["vorsteuer_prozent"] = "Bitte einen Wert zwischen 0 und 100 % angeben."
-    if firmenland not in LAENDER:
-        fehler["firmenland"] = "Bitte ein Land wählen."
-    else:
-        daten["firmenland"] = firmenland
-    if "plausibel_dc_min_kw" in daten and "plausibel_dc_max_kw" in daten and \
-            Decimal(daten["plausibel_dc_min_kw"]) >= Decimal(daten["plausibel_dc_max_kw"]):
-        fehler["plausibel_dc_max_kw"] = "Die Obergrenze für DC muss über der Untergrenze liegen."
+def speichern(request: Request, formular: FormData = Depends(schutz.formular_lesen), db: Session = Depends(get_db)):
+    werte = einstellungen_pruefen.lesen(formular)
+    daten, fehler = einstellungen_pruefen.pruefen(werte, formular)
     if fehler:
         return _formular(request, werte, fehler, 422, db=db)
     alt = app_einstellungen.laden(db)
@@ -349,6 +127,7 @@ def speichern(request: Request, topliste_m: str = Form(""),
     syslog.laden(db)
     meldung(request, text)
     # zurück zur zuletzt bearbeiteten Gruppe (Anker aus dem Formular, nur Kleinbuchstaben)
+    gruppe = str(formular.get("gruppe") or "")
     return weiter("/einstellungen" + (f"#{gruppe}" if re.fullmatch(r"[a-z]{1,30}", gruppe) else ""))
 
 
