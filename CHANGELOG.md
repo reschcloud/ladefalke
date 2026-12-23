@@ -4,6 +4,52 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.34.0 – 23.12.2026
+
+### Neu
+
+- **Sicherung in einer Datei:** `./setup.sh backup` packt jetzt auch die App-Sicherung (Datenbank und Rechnungen) in
+  das Archiv. Es enthält außerdem `.env` mit allen Passwörtern – bitte geschützt aufbewahren.
+- **Sicheres Wiederherstellen:** Vor dem Einspielen wird der bisherige Stand gesichert. Schlägt das Einspielen fehl,
+  bleibt alles, wie es war. Danach ist der automatische Mail-Versand pausiert, damit nichts doppelt hinausgeht – ein
+  Admin setzt ihn unter „Einstellungen“ fort.
+- **Bestand prüfen:** `docker compose exec app python -m werkzeuge.importe_pruefen` sucht nach doppelt importierten
+  oder falsch gebuchten Positionen (liest nur).
+- **Schutz der Anmeldung:** Ein neues Passwort meldet alle anderen Geräte ab. Nach 10 Fehlversuchen ist die Anmeldung
+  von dieser Adresse bis zu 15 Minuten gesperrt.
+
+### Geändert
+
+- **Hochladen:** Rechnungen nur noch als PDF oder CSV, höchstens 20 MB je Datei. Andere Dateitypen werden beim Öffnen
+  heruntergeladen statt im Browser angezeigt.
+- **Geschätzte USt.:** Das Zeichen ≈ steht jetzt überall, wo eine geschätzte Umsatzsteuer in den Kosten steckt.
+- **Poolfahrzeuge:** Ladungen, die keiner Person eindeutig zuzurechnen sind, zählen auch in den Kennzahlen der
+  Fahrer:innen-Seite und im PDF-Report nicht mehr mit – wie bisher schon in den Auswertungen.
+
+### Behoben
+
+- **Mail-Versand:** Ein Neustart oder Fehler mitten im Versand verschickt fertige Mails nicht noch einmal; ein Fehler
+  bei einer Person hält die übrigen nicht auf. Ein hängender Mailserver legt die App nicht mehr still.
+- **Salzburg AG:** Gebühren werden nicht mehr doppelt gebucht, wenn das PDF mehrere Rechnungen enthält und zusätzlich
+  die CSV importiert wird.
+- **Ignorierte Karten:** Wird eine beim Import ignorierte Karte später angelegt, gelten ihre Ladevorgänge beim nächsten
+  Import nicht mehr als neu.
+- **LINZ AG und EnBW:** Kann ein Ladevorgang nicht gelesen werden, bricht der Import ab oder warnt, statt ihn still als
+  Gebühr oder mit 0 € zu buchen.
+- **„Nach Ladekarte“:** Zwei Karten desselben Anbieters am selben Fahrzeug stehen getrennt in der Tabelle; bisher
+  konnte eine fehlen.
+- **Fuhrparkrichtlinie:** Der Report zeigt die Fassung, die tatsächlich bestätigt wurde.
+
+### Beim Update beachten
+
+Nichts zwingend. Empfohlen:
+
+- Nach dem Update einmal den Bestand prüfen (Befehl oben), wenn Rechnungen von Salzburg AG, LINZ AG oder EnBW
+  importiert wurden.
+- Hinter einem Reverse Proxy `FORWARDED_ALLOW_IPS` in `.env` auf die Adresse des Proxys setzen, sonst lässt sich die
+  Anmeldesperre umgehen.
+- Ältere Archive aus `./setup.sh backup` enthalten weder Datenbank noch Rechnungen: einmal neu sichern.
+
 ## v1.33.1 – 17.12.2026
 
 ### Geändert
