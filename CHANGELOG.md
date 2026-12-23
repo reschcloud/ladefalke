@@ -4,6 +4,37 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.36.0 – 23.12.2026
+
+### Neu
+
+- **Ladevorgänge den Gästen zuweisen:** Unter „Aufgaben → Einzelne Vorgänge“ und auf der Seite eines Ladevorgangs
+  lässt sich statt eines Fahrzeugs „Gäste“ wählen, z. B. für Ladungen ohne Kennung. Sie zählen dann zu „Gäste“ und
+  sind keine offene Aufgabe mehr.
+
+### Geändert
+
+- **AC/DC ohne Angabe der Rechnung:** Die Vorgabe des MSP geht jetzt vor der Ø-Leistung. Reihenfolge: Rechnung, manuell,
+  CPO-Liste, Vorgabe des MSP, Ø-Leistung. Bereits importierte Ladevorgänge werden beim Update einmal neu bestimmt.
+- **Import-Vorschau:** Die gewählte AC/DC-Vorgabe gilt für alle Ladevorgänge, die weder Rechnung noch CPO-Liste
+  bestimmt; mit „nach Ø-Leistung“ entscheidet die Leistung.
+- **Modell beim Kennzeichen:** In Auswahllisten, Filtern, Tabellen und Meldungen steht neben dem Kennzeichen auch das
+  Modell.
+
+### Behoben
+
+- **Unplausible AC/DC-Angaben:** Lag die AC-Grenze unter der DC-Grenze, setzte die App eine Stromart, die sie sofort
+  als unplausibel meldete. Solche Grenzen lassen sich nicht mehr speichern, und die Meldung zeigt die genaue Grenze.
+
+### Beim Update beachten
+
+Nichts zwingend. Empfohlen:
+
+- Unter „Einstellungen → Import und Ladevorgänge“ prüfen, ob „AC unplausibel ab“ mindestens so hoch ist wie „DC
+  unplausibel unter“ (Standard 12 und 10 kW). Sonst lassen sich die Einstellungen erst nach der Korrektur speichern.
+- Vor dem Update: Hat ein MSP unter „Stammdaten“ eine AC/DC-Vorgabe, obwohl er beides anbietet, diese auf „keine
+  Angabe“ stellen. Sonst gilt sie nach dem Update auch für Ladevorgänge, die bisher nach der Ø-Leistung bestimmt waren.
+
 ## v1.35.0 – 23.12.2026
 
 Enthält auch alles aus 1.34.0: Diese Version wurde nicht als Image veröffentlicht, ihre Hinweise gelten mit.
