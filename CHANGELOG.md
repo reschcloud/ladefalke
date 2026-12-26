@@ -4,6 +4,22 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.37.0 – 26.12.2026
+
+### Neu
+
+- **Angemeldet bleiben:** Bei der Anmeldung lässt sich „Auf diesem Gerät angemeldet bleiben“ wählen. Dann entfällt die
+  Anmeldung auf diesem Gerät, solange es mindestens alle 60 Tage verwendet wird. Das geht auch mit selbstsigniertem
+  Zertifikat und beim Aufruf per IP-Adresse. Nur auf dem eigenen Gerät wählen, nicht auf gemeinsam genutzten.
+- **Angemeldete Geräte:** „Mein Konto“ zeigt, auf welchen Geräten du angemeldet bleibst. Einzelne Geräte lassen sich
+  dort abmelden, z. B. nach einem Verlust, oder mit „Überall sonst abmelden“ alle anderen auf einmal.
+- **Passwort für heikle Aktionen:** Auf Geräten, die angemeldet bleiben, fragt die App vor der Benutzerverwaltung und
+  vor dem Herunterladen oder Löschen von Sicherungen nach dem Passwort, wenn die letzte Eingabe über eine Stunde her ist.
+
+### Beim Update beachten
+
+Nichts.
+
 ## v1.36.0 – 23.12.2026
 
 ### Neu
