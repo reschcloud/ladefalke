@@ -53,7 +53,7 @@ TYPEN = {
 }
 # weitere Objektarten nur aus ausdrücklichen Einträgen
 TYP_NAMEN = {schluessel: name for schluessel, name, _ in TYPEN.values()} | {
-    "import": "Import", "anmeldung": "Anmeldung", "backup": "Backup", "syslog": "Syslog", "mail": "E-Mail"}
+    "import": "Import", "anmeldung": "Anmeldung", "geraet": "Angemeldetes Gerät", "backup": "Backup", "syslog": "Syslog", "mail": "E-Mail"}
 AKTIONEN = {"angelegt": "angelegt", "geaendert": "geändert", "geloescht": "gelöscht", "importiert": "importiert",
             "anmeldung": "angemeldet", "anmeldung_fehlgeschlagen": "Anmeldung fehlgeschlagen",
             "erstellt": "erstellt", "wiederhergestellt": "wiederhergestellt", "gesendet": "gesendet",

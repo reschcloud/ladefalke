@@ -104,6 +104,8 @@ def bearbeiten(request: Request, benutzer_id: int, name: str = Form(""), rolle: 
              "email": email.strip()}
     if fehler := _pruefen(db, werte, b, request.state.benutzer):
         return _formular(request, b, werte, fehler, 422)
+    if b.aktiv and not werte["aktiv"]:
+        benutzer_service.sitzungen_beenden(b)  # nach erneutem Aktivieren gilt nichts Altes mehr
     b.name, b.rolle, b.aktiv, b.email = werte["name"], rolle, werte["aktiv"], werte["email_wert"]
     db.commit()
     if b.id == request.state.benutzer.id and rolle != "admin":  # selbst herabgestuft: Verwaltung nicht mehr erlaubt
@@ -121,9 +123,9 @@ def passwort_setzen(request: Request, benutzer_id: int, passwort: str = Form("")
         return _formular(request, b, {"benutzername": b.benutzername, "name": b.name, "rolle": b.rolle,
                                       "aktiv": b.aktiv}, {"passwort": fehler}, 422)
     benutzer_service.passwort_setzen(b, passwort)
-    db.commit()
     if b.id == request.state.benutzer.id:
-        auth.sitzung_beginnen(request, b)
+        auth.sitzung_erneuern(request, db, b)
+    db.commit()
     meldung(request, f"Neues Passwort für „{b.benutzername}“ gesetzt – bitte sicher weitergeben.")
     return weiter("/benutzer")
 

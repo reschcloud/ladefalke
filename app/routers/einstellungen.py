@@ -462,7 +462,8 @@ def backup_erstellen(request: Request, db: Session = Depends(get_db)):
     return weiter("/einstellungen#backup")
 
 
-@router.get("/backup/{name}/datei", dependencies=[Depends(auth.admin_erforderlich)])
+@router.get("/backup/{name}/datei",
+            dependencies=[Depends(auth.admin_erforderlich), Depends(auth.passwort_frisch)])
 def backup_herunterladen(name: str):
     s = backup.finden(name)
     if s is None:
@@ -470,7 +471,8 @@ def backup_herunterladen(name: str):
     return FileResponse(s.datei, filename=s.datei.name, media_type="application/octet-stream")
 
 
-@router.post("/backup/{name}/loeschen", dependencies=[Depends(auth.admin_erforderlich)])
+@router.post("/backup/{name}/loeschen",
+             dependencies=[Depends(auth.admin_erforderlich), Depends(auth.passwort_frisch)])
 def backup_loeschen(request: Request, name: str, db: Session = Depends(get_db)):
     if backup.loeschen(name):
         backup.protokollieren(db, "geloescht", name)

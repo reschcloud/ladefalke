@@ -1,0 +1,23 @@
+{#
+SPDX-FileCopyrightText: 2026 Michael Resch
+SPDX-License-Identifier: EUPL-1.2
+-#}
+{% extends "base.html" %}
+{% import "_makros.html" as m %}
+{% block titel %}Passwort bestätigen{% endblock %}
+{% block inhalt %}
+<article class="login">
+  <h1>Passwort bestätigen</h1>
+  <p>Du bist auf diesem Gerät angemeldet geblieben. Für Benutzerverwaltung und Sicherungen gib bitte dein Passwort ein.</p>
+  <form method="post" action="/konto/bestaetigen" hx-boost="false" data-ohne-pflichtsperre>
+    <input type="hidden" name="weiter_zu" value="{{ weiter }}">
+    <input type="text" name="benutzer" value="{{ request.state.benutzer.benutzername }}" autocomplete="username" readonly hidden>
+    <label>Passwort
+      <input type="password" name="passwort" autocomplete="current-password" required autofocus
+             {% if fehler %}aria-invalid="true" aria-describedby="bestaetigen-fehler"{% endif %}>
+      {% if fehler %}<small id="bestaetigen-fehler">{{ fehler }}</small>{% endif %}
+    </label>
+    <button type="submit">Bestätigen</button>
+  </form>
+</article>
+{% endblock %}

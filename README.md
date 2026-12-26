@@ -100,6 +100,10 @@ Benutzer:innen legt ein Admin unter „Benutzer:innen“ (Menü rechts) an:
   gebraucht). `./setup.sh update` entfernt die Zeilen beim nächsten Update, sobald es Konten gibt; bis dahin weist
   Einstellungen → System darauf hin. Vorgeben lässt sich der erste Admin weiterhin so (danach wieder entfernen).
 
+Mit „Auf diesem Gerät angemeldet bleiben“ entfällt die tägliche Anmeldung: Sie gilt, bis das Gerät 60 Tage nicht
+verwendet wird. Benutzerverwaltung und Sicherungen fragen dort trotzdem nach dem Passwort. Verlorenes Gerät: unter
+„Mein Konto → Angemeldete Geräte“ abmelden, oder ein Admin setzt ein neues Passwort (meldet überall ab).
+
 Passwort und Theme ändert jede:r unter „Mein Konto“. Löschen geht erst nach dem Deaktivieren (nie das eigene
 Konto); der letzte aktive Admin lässt sich weder herabstufen noch deaktivieren.
 

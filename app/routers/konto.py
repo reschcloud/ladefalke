@@ -1,20 +1,23 @@
 # SPDX-FileCopyrightText: 2026 Michael Resch
 # SPDX-License-Identifier: EUPL-1.2
-"""Mein Konto: eigenes Passwort und Theme – für alle Rollen (auch Viewer); eigene E-Mail nur Admin und Operator."""
+"""Mein Konto: eigenes Passwort, angemeldete Geräte und Theme – für alle Rollen (auch Viewer); eigene E-Mail nur Admin und Operator."""
 from fastapi import APIRouter, HTTPException, Depends, Form, Request
 from sqlalchemy.orm import Session
 
 from app import auth
 from app.db import get_db
 from app.formatierung import email_lesen
-from app.services import benutzer as benutzer_service
+from app.models import Geraet
+from app.services import benutzer as benutzer_service, geraete, protokoll
 from app.web import meldung, render, weiter
 
 router = APIRouter()
 
 
-def _seite(request: Request, fehler: dict | None = None, status_code: int = 200):
+def _seite(request: Request, db: Session, fehler: dict | None = None, status_code: int = 200):
     return render(request, "konto.html", {"fehler": fehler or {}, "themes": benutzer_service.THEMES,
+                                          "geraete": geraete.liste(db, request.state.benutzer),
+                                          "geraete_tage": geraete.DAUER.days,
                                           "zeitraeume": benutzer_service.ZEITRAEUME,
                                           "rollen": benutzer_service.ROLLEN,
                                           "rollen_text": benutzer_service.ROLLEN_TEXT,
@@ -22,8 +25,8 @@ def _seite(request: Request, fehler: dict | None = None, status_code: int = 200)
 
 
 @router.get("/konto")
-def anzeigen(request: Request):
-    return _seite(request)
+def anzeigen(request: Request, db: Session = Depends(get_db)):
+    return _seite(request, db)
 
 
 @router.post("/konto/passwort")
@@ -31,14 +34,49 @@ def passwort_aendern(request: Request, aktuell: str = Form(""), neu: str = Form(
                      db: Session = Depends(get_db)):
     b = request.state.benutzer
     if not benutzer_service.passwort_pruefen(aktuell, b.passwort_hash):
-        return _seite(request, {"aktuell": "Das bisherige Passwort stimmt nicht."}, 422)
+        return _seite(request, db, {"aktuell": "Das bisherige Passwort stimmt nicht."}, 422)
     if fehler := benutzer_service.passwort_fehler(neu, wiederholung):
-        return _seite(request, {"neu": fehler}, 422)
+        return _seite(request, db, {"neu": fehler}, 422)
     benutzer_service.passwort_setzen(b, neu)
-    db.commit()
-    auth.sitzung_beginnen(request, b)  # diese Sitzung bleibt, alle anderen enden
+    auth.sitzung_erneuern(request, db, b)  # diese Sitzung bleibt, alle anderen enden
     meldung(request, "Passwort geändert. Andere Geräte sind damit abgemeldet.")
     return weiter("/konto")
+
+
+@router.get("/konto/bestaetigen")
+def bestaetigen_formular(request: Request, weiter: str = "/"):
+    return render(request, "konto_bestaetigen.html", {"weiter": weiter})
+
+
+@router.post("/konto/bestaetigen")
+def bestaetigen(request: Request, passwort: str = Form(""), weiter_zu: str = Form("/"), db: Session = Depends(get_db)):
+    """Passwort vor heiklen Seiten auf einem Gerät, das angemeldet bleibt (auth.passwort_frisch)."""
+    if fehler := auth.passwort_bestaetigen(request, db, request.state.benutzer, passwort):
+        return render(request, "konto_bestaetigen.html", {"weiter": weiter_zu, "fehler": fehler}, 422)
+    return weiter(auth.sicheres_ziel(weiter_zu))
+
+
+@router.post("/konto/geraete/andere-abmelden")
+def andere_abmelden(request: Request, db: Session = Depends(get_db)):
+    """Alle anderen Sitzungen beenden – auch die ohne „angemeldet bleiben“, die nicht in der Liste stehen."""
+    b = request.state.benutzer
+    benutzer_service.sitzungen_beenden(b)
+    protokoll.eintragen(db, "geloescht", "geraet", "alle anderen Geräte", b.id)
+    auth.sitzung_erneuern(request, db, b)
+    meldung(request, "Alle anderen Geräte sind abgemeldet.")
+    return weiter("/konto#geraete")
+
+
+@router.post("/konto/geraete/{geraet_id}/abmelden")
+def geraet_abmelden(request: Request, geraet_id: int, db: Session = Depends(get_db)):
+    g = db.get(Geraet, geraet_id)
+    if g is None or g.benutzer_id != request.state.benutzer.id:
+        raise HTTPException(404, "Gerät nicht gefunden")
+    protokoll.eintragen(db, "geloescht", "geraet", g.bezeichnung, g.id)
+    db.delete(g)
+    db.commit()
+    meldung(request, f"„{g.bezeichnung}“ ist abgemeldet.")
+    return weiter("/konto#geraete")
 
 
 @router.post("/konto/email")
@@ -47,11 +85,11 @@ def email_aendern(request: Request, email: str = Form(""), db: Session = Depends
     b = request.state.benutzer
     if not benutzer_service.darf(b, "schreiben"):
         # 422 statt 403: htmx tauscht nur 2xx/422 ein – sonst erschiene die Meldung am Feld nie
-        return _seite(request, {"email": "Nur für Operator und Admin – die Adresse eines Viewers pflegt ein Admin."}, 422)
+        return _seite(request, db, {"email": "Nur für Operator und Admin – die Adresse eines Viewers pflegt ein Admin."}, 422)
     try:
         b.email = email_lesen(email)
     except ValueError as e:
-        return _seite(request, {"email": str(e)}, 422)
+        return _seite(request, db, {"email": str(e)}, 422)
     db.commit()
     meldung(request, "E-Mail-Adresse gespeichert." if b.email else "E-Mail-Adresse entfernt.")
     return weiter("/konto")

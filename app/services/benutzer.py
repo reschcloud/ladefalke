@@ -15,10 +15,11 @@ import secrets
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.config import einstellungen
 from app.models import Benutzer
+from app.services import geraete
 
 ROLLEN = {"admin": "Admin", "operator": "Operator", "viewer": "Viewer"}
 ROLLEN_TEXT = {"admin": "alles, auch Einstellungen ändern und Benutzer:innen verwalten",
@@ -50,9 +51,17 @@ def passwort_pruefen(passwort: str, gespeichert: str) -> bool:
 
 
 def passwort_setzen(b: Benutzer, passwort: str) -> None:
-    """Neues Passwort; alle bestehenden Sitzungen dieses Kontos enden damit (auth.login_erforderlich)."""
+    """Neues Passwort; alle bestehenden Sitzungen dieses Kontos enden damit (auth.login_erforderlich), auch auf
+    Geräten, die angemeldet bleiben."""
     b.passwort_hash = passwort_hash(passwort)
+    sitzungen_beenden(b)
+
+
+def sitzungen_beenden(b: Benutzer) -> None:
+    """Überall abmelden: laufende Sitzungen und Geräte, die angemeldet bleiben (ADR 0039)."""
     b.sitzungsstand = (b.sitzungsstand or 0) + 1
+    if (db := object_session(b)) is not None:
+        geraete.alle_loeschen(db, b)
 
 
 _ATTRAPPE = passwort_hash(secrets.token_hex(8))  # gleiche Rechenzeit, wenn es den Benutzer nicht gibt

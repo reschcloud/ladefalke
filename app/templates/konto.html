@@ -86,6 +86,35 @@ SPDX-License-Identifier: EUPL-1.2
 </section>
 
 <section class="einstellung-gruppe">
+  <header class="kopf"><h2 id="geraete">Angemeldete Geräte</h2></header>
+  <p><small>Hier bleibst du angemeldet, bis du dich abmeldest oder das Gerät {{ geraete_tage }} Tage nicht verwendest.
+    Ein neues Passwort meldet alle anderen Geräte ab.</small></p>
+  {% if geraete %}
+  <div class="tabelle">
+  <table class="striped">
+    <thead><tr><th>Gerät</th><th>Angemeldet seit</th><th>Zuletzt verwendet</th><th></th></tr></thead>
+    <tbody>
+    {% for g in geraete %}
+      <tr>
+        <td>{{ g.bezeichnung }}{% if g.id == request.session.get("geraet") %} <small>(dieses Gerät)</small>{% endif %}</td>
+        <td>{{ g.angemeldet_am | datumzeit_lokal }}</td>
+        <td>{{ (g.zuletzt_am | datumzeit_lokal)[:10] }}</td>
+        <td class="rechts">{% if g.id != request.session.get("geraet") %}<form method="post" action="/konto/geraete/{{ g.id }}/abmelden" data-immer>
+          <button type="submit" class="outline secondary klein" aria-label="{{ g.bezeichnung }} abmelden">Abmelden</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>Noch keine. Wähle beim Anmelden „Auf diesem Gerät angemeldet bleiben“.</p>
+  {% endif %}
+  <form method="post" action="/konto/geraete/andere-abmelden" data-immer>
+    <button type="submit" class="outline knopf-mittel" data-bestaetigen="Auf allen anderen Geräten abmelden?">Überall sonst abmelden</button>
+  </form>
+</section>
+
+<section class="einstellung-gruppe">
   <header class="kopf"><h2 id="passwort">Passwort ändern</h2></header>
   <form method="post" action="/konto/passwort" class="formular" data-immer>
     {{ m.feld("aktuell", "Bisheriges Passwort", {}, fehler, typ="password", pflicht=true) }}

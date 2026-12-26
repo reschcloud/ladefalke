@@ -46,3 +46,4 @@ nicht umschreiben – ändert sich die Entscheidung, ein neues ADR anlegen und d
 | [0036](0036-restore-atomic-self-contained-backup.md) | Restore atomically, pause mail afterwards, and make `setup.sh backup` self-contained (amends 0031) | accepted | 23.12.2026 |
 | [0037](0037-assign-sessions-to-guests.md) | Assign single sessions to the guests by hand (amends 0012) | accepted | 23.12.2026 |
 | [0038](0038-msp-default-before-power.md) | AC/DC without invoice data: provider default before average power (supersedes 0011) | accepted | 23.12.2026 |
+| [0039](0039-stay-signed-in-per-device.md) | Stay signed in per device with a revocable token (amends 0035) | accepted | 26.12.2026 |

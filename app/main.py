@@ -81,9 +81,10 @@ app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 async def download_signal(request, call_next):
     """Downloads mit „download_kennung“ (PDF-Reports, base.html): Cookie mit der Kennung setzen, sobald die Datei
     fertig ist – das Skript blendet dann die Lade-Animation aus. Nur Buchstaben und Ziffern. Dazu die
-    Sicherheits-Header (schutz.py)."""
+    Sicherheits-Header (schutz.py) und das Cookie für „angemeldet bleiben“ (auth.py)."""
     antwort = await call_next(request)
     schutz.kopfzeilen_setzen(antwort)
+    auth.geraet_cookie_setzen(request, antwort)
     kennung = request.query_params.get("download_kennung", "")
     if kennung.isalnum() and len(kennung) <= 16 and "attachment" in antwort.headers.get("content-disposition", ""):
         antwort.set_cookie("ladefalke_download", kennung, max_age=60, path="/", samesite="lax", httponly=False,
@@ -93,6 +94,7 @@ async def download_signal(request, call_next):
 
 app.add_exception_handler(auth.NichtAngemeldet, auth.nicht_angemeldet_behandeln)
 app.add_exception_handler(auth.KeineBerechtigung, auth.keine_berechtigung_behandeln)
+app.add_exception_handler(auth.PasswortNoetig, auth.passwort_noetig_behandeln)
 class StatischeDateien(StaticFiles):
     """Mit Versionsparameter (`?v=…`, base.html: static_version) ändert sich der Inhalt unter der Adresse nie –
     der Browser darf die Datei dauerhaft behalten und fragt nicht einmal nach. Ohne `v` wie bisher (Nachfrage)."""
@@ -123,7 +125,7 @@ nur_admin = [Depends(auth.login_erforderlich), Depends(auth.admin_erforderlich),
 for modul in (dashboard, pauschalen, importe, ladevorgaenge, zu_klaeren, auswertungen, sparpotenzial, reports, msp, ladekarten, fahrzeuge,
               fahrer, zuordnungen, konto, einstellungen_router):  # Einstellungen: lesen alle, speichern nur Admin
     app.include_router(modul.router, dependencies=geschuetzt)
-app.include_router(benutzer.router, dependencies=nur_admin)  # Benutzerverwaltung nur für Admins
+app.include_router(benutzer.router, dependencies=[*nur_admin, Depends(auth.passwort_frisch)])  # nur für Admins
 app.include_router(protokoll_router.router, dependencies=nur_admin)  # Änderungsprotokoll nur für Admins
 app.include_router(zu_klaeren.alt, dependencies=geschuetzt)
 app.include_router(pauschalen.alt, dependencies=geschuetzt)

@@ -507,6 +507,18 @@ class Benutzer(Base):
     letzte_anmeldung: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Geraet(Base):
+    """Gerät, auf dem jemand angemeldet bleibt (services/geraete.py, ADR 0039, Migration 0048)."""
+    __tablename__ = "geraet"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    benutzer_id: Mapped[int] = mapped_column(ForeignKey("benutzer.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)  # SHA-256; das Token selbst steht nur im Cookie
+    bezeichnung: Mapped[str] = mapped_column(String(80))  # z. B. „Firefox auf Linux“
+    angemeldet_am: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    zuletzt_am: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Steuersatz(Base):
     """Umsatzsteuer-Normalsatz je Land ab einem Datum (Einstellungen) – für Ladevorgänge und Gebühren, deren Rechnung
     keine USt. nennt (services/kosten.py)."""

@@ -20,6 +20,8 @@ SPDX-License-Identifier: EUPL-1.2
              {% if fehler %}aria-invalid="true" aria-describedby="login-fehler"{% endif %}>
       {% if fehler %}<small id="login-fehler">{{ fehler }}</small>{% endif %}
     </label>
+    <label class="haken"><input type="checkbox" name="bleiben" value="1" {% if bleiben %}checked{% endif %}> Auf diesem Gerät angemeldet bleiben</label>
+    <small class="haken-hinweis">Nur auf deinem eigenen Gerät wählen, nicht auf gemeinsam genutzten.</small>
     <button type="submit">Anmelden</button>
   </form>
 </article>
