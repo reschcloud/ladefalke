@@ -4,6 +4,18 @@ Erzeugt aus [docs/release-notes/](docs/release-notes/) von `scripts/changelog.sh
 Versionen nach `HAUPT.NEBEN.FIX` (siehe README „Entwicklung → Release“). Je Release: was neu ist und was beim
 Update von Hand zu tun ist. Updates selbst: README „Update“.
 
+## v1.37.1 – 26.12.2026
+
+### Geändert
+
+- **Farben der Zeitleisten:** Die Balken haben jetzt die Farbe des jeweiligen Symbols: Fahrer:innen lila, Fahrzeuge
+  blau, Ladekarten türkis. Das gilt für die Seiten von Fahrzeug, Fahrer:in und Ladekarte und für „Zuordnungen“. Im
+  dunklen Theme ist die Schrift auf den Balken dunkel, damit sie gut lesbar bleibt.
+
+### Beim Update beachten
+
+Nichts.
+
 ## v1.37.0 – 26.12.2026
 
 ### Neu
