@@ -187,14 +187,25 @@ td.stromart { white-space: nowrap; }
 a.unplausibel { color: var(--warnung-text); font-weight: bold; text-decoration: none; }
 
 /* Zeitleiste (Gantt): Farben als Rollen, Dunkelmodus mit eigenen Stufen */
-.zeitleiste-rahmen, .zeitleiste-legende { --zl-balken: #2469bd; --zl-balken-text: #ffffff; --zl-luecke: #fab219;
+.zeitleiste-rahmen, .zeitleiste-legende { --zl-luecke: #fab219;
   --zl-gitter: #e6e5e1; --zl-heute: #52514e; --zl-flaeche: var(--pico-background-color); }
 .zeitleiste-rahmen { overflow-x: auto; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :is(.zeitleiste-rahmen, .zeitleiste-legende) { --zl-balken: #2b74cc; --zl-gitter: #383835;
+  :root:not([data-theme="light"]) :is(.zeitleiste-rahmen, .zeitleiste-legende) { --zl-gitter: #383835;
     --zl-heute: #c3c2b7; }
 }
-:root[data-theme="dark"] :is(.zeitleiste-rahmen, .zeitleiste-legende) { --zl-balken: #2b74cc; --zl-gitter: #383835; --zl-heute: #c3c2b7; }
+:root[data-theme="dark"] :is(.zeitleiste-rahmen, .zeitleiste-legende) { --zl-gitter: #383835; --zl-heute: #c3c2b7; }
+
+/* Balken aller Zeitleisten in der Farbe des Symbols der gezeigten Art (--sym-…): hell eine Spur dunkler, damit weiße
+   Schrift lesbar bleibt, im Dunkelmodus genau die Symbolfarbe mit dunkler Schrift (Kontrast jeweils ab 4,5) */
+:root { --zl-anteil: 95%; --zl-balken-text: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --zl-anteil: 100%; --zl-balken-text: #0b0b0b; }
+}
+:root[data-theme="dark"] { --zl-anteil: 100%; --zl-balken-text: #0b0b0b; }
+.zl-art-auto { --zl-balken: color-mix(in srgb, var(--sym-auto) var(--zl-anteil), black); }
+.zl-art-person { --zl-balken: color-mix(in srgb, var(--sym-person) var(--zl-anteil), black); }
+.zl-art-karte { --zl-balken: color-mix(in srgb, var(--sym-karte) var(--zl-anteil), black); }
 
 .zeitleiste { min-width: 56rem; --spur-hoehe: 1.6rem; }
 .zl-zeile { display: grid; grid-template-columns: 11rem 1fr; border-bottom: 1px solid var(--zl-gitter); }
@@ -734,14 +745,14 @@ a.hinweis:hover { filter: brightness(.85); }
 .datum-mit-knopf > label { flex: 1; margin-bottom: 0; }  /* sonst sitzt der Knopf um den Label-Abstand tiefer */
 .datum-mit-knopf > button { width: auto; margin-bottom: var(--pico-spacing); }
 /* ---------------------------------------------------------------- Mini-Zeitleiste der Zuordnungs-Abschnitte */
-.mini-zl { --zl-balken: #2469bd; --zl-luecke: #fab219; --zl-leasing: var(--ok); --spur-h: 1.35rem; margin: .5rem 0 1rem; }
+.mini-zl { --zl-luecke: #fab219; --zl-leasing: var(--ok); --spur-h: 1.35rem; margin: .5rem 0 1rem; }
 .mini-zl-achse { position: relative; height: 1.1rem; font-size: var(--schrift-xs); color: var(--pico-muted-color); }
 .mini-zl-achse span { position: absolute; top: 0; padding-left: .2rem; border-left: 1px solid var(--pico-muted-border-color);
   white-space: nowrap; }
 .mini-zl-band { position: relative; height: calc(var(--spuren) * var(--spur-h) + .3rem); border-radius: 4px;
   background: color-mix(in srgb, var(--pico-muted-border-color) 35%, transparent); overflow: hidden; }
 .mini-zl-balken { position: absolute; top: calc(var(--spur) * var(--spur-h) + .15rem); height: calc(var(--spur-h) - .2rem);
-  border-radius: 3px; background: var(--zl-balken); color: #fff; font-size: var(--schrift-xs); line-height: calc(var(--spur-h) - .2rem);
+  border-radius: 3px; background: var(--zl-balken); color: var(--zl-balken-text); font-size: var(--schrift-xs); line-height: calc(var(--spur-h) - .2rem);
   text-decoration: none; overflow: hidden; z-index: 2; border-left: 1px solid var(--pico-background-color); }
 .mini-zl-balken span { display: block; padding: 0 .3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-zl-balken:hover { filter: brightness(1.12); }

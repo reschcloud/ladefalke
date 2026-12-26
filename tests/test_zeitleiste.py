@@ -117,6 +117,12 @@ def test_hover_hervorhebung(angemeldet, db, daten):
             assert f'data-id="{i}"' in text
 
 
+def test_balken_in_farbe_der_symbole(angemeldet, db, daten):
+    for nach, art in (("fahrzeug", "person"), ("fahrer", "auto")):
+        text = angemeldet.get(f"/stammdaten/zuordnungen/zeitleiste?jahr=2026&nach={nach}").text
+        assert f'class="zeitleiste-rahmen zl-art-{art}"' in text and f'class="zeitleiste-legende zl-art-{art}"' in text
+
+
 def test_zeitleiste_5jahre_und_alles(angemeldet, db):
     """Weitere Zeiträume; ab 24 Monaten ist die Achse nach Jahren beschriftet."""
     from datetime import date

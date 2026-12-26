@@ -41,12 +41,14 @@ def test_detailseiten(angemeldet, db):
     db.flush()
     seite = angemeldet.get(f"/stammdaten/fahrzeuge/{fz.id}").text
     assert 'class="mini-zl fzl"' in seite and 'class="mini-zl-leasing beginn"' in seite  # Zeitleiste des Fahrzeugs
+    assert 'class="mini-zl-balken zl-art-person"' in seite and 'class="mini-zl-balken zl-art-karte"' in seite
     assert '<tr class="luecken-zeile warnung">' in seite and "symbol-warnung" in seite and "Lücke ohne Fahrer:in" in seite
     assert 'data-luecke-fuellen="neue-fahrer-zuordnung"' in seite and 'data-von="2026-01-01" data-bis="2026-02-28"' in seite
     assert 'id="neue-fahrer-zuordnung"' in seite and ">Lücke schließen</button>" in seite
 
     seite = angemeldet.get(f"/stammdaten/fahrer/{f.id}").text  # Person ohne Fahrzeug ist keine Lücke
     assert 'class="mini-zl"' in seite and "luecken-zeile" not in seite
+    assert 'class="mini-zl-balken zl-art-auto"' in seite and 'class="mini-zl-balken zl-art-karte"' in seite
 
     seite = angemeldet.get(f"/stammdaten/ladekarten/{k.id}").text  # Karte ohne Zuordnung: neutral
     assert '<tr class="luecken-zeile neutral">' in seite and 'data-luecke-fuellen="neue-karten-zuordnung"' in seite

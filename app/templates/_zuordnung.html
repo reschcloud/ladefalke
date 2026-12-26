@@ -19,7 +19,7 @@ SPDX-License-Identifier: EUPL-1.2
     {% for mk in markierungen %}<span class="mini-zl-markierung {{ mk.stufe }}" style="left: {{ mk.links }}%; width: {{ mk.breite }}%"
       title="{{ mk.text }}"></span>{% endfor %}
     {% for a in mini.abschnitte %}
-      <a class="mini-zl-balken{{ ' offen' if not a.bis }}{{ ' ' ~ a.eintrag.stil if a.eintrag.stil }}" href="{{ a.eintrag.bearbeiten or a.eintrag.link or '#' }}"
+      <a class="mini-zl-balken{{ ' offen' if not a.bis }}{{ ' ' ~ a.eintrag.stil if a.eintrag.stil }}{{ ' zl-art-' ~ a.eintrag.art if a.eintrag.art }}" href="{{ a.eintrag.bearbeiten or a.eintrag.link or '#' }}"
          style="left: {{ a.links }}%; width: {{ a.breite }}%; --spur: {{ a.spur }}" title="{{ a.eintrag.name }}{{ ' ' ~ a.eintrag.zusatz if a.eintrag.zusatz }}: {{ a.eintrag.zeitraum }}"
          tabindex="-1"><span>{{ a.eintrag.name }}{{ ' ' ~ a.eintrag.zusatz if a.eintrag.zusatz }}</span></a>
     {% endfor %}

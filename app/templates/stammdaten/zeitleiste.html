@@ -35,7 +35,8 @@ SPDX-License-Identifier: EUPL-1.2
 </nav>
 
 {% set balken_was = "Person" if nach_fahrzeug else "Fahrzeug" %}
-<p class="zeitleiste-legende">
+{% set balken_art = "zl-art-person" if nach_fahrzeug else "zl-art-auto" %}
+<p class="zeitleiste-legende {{ balken_art }}">
   <span class="legende-balken"></span> Zuordnung ({{ "Name" if nach_fahrzeug else "Kennzeichen · Modell" }} im Balken; Maus darüber hebt
   {{ "die Person" if nach_fahrzeug else "das Fahrzeug" }} überall hervor, Klick zum Bearbeiten)
   {% if nach_fahrzeug %}<span class="legende-ohne"></span> ohne Fahrer:in (bewusst)
@@ -53,7 +54,7 @@ SPDX-License-Identifier: EUPL-1.2
   .zeitleiste:has(.zl-balken[data-id="{{ id }}"]:is(:hover, :focus-visible)) .zl-balken[data-id="{{ id }}"] { background: var(--zl-hervor); color: var(--zl-hervor-text); font-weight: 600; }
   {% endfor %}
 </style>
-<div class="zeitleiste-rahmen">
+<div class="zeitleiste-rahmen {{ balken_art }}">
 <div class="zeitleiste" role="table" aria-label="Zuordnungen über die Zeit">
   <div class="zl-zeile zl-kopf" role="row">
     <div class="zl-fahrzeug" role="columnheader">{{ "Fahrzeug" if nach_fahrzeug else "Fahrer:in" }}</div>
